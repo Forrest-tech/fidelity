@@ -150,4 +150,9 @@ def machine() -> dict:
     import platform
     return {"cpus": cpu_count(), "memory_gb": round(total_memory_bytes() / 1024 ** 3, 1),
             "free_gb": round((available_memory_bytes() or 0) / 1024 ** 3, 1), "arch": platform.machine(),
-            "emulated": emulated(), "points": points()}
+            "emulated": emulated(), "points": points(), "commit": _commit()}
+
+
+def _commit() -> str:
+    from ..version import commit
+    return commit()

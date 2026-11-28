@@ -5,7 +5,10 @@
 #   docker compose down                 stop (data stays in the volumes)
 services:
   fidelity:
-    build: .
+    build:
+      context: .
+      args:
+        FIDELITY_COMMIT: ${FIDELITY_COMMIT:-unknown}
     image: fidelity:latest
     restart: unless-stopped
     ports:

@@ -561,8 +561,10 @@ export function RoomFiles({
                     : f.state === "unprocessable" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
                     : f.state === "below" && f.checks ? t("pages.distill.ruleChecks", { count: f.checks })
                     // why a file is below, in words: the threshold alone, or number differences the threshold cannot release
-                    : f.state === "below" && numberGuard && (f.numbers_open ?? 0) > 0 && threshold != null && f.accuracy != null && f.accuracy >= threshold
-                      ? t("pages.distill.numbersHold", { count: f.numbers_open })
+                    // accuracy already high enough: what holds it are places to confirm (number differences or checks
+                    // of correction rules), whatever the threshold; said so even when the server sends no count
+                    : f.state === "below" && threshold != null && f.accuracy != null && f.accuracy >= threshold
+                      ? t("pages.distill.numbersHold", { count: f.numbers_open || f.number_diffs || f.diffs || 1 })
                     : f.state === "below" && threshold != null && f.accuracy != null && f.accuracy < threshold
                       ? t("pages.distill.underThreshold", { thr: threshold })
                     : f.state === "below" && f.diffs ? t("pages.distill.diffs", { count: f.diffs }) : undefined;

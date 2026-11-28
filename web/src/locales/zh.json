@@ -1018,9 +1018,10 @@
       "machine": "本机 {{cpus}} 核 · {{mem}} GB 内存",
       "machineWhy": "同时能读几个文件，由这台机器（或 Docker 分给容器）的处理器和内存决定。",
       "emulated": "这个容器是以 x86 模拟方式在 ARM 芯片（Apple 芯片 Mac）上运行的，文字识别会慢好几倍。请在 Mac 上重新双击「Fidelity-Docker-启动」，它会按本机芯片重建。",
-      "numbersHold_one": "数字差异 {{count}} 处待确认 · 改阈值不影响",
-      "numbersHold_other": "数字差异 {{count}} 处待确认 · 改阈值不影响",
-      "underThreshold": "低于阈值 {{thr}}%"
+      "numbersHold_one": "准确率已达标，还有 {{count}} 处要确认 · 改阈值不影响",
+      "numbersHold_other": "准确率已达标，还有 {{count}} 处要确认 · 改阈值不影响",
+      "underThreshold": "低于阈值 {{thr}}%",
+      "codeVersion": "代码版本 {{v}}"
     },
     "corrections": {
       "title": "纠正库",
@@ -1219,8 +1220,8 @@
       "accuracy": "准确率 {{acc}}% · 入库阈值 {{thr}}%",
       "placesSummary": "检查发现 {{total}} 处 · 未确认 {{open}} 处",
       "fixText": "修正文字…",
-      "whyNumbers_one": "准确率 {{acc}}% 已达到阈值 {{thr}}%，只因为还有 {{count}} 处数字差异没确认才留下。逐处看左边原文：原文就是这样 → 点「原文如此，确认」；结果错了 → 点「修正」。全部确认后自动变成达标。",
-      "whyNumbers_other": "准确率 {{acc}}% 已达到阈值 {{thr}}%，只因为还有 {{count}} 处数字差异没确认才留下。逐处看左边原文：原文就是这样 → 点「原文如此，确认」；结果错了 → 点「修正」。全部确认后自动变成达标。",
+      "whyNumbers_one": "准确率 {{acc}}% 已达到阈值 {{thr}}%，只是还有 {{count}} 处没确认才留下（数字差异，或纠正规则改过的数字），所以改阈值不会改变它。三种办法：逐处看左边原文，原文就是这样 → 点「原文如此，确认」，全部确认后自动达标；结果错了 → 点「修正」；或者你已经整体核对过 → 点下面「我已核对，接受入库」。",
+      "whyNumbers_other": "准确率 {{acc}}% 已达到阈值 {{thr}}%，只是还有 {{count}} 处没确认才留下（数字差异，或纠正规则改过的数字），所以改阈值不会改变它。三种办法：逐处看左边原文，原文就是这样 → 点「原文如此，确认」，全部确认后自动达标；结果错了 → 点「修正」；或者你已经整体核对过 → 点下面「我已核对，接受入库」。",
       "whyThreshold": "准确率 {{acc}}% 低于入库阈值 {{thr}}%。下面逐处对照原文看差异；调低阈值或修正后会重新判断，不用重跑。",
       "places": "需要看的地方",
       "noPlaces": "检查没有标出具体位置。",
@@ -1248,7 +1249,11 @@
       "inResultN_one": "结果里 {{count}} 处",
       "inResultN_other": "结果里 {{count}} 处",
       "fewerInResult_one": "结果里只有 {{count}} 处：少了",
-      "fewerInResult_other": "结果里只有 {{count}} 处：少了"
+      "fewerInResult_other": "结果里只有 {{count}} 处：少了",
+      "acceptAnyway": "我已核对，接受入库…",
+      "acceptAsk": "还有 {{open}} 处没有逐处确认。确定这个文件没问题，直接入库？会记录是谁接受的。",
+      "acceptYes": "确定入库",
+      "accepted": "已接受，正在送到输出文件夹。"
     }
   },
   "shell": {

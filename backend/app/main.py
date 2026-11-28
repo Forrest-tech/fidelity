@@ -131,6 +131,7 @@ def health():
         "is_owner": bool(_OWNED["ok"]),
         "owner_pid": owner.get("pid"),
         "version": app.version,
+        "commit": __import__("app.version", fromlist=["commit"]).commit(),
     }
 
 

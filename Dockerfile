@@ -29,6 +29,9 @@ RUN useradd --create-home --uid 1000 fidelity \
  && chown -R fidelity:fidelity data backend/data
 USER fidelity
 WORKDIR /app/backend
+# which commit this image was built from (shown on the page; the Mac start script passes it)
+ARG FIDELITY_COMMIT=unknown
+ENV FIDELITY_COMMIT=$FIDELITY_COMMIT
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8000/api/v1/health || exit 1

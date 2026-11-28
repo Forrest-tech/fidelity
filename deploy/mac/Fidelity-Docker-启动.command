@@ -76,6 +76,8 @@ docker compose config -q || fail "Docker Compose 读不懂 docker-compose.yml（
 # it is rebuilt here.
 case "$(uname -m)" in arm64|aarch64) NATIVE=linux/arm64 ;; *) NATIVE=linux/amd64 ;; esac
 export DOCKER_DEFAULT_PLATFORM="$NATIVE"
+export FIDELITY_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"   # shown on the page
+echo "  代码版本 / code version: $FIDELITY_COMMIT"
 docker compose up -d --build || fail "构建失败。请把上面的输出发给维护者。"
 ARCH="$(docker compose exec -T fidelity uname -m 2>/dev/null | tr -d '\r')"
 case "$NATIVE:$ARCH" in

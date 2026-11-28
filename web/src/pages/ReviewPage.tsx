@@ -109,6 +109,13 @@ export function ReviewPage() {
     },
   });
 
+  const accept = useMutation({
+    mutationFn: () => api(`/rooms/${roomId}/accept`, json({ rels: [rel], force: true })),
+    onSuccess: () => {
+      for (const k of ["room-files", "rooms", "accept-preview", "review"]) void qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+  const [askAccept, setAskAccept] = useState(false);
   const go = (p: number) => set({ page: String(Math.max(1, Math.min(v?.pages || p, p))) });
   const withPlaces = v?.pages_with_findings ?? [];
   const nextPlace = withPlaces.find((p) => p > n);
@@ -157,11 +164,26 @@ export function ReviewPage() {
           </div>
           {file.state === "below" && (
             <div className="fx-note warn" style={{ marginTop: 8 }} role="status">
-              {room.number_guard && numbersOpen > 0 && (file.accuracy ?? 0) >= room.threshold
-                ? t("pages.review2.whyNumbers", { count: numbersOpen, acc: file.accuracy, thr: room.threshold })
+              {(file.accuracy ?? 0) >= room.threshold
+                ? t("pages.review2.whyNumbers", { count: numbersOpen || file.number_diffs || open.length || 1, acc: file.accuracy, thr: room.threshold })
                 : t("pages.review2.whyThreshold", { acc: file.accuracy ?? "—", thr: room.threshold })}
+              {canEdit && (
+                <div className="fx-row fx-wrap" style={{ gap: 8, marginTop: 6 }}>
+                  {!askAccept ? (
+                    <button className="fx-btn sm" onClick={() => setAskAccept(true)}>{t("pages.review2.acceptAnyway")}</button>
+                  ) : (
+                    <>
+                      <span>{t("pages.review2.acceptAsk", { open: open.length })}</span>
+                      <button className="fx-btn sm pri" disabled={accept.isPending} onClick={() => accept.mutate()}>{t("pages.review2.acceptYes")}</button>
+                      <button className="fx-btn sm" onClick={() => setAskAccept(false)}>{t("pages.distill.cancel")}</button>
+                    </>
+                  )}
+                </div>
+              )}
+              {accept.error && <div className="fx-errnote">{(accept.error as Error).message}</div>}
             </div>
           )}
+          {accept.isSuccess && <div className="fx-note" style={{ marginTop: 8 }} role="status">{t("pages.review2.accepted")}</div>}
 
           <div className="fx-rv-grid">
             <aside className="fx-card tight fx-rv-list" aria-label={t("pages.review2.places")}>

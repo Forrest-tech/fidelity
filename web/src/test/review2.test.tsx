@@ -32,6 +32,10 @@ function api(posted: unknown[]) {
       posted.push(JSON.parse(String(init?.body)));
       return { body: PLACES };
     }
+    if (url.endsWith("/rooms/r1/accept")) {
+      posted.push({ accept: JSON.parse(String(init?.body)) });
+      return { body: { queued: 1 } };
+    }
     if (url.includes("/review?rel=")) return { body: PLACES };
     if (url.includes("/pages/12?rel=")) return { body: PAGE };
     return { body: {} };
@@ -45,7 +49,7 @@ describe("compare & review page", () => {
     expect(await screen.findByText("Source · page 12")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Compare & review" }).length).toBeGreaterThan(0);
     // why it is held, in words: the threshold is met, the number guard holds it
-    expect(screen.getByText(/meets the 95% threshold; the file is held only because 2 number differences/)).toBeInTheDocument();
+    expect(screen.getByText(/meets the 95% threshold; the file is held only because 2 places are not confirmed/)).toBeInTheDocument();
     // the source page picture and the box around the missing number
     const img = screen.getByAltText("Source · page 12") as HTMLImageElement;
     expect(img.src).toContain("/api/v1/rooms/r1/pages/12/image?rel=%2FAS%205601.2-2010.pdf");
@@ -60,5 +64,17 @@ describe("compare & review page", () => {
     renderApp(`/review?room=r1&rel=${encodeURIComponent(FILE.rel)}&page=12`);
     await userEvent.click(await screen.findByRole("button", { name: "Source says so, confirm" }));
     await waitFor(() => expect(posted).toEqual([{ rel: FILE.rel, item: 0, known: true }]));
+  });
+
+  it("accepts a held file after asking, when the reviewer has checked it as a whole", async () => {
+    const posted: unknown[] = [];
+    api(posted);
+    renderApp(`/review?room=r1&rel=${encodeURIComponent(FILE.rel)}&page=12`);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "I have checked it: accept…" }));
+    expect(screen.getByText(/2 places are not confirmed one by one/)).toBeInTheDocument();
+    expect(posted).toEqual([]);                                            // nothing before the yes
+    await u.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(posted).toEqual([{ accept: { rels: [FILE.rel], force: true } }]));
   });
 });
