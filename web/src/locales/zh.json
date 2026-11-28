@@ -1021,7 +1021,17 @@
       "numbersHold_one": "准确率已达标，还有 {{count}} 处要确认 · 改阈值不影响",
       "numbersHold_other": "准确率已达标，还有 {{count}} 处要确认 · 改阈值不影响",
       "underThreshold": "低于阈值 {{thr}}%",
-      "codeVersion": "代码版本 {{v}}"
+      "codeVersion": "代码版本 {{v}}",
+      "cover": {
+        "copy": "同一版本的另一份已用：{{name}}",
+        "older_consolidation": "有含更多修订的合订版：{{name}}",
+        "amendment_included": "修订已包含在：{{name}}"
+      },
+      "coverLong": {
+        "copy": "这是同一版本、同样修订的另一份文件（比如扫描件和可搜索版、受保护原件和解锁版）。它也蒸馏过了（看准确率），但只发布最好的一份，内容相同。",
+        "older_consolidation": "同一版本的标准有一份合并了更多修订的文本（比如 +A4 比 +A2 新）。发布内容最新的那份；这份较旧的合订版不再发布。",
+        "amendment_included": "这是一份单独的修订文件，它的内容已经合并在发布的合订版里（合订版的修订号不小于它），所以不再单独发布。"
+      }
     },
     "corrections": {
       "title": "纠正库",

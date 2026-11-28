@@ -389,7 +389,7 @@ def _editions(room_id: str, rows: list) -> list:
     for r in rows:
         d = dict(r)
         e = json.loads(d["edition"]) if _get(r, "edition") else None
-        if not e or e.get("out_dir", "") != (d["out_dir"] or ""):
+        if not e or e.get("out_dir", "") != (d["out_dir"] or "") or e.get("v") != ED.IDENTITY_VERSION:
             e = _identity(room_id, d)
             todo.append((json.dumps(e, ensure_ascii=False), room_id, d["rel"]))
         d["edition"] = e
@@ -499,7 +499,8 @@ def _edition_out(e) -> dict | None:
     if not e or not e.get("designation"):
         return None
     return {k: e.get(k) for k in ("designation", "prefix", "number", "year", "amendment", "amendment_year", "consolidated",
-                                  "status", "superseded_by", "copy_of", "copies", "basis", "called_up_by", "newer_edition")}
+                                  "status", "superseded_by", "copy_of", "copies", "basis", "called_up_by", "newer_edition",
+                                  "level", "cover_reason")}
 
 
 def children(room: dict, path: str = "", state: str | None = None, q: str | None = None) -> dict:

@@ -29,6 +29,12 @@ _AMDT_NAME = re.compile(r"\bAmdt\.?\s*(?P<n>\d+)\s*[-–]\s*(?P<y>(?:19|20)\d{2}
 _AMDT_TEXT = re.compile(r"Amendment\s+No\.?\s*(?P<n>\d+)\s*(?:\((?P<y>(?:19|20)\d{2})\))?\s+to\s+" + _IN_TEXT.pattern,
                         re.IGNORECASE)
 _CONSOLIDATED = re.compile(r"\bamended\b|amendment\s*\d*\s*(?:included|incorporated)", re.IGNORECASE)
+# "(+A2)", "+A4-2020", "+A1+A2", "(+A1 & A2)": a text with those amendments merged in (the highest number counts)
+_PLUS_A = re.compile(r"\+\s*A\s*(?P<n>\d{1,2})(?:\s*[-–]\s*(?P<y>(?:19|20)\d{2}))?", re.IGNORECASE)
+_INCLUDED_N = re.compile(r"amendments?\s*(?P<n>\d{1,2})\s*(?:included|incorporated)", re.IGNORECASE)
+# an amendment document starts with its own title; a consolidated text names earlier amendments only further on
+AMENDMENT_TITLE_CHARS = 800
+IDENTITY_VERSION = 2          # identities stored before this are worked out again (2026-11-28: "+A2" was not read)
 _FOLDER_YEAR = re.compile(r"^(?:19|20)\d{2}$")
 _UNLOCKED = re.compile(r"已解锁|解锁版|unlocked|decrypted", re.IGNORECASE)
 _SCAN_NAME = re.compile(r"\bprinted\b(?!.*converted)", re.IGNORECASE)
@@ -52,8 +58,19 @@ def identify(rel: str, text: str = "") -> dict:
     year, basis = (m.group("year"), "name") if m and m.group("year") else ("", "")
     amd = _AMDT_NAME.search(name)
     amendment, amendment_year = (int(amd.group("n")), amd.group("y")) if amd else (None, "")
+    plus = [(int(x.group("n")), x.group("y") or "") for x in _PLUS_A.finditer(name)]
+    inc = _INCLUDED_N.search(name)
+    level, level_year = (max(plus) if plus else ((int(inc.group("n")), "") if inc else (0, "")))
+    consolidated = bool(plus) or bool(_CONSOLIDATED.search(name))
+    if consolidated and not level:
+        level = 1                                      # "Amended": at least one amendment, number not stated
     if text:
         at = _AMDT_TEXT.search(text)
+        # Only an amendment's own title makes a file an amendment. A consolidated text (and a full edition) lists
+        # earlier amendments in its preface: "Amendment No. 2 (2017) to AS/NZS 5601.2:2013" there made the whole
+        # 2013+A3 text count as Amendment 2 (2026-11-28).
+        if at and (consolidated or at.start() > AMENDMENT_TITLE_CHARS):
+            at = None
         if at and (not number or at.group("number") == number):
             amendment = amendment or int(at.group("n"))
             amendment_year = amendment_year or (at.group("y") or "")
@@ -75,7 +92,8 @@ def identify(rel: str, text: str = "") -> dict:
     designation = f"{prefix} {number}:{year}" if number and year else (f"{prefix} {number}" if number else "")
     return {"number": number, "prefix": prefix, "year": year, "designation": designation.strip(),
             "amendment": amendment, "amendment_year": amendment_year,
-            "consolidated": bool(_CONSOLIDATED.search(name)), "basis": basis}
+            "consolidated": consolidated, "level": level if amendment is None else 0, "level_year": level_year,
+            "basis": basis, "v": IDENTITY_VERSION}
 
 
 def _rank(row: dict) -> tuple:
@@ -88,6 +106,50 @@ def _rank(row: dict) -> tuple:
             0 if _SCAN_NAME.search(name) else 1,
             1 if _UNLOCKED.search(name) else 0,
             -len(row["rel"]))
+
+
+def _choose(out: list[dict]):
+    """Which file of each edition is published, and why each other one is not (2026-11-28, the owner: "已跳过 ·
+    同版本已用" — by what rule, and can it be trusted?).
+
+    Within one edition of one standard (same number and year) the content decides first, the copy second:
+      - the text with the most amendments merged in is the edition's text ("+A4" over "+A2", whichever was
+        published first; before this an earlier-published "+A2" kept the newer "+A4" out of the library);
+      - of several such texts (scan / searchable, protected / unlocked) the best copy (_rank) is published, the others
+        are "copy";
+      - a text with fewer amendments merged in is "older_consolidation" of it;
+      - an amendment document the edition's text already includes is "amendment_included"; a later one (not yet in
+        any text) is published on its own, best copy first.
+    copy_of names the file that stands for it; cover_reason says why."""
+    fam: dict = collections.defaultdict(list)
+    for r in out:
+        e = r["edition"]
+        if e.get("key"):
+            fam[(e["number"], e.get("year") or "")].append(r)
+    for members in fam.values():
+        texts = [r for r in members if r["edition"].get("amendment") is None]
+        amds = [r for r in members if r["edition"].get("amendment") is not None]
+        top = max((r["edition"].get("level") or 0 for r in texts), default=0)
+        best = max((r for r in texts if (r["edition"].get("level") or 0) == top), key=_rank) if texts else None
+        for r in texts:
+            e = r["edition"]
+            e["copy_of"] = None if r is best else best["rel"]
+            e["cover_reason"] = "" if r is best else ("copy" if (e.get("level") or 0) == top else "older_consolidation")
+        by_n: dict = collections.defaultdict(list)
+        for r in amds:
+            by_n[r["edition"]["amendment"]].append(r)
+        for n, same in by_n.items():
+            if best is not None and n <= top:
+                for r in same:
+                    r["edition"]["copy_of"], r["edition"]["cover_reason"] = best["rel"], "amendment_included"
+                continue
+            first = max(same, key=_rank)
+            for r in same:
+                r["edition"]["copy_of"] = None if r is first else first["rel"]
+                r["edition"]["cover_reason"] = "" if r is first else "copy"
+        for r in members:
+            r["edition"]["copies"] = sum(1 for x in members if x is r or x["edition"].get("copy_of") == r["rel"]) \
+                if not r["edition"].get("copy_of") else 1
 
 
 def registry(rows: list[dict], code: dict | None = None) -> list[dict]:
@@ -106,7 +168,7 @@ def registry(rows: list[dict], code: dict | None = None) -> list[dict]:
             r["edition"] = {**e, "key": "", "status": "", "superseded_by": "", "copy_of": None, "copies": 1}
             continue
         kind = (f"amendment {e['amendment']}" if e.get("amendment") is not None
-                else "consolidated" if e.get("consolidated") else "edition")
+                else f"with amendments to {e.get('level')}" if e.get("level") else "edition")
         e["key"] = f"{e['number']}:{e['year']}:{kind}"
         r["edition"] = e
         groups[e["key"]].append(r)
@@ -126,11 +188,7 @@ def registry(rows: list[dict], code: dict | None = None) -> list[dict]:
             e["designation"] = f"AS/NZS {e['number']}:{e['year']}"
     for n, top in latest.items():
         latest[n] = next(r["edition"] for r in out if r["edition"].get("key") == top["key"])
-    for members in groups.values():
-        best = max(members, key=_rank)
-        for r in members:
-            r["edition"]["copy_of"] = None if r is best else best["rel"]
-            r["edition"]["copies"] = len(members)
+    _choose(out)
     refs = code or {}
     for r in out:
         e = r["edition"]

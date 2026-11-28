@@ -144,3 +144,49 @@ def test_editions_say_what_the_code_calls_up_and_what_is_missing():
     lines = "\n".join(E.stamp_lines(e21))
     assert 'newer_edition: "AS/NZS 3500.1:2025 (called up by NCC 2025; not held in this library)"' in lines
     assert [m["designation"] for m in E.missing_editions(list(rows.values()), code)] == ["AS/NZS 3500.1:2025"]
+
+
+# ------------------------------------------------------------------ 2026-11-28: amendments merged into a text
+def _choose(specs):
+    rows = [{"rel": r, "outcome": "result", "accuracy": a, "confirmed": c, "edition": E.identify(r, t)} for r, a, c, t in specs]
+    return {r["rel"]: r["edition"] for r in E.registry(rows)}
+
+
+def test_the_text_with_the_most_amendments_is_published_even_if_an_older_one_was_first():
+    """The owner's room: '5601.1-2013(+A2)' was published, so the newer '(+A4-2020)' was skipped as the same edition."""
+    preface = "x" * 900 + " incorporates Amendment No. 1 (2015) and Amendment No. 2 (2016) to AS/NZS 5601.1:2013"
+    e = _choose([("/5601.1-2013(+A2)-已解锁.pdf", 98.2, 1, "AS/NZS 5601.1:2013 Gas installations " + preface),
+                 ("/AS 5601.1-2013(+A2).pdf", 78.4, 0, "AS/NZS 5601.1:2013"),
+                 ("/AS NZS 5601.1-2013(+A4-2020).pdf", 98.5, 0, "AS/NZS 5601.1:2013 Gas installations " + preface),
+                 ("/AS 5601.1-13_Amet 1-15.pdf", 100, 0, "Amendment No. 1 (2015) to AS/NZS 5601.1:2013 Gas installations"),
+                 ("/AS-NZS_5601.1-2022 Printed.pdf", 97.0, 0, "AS/NZS 5601.1:2022 Gas installations")])
+    a4 = "/AS NZS 5601.1-2013(+A4-2020).pdf"
+    assert e[a4]["level"] == 4 and e[a4]["copy_of"] is None and e[a4]["amendment"] is None
+    assert e["/5601.1-2013(+A2)-已解锁.pdf"]["copy_of"] == a4
+    assert e["/5601.1-2013(+A2)-已解锁.pdf"]["cover_reason"] == "older_consolidation"
+    assert e["/AS 5601.1-13_Amet 1-15.pdf"]["cover_reason"] == "amendment_included"
+    assert e["/AS-NZS_5601.1-2022 Printed.pdf"]["copy_of"] is None              # another edition: its own
+
+
+def test_a_consolidated_text_is_not_taken_for_the_amendment_its_preface_names():
+    e = E.identify("/5601.2-2013(+A3).pdf", "AS/NZS 5601.2:2013 LP Gas " + "y" * 900 + " Amendment No. 2 (2017) to AS/NZS 5601.2:2013")
+    assert (e["amendment"], e["level"], e["consolidated"]) == (None, 3, True)
+    # a full edition naming an amendment far into its preface is no amendment either
+    e = E.identify("/AS 5601.2-2013.pdf", "AS/NZS 5601.2:2013 LP Gas " + "y" * 900 + " Amendment No. 2 (2017) to AS/NZS 5601.2:2013")
+    assert e["amendment"] is None and e["level"] == 0
+
+
+def test_an_amendment_newer_than_every_consolidated_text_is_published_on_its_own():
+    e = _choose([("/5601.2-2013(+A1).pdf", 99.0, 0, "AS/NZS 5601.2:2013"),
+                 ("/AS 5601.2-2013_Amdt 2-2017.pdf", 100, 0, "Amendment No. 2 (2017) to AS/NZS 5601.2:2013"),
+                 ("/AS 5601.2-2013_Amdt 2-2017 copy.pdf", 99, 0, "Amendment No. 2 (2017) to AS/NZS 5601.2:2013")])
+    assert e["/AS 5601.2-2013_Amdt 2-2017.pdf"]["copy_of"] is None
+    assert e["/AS 5601.2-2013_Amdt 2-2017 copy.pdf"]["cover_reason"] == "copy"
+    assert e["/5601.2-2013(+A1).pdf"]["copy_of"] is None
+
+
+def test_plus_a_markers_in_the_ways_names_write_them():
+    lv = lambda n: E.identify(n)["level"]                                      # noqa: E731
+    assert (lv("/AS 5601.1-2013(+A2).pdf"), lv("/AS NZS 5601.1-2013(+A4-2020).pdf"), lv("/AS 1596-2014(+A1).pdf"),
+            lv("/AS 3500.4-2018 (Amendment 1 included).pdf"), lv("/AS 3500.2 Amended.pdf"), lv("/AS 3500.1-2021.pdf")) \
+        == (2, 4, 1, 1, 1, 0)

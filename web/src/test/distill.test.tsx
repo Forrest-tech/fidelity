@@ -289,7 +289,7 @@ describe("distill page", () => {
     const u = userEvent.setup({ pointerEventsCheck: 0 });
     await u.click(await screen.findByRole("radio", { name: "Flat" }));
     expect(await screen.findByText("Skipped · same as AS 3500.0 Glossary.pdf")).toHaveClass("p-idle");
-    expect(screen.getByText("Skipped · same edition used: P-已解锁.pdf")).toHaveClass("p-idle");
+    expect(screen.getByText("Skipped · another copy of the same edition is used: P-已解锁.pdf")).toHaveClass("p-idle");
     const prot = screen.getByText("Cannot be processed · copying text not allowed");
     expect(prot).toHaveClass("p-bad");
     // the reason in full is in the cell's tooltip
@@ -329,7 +329,7 @@ describe("distill page", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/Superseded by AS\/NZS 3500\.1:2021/);
     await u.unhover(old);
     expect(screen.getAllByText("AS/NZS 3500.1:2021")).toHaveLength(2);
-    expect(screen.getByText("Skipped · same edition used: AS NZS 3500.1-2021.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Skipped · another copy of the same edition is used: AS NZS 3500.1-2021.pdf")).toBeInTheDocument();
     expect(await screen.findByText(/1 standards · 1 current editions · 1 older editions · 0 amendments · 1 extra copies not published/)).toBeInTheDocument();
     expect(screen.getByText("NCC 2025 calls up 1 editions this room does not hold: AS/NZS 3500.1:2025")).toBeInTheDocument();
     expect(within(screen.getAllByText("AS/NZS 3500.1:2021")[0].parentElement as HTMLElement).getByText("newer exists")).toBeInTheDocument();

@@ -40,6 +40,10 @@ export interface Edition {
   status: "current" | "superseded" | "";
   superseded_by: string;
   copy_of: string | null;
+  /** why this file is not the one published: "copy" (same edition, same amendments), "older_consolidation" (another
+   * text has more amendments merged in), "amendment_included" (the published text already includes this amendment) */
+  cover_reason?: "copy" | "older_consolidation" | "amendment_included" | "";
+  level?: number;
   copies: number;
   /** clauses of the building code that call up this very edition */
   called_up_by?: string;
@@ -555,7 +559,8 @@ export function RoomFiles({
                   if (act || (qi >= 0 && (f.state === "pending" || f.state === "processing"))) return <StageCell a={act} queuedAt={act ? undefined : qi} />;
                   const base = (p?: string | null) => (p || "").split("/").pop() || "";
                   // a skipped file names the file that covers it: the original of a duplicate, or the unlocked copy
-                  const detail = f.state === "skipped" && f.covered_by ? t("pages.distill.coveredBy", { name: base(f.covered_by) })
+                  const cover = f.edition?.cover_reason || "copy";
+                  const detail = f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
                     : f.state === "published" && f.covered_by ? t("pages.distill.edition.alsoPublished", { name: base(f.covered_by) })
                     : f.state === "skipped" && f.reason === "duplicate" ? t("pages.distill.dupOf", { name: base((f.detail || "").replace(/^same content as /, "")) })
                     : f.state === "unprocessable" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
@@ -571,7 +576,8 @@ export function RoomFiles({
                   const autoFixed = !f.checks && !!f.corrected ? t("pages.distill.autoFixed", { count: f.corrected }) : "";
                   const tip = [
                     `${t(`pages.distill.state.${f.state}`)}${detail ? ` · ${detail}` : ""}`,
-                    f.reason ? t(`pages.distill.reasonLong.${f.state === "skipped" && f.covered_by ? "covered" : f.reason}`, { defaultValue: "" }) : "",
+                    f.state === "skipped" && f.covered_by ? t(`pages.distill.coverLong.${cover}`)
+                      : f.reason ? t(`pages.distill.reasonLong.${f.reason}`, { defaultValue: "" }) : "",
                     autoFixed,
                   ].filter(Boolean).join("\n");
                   return (

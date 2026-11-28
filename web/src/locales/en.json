@@ -1021,7 +1021,17 @@
       "numbersHold_one": "accuracy is enough; {{count}} place to confirm · the threshold does not change this",
       "numbersHold_other": "accuracy is enough; {{count}} places to confirm · the threshold does not change this",
       "underThreshold": "below the {{thr}}% threshold",
-      "codeVersion": "code {{v}}"
+      "codeVersion": "code {{v}}",
+      "cover": {
+        "copy": "another copy of the same edition is used: {{name}}",
+        "older_consolidation": "a text with more amendments is used: {{name}}",
+        "amendment_included": "amendment already included in: {{name}}"
+      },
+      "coverLong": {
+        "copy": "Another file of the same edition with the same amendments (a scan and a searchable copy, a protected original and an unlocked copy). It was distilled too (see its accuracy), but only the best copy is published; the content is the same.",
+        "older_consolidation": "The same edition exists as a text with more amendments merged in (+A4 is newer than +A2). The newest content is published; this older consolidated text is not.",
+        "amendment_included": "A separate amendment whose changes are already merged into the published consolidated text (its amendment number is not higher), so it is not published on its own."
+      }
     },
     "corrections": {
       "title": "Correction library",
