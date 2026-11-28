@@ -1018,9 +1018,10 @@
       "machine": "This machine: {{cpus}} cores · {{mem}} GB memory",
       "machineWhy": "How many files are read at once depends on this machine's (or the Docker container's) processors and memory.",
       "emulated": "This container runs as emulated x86 code on an ARM (Apple-silicon) Mac: reading text from images is several times slower. Double-click “Fidelity-Docker-启动” on the Mac again; it rebuilds for the Mac's own chip.",
-      "numbersHold_one": "{{count}} number difference to confirm · the threshold does not change this",
-      "numbersHold_other": "{{count}} number differences to confirm · the threshold does not change this",
-      "underThreshold": "below the {{thr}}% threshold"
+      "numbersHold_one": "accuracy is enough; {{count}} place to confirm · the threshold does not change this",
+      "numbersHold_other": "accuracy is enough; {{count}} places to confirm · the threshold does not change this",
+      "underThreshold": "below the {{thr}}% threshold",
+      "codeVersion": "code {{v}}"
     },
     "corrections": {
       "title": "Correction library",
@@ -1219,8 +1220,8 @@
       "accuracy": "Accuracy {{acc}}% · threshold {{thr}}%",
       "placesSummary": "Places found: {{total}} · not confirmed: {{open}}",
       "fixText": "Fix text…",
-      "whyNumbers_one": "Accuracy {{acc}}% meets the {{thr}}% threshold; the file is held only because {{count}} number difference is not confirmed. Look at the source on the left: if it says so, click “Source says so, confirm”; if the result is wrong, click “Fix”. Once all are confirmed it passes.",
-      "whyNumbers_other": "Accuracy {{acc}}% meets the {{thr}}% threshold; the file is held only because {{count}} number differences are not confirmed. Look at the source on the left: if it says so, click “Source says so, confirm”; if the result is wrong, click “Fix”. Once all are confirmed it passes.",
+      "whyNumbers_one": "Accuracy {{acc}}% meets the {{thr}}% threshold; the file is held only because {{count}} places are not confirmed (number differences, or numbers a correction rule changed), so the threshold does not change it. Three ways: look at the source on the left and click “Source says so, confirm” (once all are confirmed it passes); click “Fix” if the result is wrong; or, if you have checked the whole file, use “I have checked it: accept” below.",
+      "whyNumbers_other": "Accuracy {{acc}}% meets the {{thr}}% threshold; the file is held only because {{count}} places are not confirmed (number differences, or numbers a correction rule changed), so the threshold does not change it. Three ways: look at the source on the left and click “Source says so, confirm” (once all are confirmed it passes); click “Fix” if the result is wrong; or, if you have checked the whole file, use “I have checked it: accept” below.",
       "whyThreshold": "Accuracy {{acc}}% is below the {{thr}}% threshold. Compare each place with the source below; a lower threshold or a fix is judged again at once, no re-run needed.",
       "places": "Places to look at",
       "noPlaces": "The check marked no particular place.",
@@ -1248,7 +1249,11 @@
       "inResultN_one": "{{count}} in the result",
       "inResultN_other": "{{count}} in the result",
       "fewerInResult_one": "only {{count}} in the result: one or more lost",
-      "fewerInResult_other": "only {{count}} in the result: one or more lost"
+      "fewerInResult_other": "only {{count}} in the result: one or more lost",
+      "acceptAnyway": "I have checked it: accept…",
+      "acceptAsk": "{{open}} places are not confirmed one by one. Is this file right? It is published as it is, and who accepted it is recorded.",
+      "acceptYes": "Accept",
+      "accepted": "Accepted; it is being sent to the output folder."
     }
   },
   "shell": {

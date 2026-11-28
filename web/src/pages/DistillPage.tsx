@@ -65,7 +65,7 @@ interface SourceCheck { results: number; counts: Counts; accuracy_avg: number | 
 interface QueueView {
   capacity: number;
   used: number;
-  machine?: { cpus: number; memory_gb: number; free_gb: number; arch: string; emulated: boolean; points: number };
+  machine?: { cpus: number; memory_gb: number; free_gb: number; arch: string; emulated: boolean; points: number; commit?: string };
   running: { job: string; room: string; name: string; points: number }[];
   queued: { job: string; room: string; name: string; position: number; points: number; priority: number }[];
 }
@@ -159,7 +159,7 @@ function QueueCard({ q, canEdit, rooms }: { q: QueueView; canEdit: boolean; room
           ))}
           <span className="fx-muted">{full ? t("pages.distill.full") : t("pages.distill.free", { n: q.capacity - q.used })}</span>
         </span>
-        {q.machine && <span className="fx-tiny fx-muted" title={t("pages.distill.machineWhy")}>{t("pages.distill.machine", { cpus: q.machine.cpus, mem: q.machine.memory_gb })}</span>}
+        {q.machine && <span className="fx-tiny fx-muted" title={t("pages.distill.machineWhy")}>{t("pages.distill.machine", { cpus: q.machine.cpus, mem: q.machine.memory_gb })}{q.machine.commit ? ` · ${t("pages.distill.codeVersion", { v: q.machine.commit })}` : ""}</span>}
         <span className="fx-sp" />
         <button className="fx-a" onClick={() => setOpen(true)}>{t("pages.distill.manageQueue")}</button>
       </div>
