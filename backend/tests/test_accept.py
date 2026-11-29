@@ -304,22 +304,22 @@ def _editions_room():
     return room
 
 
-def test_a_second_copy_of_an_edition_is_skipped_and_the_room_lists_editions():
+def test_every_copy_of_an_edition_can_be_accepted_and_the_room_still_lists_editions():
+    """2026-11-28, the owner: no file is held back because another one is the same edition."""
     room = _editions_room()
     files = {f["rel"]: f for f in R.find_files(R.get_room(room["id"]))["files"]}
     printed = files["/2021/SS/AS-NZS_3500.1-2021 Printed.pdf"]
-    assert printed["state"] == "skipped" and printed["covered_by"] == "/2021/AS NZS 3500.1-2021.pdf"
+    assert printed["state"] != "skipped" and printed["covered_by"] is None
     assert printed["edition"]["designation"] == "AS/NZS 3500.1:2021" and printed["edition"]["status"] == "current"
-    assert files["/2018/3500.3-2018 Stormwater.pdf"]["state"] == "skipped"
     old = files["/2015/AS 3500.1-2015.pdf"]
     assert old["state"] == "published" and old["edition"]["superseded_by"] == "AS/NZS 3500.1:2021"
     v = R.editions_view(R.get_room(room["id"]))
-    assert (v["standards"], v["extra_copies"], v["superseded"], v["amendments"], v["published_twice"]) == (2, 2, 1, 0, 0)
-    # the copy that does not represent its edition is never offered for acceptance
+    assert v["standards"] == 2 and v["superseded"] == 1
     out = R.accept(room["id"], "wang", all_ok=True)
     plan = json.load(open(json.loads(queue.get(out["job"])["rel"])["publish_from"], encoding="utf-8"))
-    assert {i["rel"] for i in plan["items"]} == {"/2021/AS NZS 3500.1-2021.pdf", "/2018/3500.3-2018 Stormwater-已解锁.pdf"}
-    assert all(i["edition"]["designation"] for i in plan["items"])
+    accepted = {i["rel"] for i in plan["items"]}
+    assert {"/2021/AS NZS 3500.1-2021.pdf", "/2018/3500.3-2018 Stormwater-已解锁.pdf"} <= accepted
+    assert all(f["rel"] in accepted for f in files.values() if f["state"] == "ok")
 
 
 def test_restamping_sends_the_published_files_again_keeping_who_accepted_them():
@@ -352,14 +352,14 @@ def test_a_second_published_copy_is_withdrawn_to_the_archive_and_rollback_restor
     assert "/out/src/Note.md.md" in store.files
 
 
-def test_only_a_second_copy_of_a_published_edition_may_be_withdrawn():
+def test_a_published_file_can_be_withdrawn_to_the_archive():
     room = _editions_room()
+    with pytest.raises(R.RoomError, match="not published"):                      # only what is in the output
+        R.withdraw(room["id"], ["/2018/3500.3-2018 Stormwater.pdf"])
     con = db.trust_rw()
     con.execute("UPDATE room_file SET confirmed=1, confirmed_by='wang' WHERE rel LIKE '/2021/%'")
     con.commit()
     con.close()
-    with pytest.raises(R.RoomError, match="only published copy"):
-        R.withdraw(room["id"], ["/2021/AS NZS 3500.1-2021.pdf"])
     out = R.withdraw(room["id"], ["/2021/SS/AS-NZS_3500.1-2021 Printed.pdf"])
     plan = json.load(open(json.loads(queue.get(out["job"])["rel"])["publish_from"], encoding="utf-8"))
     assert plan["items"] == [{"rel": "/2021/SS/AS-NZS_3500.1-2021 Printed.pdf", "out_dir": plan["items"][0]["out_dir"],
@@ -369,7 +369,7 @@ def test_only_a_second_copy_of_a_published_edition_may_be_withdrawn():
     con.commit()
     con.close()
     f = {x["rel"]: x for x in R.find_files(R.get_room(room["id"]))["files"]}["/2021/SS/AS-NZS_3500.1-2021 Printed.pdf"]
-    assert f["state"] == "skipped"
+    assert f["state"] != "published"
 
 
 def test_accepting_everything_must_not_wave_through_flagged_places():

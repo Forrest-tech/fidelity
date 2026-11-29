@@ -637,14 +637,14 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
             continue
         if a.only and not any(o and o in name for o in a.only.split("|")):
             continue
+        # Every file is distilled and published under its own name, also one with the same content as another
+        # (the owner, 2026-11-28: "we are responsible for every file we are given"). Same content is only noted;
+        # reading it again is quick, the extraction and OCR caches are keyed by content.
         first = seen_hash.get(f["content_hash"])
-        if first:                                   # F-26: duplicate sources are detected by content hash
-            print(f"skip duplicate of {first}: {rel}", flush=True)
+        if first:
             report.setdefault("duplicates", []).append({"source": rel, "duplicate_of": first})
-            ev.emit("file", rel=rel, kind=kind_of(rel), outcome="skipped", reason="duplicate", detail=f"same content as {first}")
-            live.skipped()
-            continue
-        seen_hash[f["content_hash"]] = rel
+        else:
+            seen_hash[f["content_hash"]] = rel
         if _skip(a, ledger, rledger, rel, f["content_hash"], known):
             print(f"unchanged since last run, skipped: {rel}", flush=True)
             report.setdefault("unchanged", []).append(rel)
