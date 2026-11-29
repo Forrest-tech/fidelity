@@ -36,13 +36,40 @@ if ! docker info >/dev/null 2>&1; then
 fi
 docker compose version >/dev/null 2>&1 || fail "这个 Docker 版本没有 'docker compose'，请更新 Docker Desktop。"
 
-# ---- 2. newest code (only a clean git clone; never overwrites local edits)
-if [ -d .git ] && command -v git >/dev/null 2>&1; then
-  if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
-    say "获取最新代码… / Updating the code"
-    git pull --ff-only || echo "  (没有更新成功，继续用当前代码 / could not update; using the code as it is)"
+# ---- 2. newest code
+# 2026-11-28: the owner pressed "run again" for days on old code: the update was skipped with one quiet line
+# (local changes, or a failed pull) and nothing showed it. Now the update is made to happen, and when it cannot,
+# the window says so in red and waits, instead of starting old code silently.
+warn() { printf '\n\033[31m⚠ %s\033[0m\n' "$*"; }
+if ! command -v git >/dev/null 2>&1; then
+  warn "这台 Mac 没有 git，无法自动更新代码。请在终端运行 xcode-select --install 安装后再双击本文件。"
+  read -r -p "按回车用当前代码继续 / Press Return to go on with the code as it is " _
+elif [ ! -d .git ]; then
+  warn "这个文件夹不是用 git clone 下载的，无法自动更新。请按 docs/runbook 里的说明，用 git clone 重新下载代码（数据在 Docker 里，不会丢）。"
+  read -r -p "按回车用当前代码继续 / Press Return to go on with the code as it is " _
+else
+  say "获取最新代码… / Updating the code"
+  OLD="$(git rev-parse --short HEAD 2>/dev/null)"
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    # changes in tracked files (often only line endings or a file opened in an editor): kept aside, recoverable
+    # with "git stash list" / "git stash pop", so the update can go ahead
+    echo "  本地有改动，先存到 git stash（可用 git stash pop 找回）/ local changes saved with git stash:"
+    git status --short --untracked-files=no | sed 's/^/    /'
+    git stash push -m "before update $(date '+%Y-%m-%d %H:%M')" >/dev/null || warn "git stash 失败"
+  fi
+  BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
+  if [ "$BRANCH" != "main" ]; then
+    echo "  当前在分支 $BRANCH，切换到 main / switching to main"
+    git checkout main || warn "切换到 main 失败"
+  fi
+  if git pull --ff-only; then
+    NEW="$(git rev-parse --short HEAD)"
+    if [ "$OLD" = "$NEW" ]; then echo "  已是最新代码 / already up to date: $NEW"
+    else echo "  代码已更新 / updated: $OLD → $NEW"; fi
   else
-    echo "  本地有改动，跳过更新 / local changes: not updating"
+    warn "代码没有更新成功（网络、GitHub 登录，或本地提交和 main 分叉）。上面是 git 的提示。现在的代码版本：$OLD"
+    echo "  可以在终端里进入这个文件夹运行 git pull 看具体原因；GitHub 要登录时运行 gh auth login。"
+    read -r -p "按回车用当前代码继续 / Press Return to go on with the code as it is " _
   fi
 fi
 
@@ -86,6 +113,13 @@ case "$NATIVE:$ARCH" in
     docker compose build --no-cache && docker compose up -d --force-recreate || fail "重新构建失败。请把上面的输出发给维护者。" ;;
 esac
 echo "  容器架构 / container architecture: ${ARCH:-?}（本机 / this Mac: $(uname -m)）"
+RUNNING="$(curl -fsS "$URL/api/v1/health" 2>/dev/null | sed -n 's/.*"commit": *"\([^"]*\)".*/\1/p')"
+for _ in $(seq 1 60); do [ -n "$RUNNING" ] && break; sleep 2
+  RUNNING="$(curl -fsS "$URL/api/v1/health" 2>/dev/null | sed -n 's/.*"commit": *"\([^"]*\)".*/\1/p')"; done
+if [ -n "$RUNNING" ] && [ "$RUNNING" != "$FIDELITY_COMMIT" ]; then
+  warn "运行中的版本 $RUNNING 和代码 $FIDELITY_COMMIT 不一致：重建一次… / the running app is not this code: rebuilding"
+  docker compose build --no-cache && docker compose up -d --force-recreate
+fi
 
 # ---- 6. wait until it answers, then open the browser
 say "等待服务就绪… / Waiting for the app"
@@ -103,7 +137,7 @@ if curl -fsS "$URL/api/v1/health" >/dev/null 2>&1; then
   open "$URL"
   cat <<EOF
 
-✅ Fidelity 已在运行：$URL
+✅ Fidelity 已在运行：$URL      代码版本 / code version: ${FIDELITY_COMMIT}（页面上"队列"一行也显示）
    第一次使用：在打开的页面里创建管理员账户，然后到"设置 → 网盘与本机目录"连接 Dropbox
    （需要 Dropbox App key，可在原系统的同一页面看到），"设置 → AI"填 DeepSeek 密钥，"设置 → 邮件"填 SMTP。
    停止：双击 Fidelity-Docker-停止.command    日志：在项目文件夹运行 docker compose logs -f
