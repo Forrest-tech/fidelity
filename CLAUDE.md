@@ -47,8 +47,12 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
    owner's e-mail address or personal data to outside services.
 7. **Licences:** the company is licensed for this content. Copy-restricted PDFs are read (text layer, checked against
    page images; scans by OCR). Licence stamps are recorded, never block publishing. Do not break real DRM.
-8. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
-9. Reply to the owner in Chinese; code, commits and docs in English.
+8. **Every file is distilled and published.** The system is responsible for every file it is given: a file with
+   the same content, or the same edition, as another one under a different name is distilled and published like
+   any other. Never skip or hold back a file because another copy "covers" it; edition and duplicate detection are
+   information only (2026-11-28).
+9. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
+10. Reply to the owner in Chinese; code, commits and docs in English.
 
 ## 3. Where it runs
 
