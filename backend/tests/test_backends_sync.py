@@ -464,3 +464,12 @@ def test_older_downloaded_copies_are_removed_before_a_run_stops_for_disk_space(t
     with pytest.raises(SystemExit, match="not enough free disk space"):
         SY._check_space(str(work), 100, keep=[str(paths["needed.pdf"])])   # needs 500: the needed copy stays
     assert paths["needed.pdf"].exists() and not paths["new.pdf"].exists()
+
+
+def test_two_files_with_the_same_content_are_both_distilled_and_published(world):
+    """2026-11-28, the owner: every file we are given is distilled, also a copy under another name."""
+    src, store, run = world
+    src.docs["/copy/Guide again.md"] = src.docs["/Guide.md"]
+    assert run() == 0
+    assert "/out/src/Guide.md.md" in store.files and "/out/src/copy/Guide again.md.md" in store.files
+    assert b"12 mm board" in store.files["/out/src/copy/Guide again.md.md"]

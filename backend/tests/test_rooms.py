@@ -418,28 +418,27 @@ def test_api_creates_a_room_with_its_folders_in_one_step(login):
     assert len(c.get("/api/v1/rooms?archived=false").json()["rooms"]) == n0 + 1
 
 
-def test_duplicates_and_protected_files_with_an_unlocked_copy_are_skipped_not_failures():
-    """Seen live: a copy of a file elsewhere in the input folder showed as "cannot be processed", and so did a
-    copy-protected PDF kept beside its unlocked copy ("...-已解锁.pdf") that was distilled fine. Nothing is missing in
-    either case; they are "skipped", and a protected file without an unlocked copy still needs a person."""
+def test_every_file_is_distilled_none_is_skipped_as_a_copy_of_another():
+    """The owner, 2026-11-28: every file we are given is distilled and published, also one with the same content or
+    the same edition as another. A protected file beside its unlocked copy is a file of its own; one an earlier
+    version skipped as a duplicate counts as not distilled yet, so the next run reads it."""
     r = _room(source=SRC)
     _load(r["id"], [{"t": 1, "type": "listing", "files": [{"rel": x, "size": 1, "kind": "pdf"} for x in (
-        "/2018/3500.2-2018_V3  Plumbing.pdf", "/2018/3500.2-2018_V3  Plumbing-已解锁.pdf", "/2018/3500.3-2018 Stormwater.pdf",
+        "/2018/3500.2-2018_V3  Plumbing.pdf", "/2018/3500.2-2018_V3  Plumbing-已解锁.pdf",
         "/AS 3500.0 Glossary.pdf", "/2018/AS 3500.0 Glossary.pdf")]},
-        {"t": 2, "type": "file", "rel": "/2018/3500.2-2018_V3  Plumbing.pdf", "outcome": "unprocessable", "reason": "protected"},
+        _file_event("/2018/3500.2-2018_V3  Plumbing.pdf", 99.5),
         _file_event("/2018/3500.2-2018_V3  Plumbing-已解锁.pdf", 99.9),
-        {"t": 2, "type": "file", "rel": "/2018/3500.3-2018 Stormwater.pdf", "outcome": "unprocessable", "reason": "protected"},
         _file_event("/2018/AS 3500.0 Glossary.pdf", 100.0),
         {"t": 2, "type": "file", "rel": "/AS 3500.0 Glossary.pdf", "outcome": "skipped", "reason": "duplicate",
          "detail": "same content as /2018/AS 3500.0 Glossary.pdf"}])
     room = R.get_room(r["id"])
     files = {f["rel"]: f for f in R.find_files(room)["files"]}
-    assert files["/AS 3500.0 Glossary.pdf"]["state"] == "skipped"
-    assert files["/2018/3500.2-2018_V3  Plumbing.pdf"]["state"] == "skipped"
-    assert files["/2018/3500.2-2018_V3  Plumbing.pdf"]["covered_by"] == "/2018/3500.2-2018_V3  Plumbing-已解锁.pdf"
-    assert files["/2018/3500.3-2018 Stormwater.pdf"]["state"] == "unprocessable"      # no unlocked copy: a person acts
+    assert files["/AS 3500.0 Glossary.pdf"]["state"] == "pending"                 # read on the next run
+    assert files["/2018/3500.2-2018_V3  Plumbing.pdf"]["state"] == "ok"
+    assert files["/2018/3500.2-2018_V3  Plumbing.pdf"]["covered_by"] is None
+    assert files["/2018/3500.2-2018_V3  Plumbing.pdf"]["edition"]["designation"]   # the edition is still told
     c = R.counts(room)
-    assert (c["skipped"], c["unprocessable"], c["ok"]) == (2, 1, 2) and c["finished"] == 5
+    assert (c["skipped"], c["ok"], c["pending"]) == (0, 3, 1)
 
 
 def test_a_run_can_read_just_some_files_again():

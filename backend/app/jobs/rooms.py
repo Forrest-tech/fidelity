@@ -12,8 +12,7 @@ File state seen by people (derived, never stored, so changing a room's threshold
     ok              has a result and meets the room's threshold
     below           has a result but is below the threshold, or has a number difference while the guard is on
     unprocessable   no result could be produced (reason says why); there is no percentage
-    skipped         not distilled on purpose, nothing is missing: a duplicate of another file, or a copy-protected file
-                    whose unlocked copy ("...-已解锁", "...unlocked") in the same folder has a result
+    skipped         no longer used (2026-11-28: every file is distilled; same content or same edition holds nothing back)
     publishing      accepted, being sent to the output folder
     published       accepted and in the output folder
 """
@@ -327,12 +326,10 @@ def derive_state(row, room: dict) -> str:
     outcome = row["outcome"]
     if not outcome:
         return "pending"
+    # No file is held back as a copy of another (the owner, 2026-11-28): every file is distilled and can be
+    # published. A file an earlier version skipped as a duplicate counts as not distilled yet: the next run reads it.
     if outcome == "skipped" and row["reason"] == "duplicate":
-        return "skipped"
-    if outcome == "unprocessable" and row["reason"] == "protected" and _get(row, "covered_by"):
-        return "skipped"
-    if _get(row, "covered_by") and not row["confirmed"] and outcome in ("result", "unprocessable"):
-        return "skipped"                     # another copy of the same edition is the one that is published
+        return "pending"
     if outcome in ("unprocessable", "skipped"):
         return "unprocessable"
     if row["confirmed"]:
@@ -409,7 +406,7 @@ def _editions(room_id: str, rows: list) -> list:
     from ..distill import references as RF
     out = ED.registry(out, RF.by_number(RF.load()))
     for d in out:
-        d["covered_by"] = d["edition"].get("copy_of")
+        d["covered_by"] = None          # editions are information only; no file stands in for another
     return out
 
 
@@ -909,8 +906,7 @@ def restamp(room_id: str) -> dict:
 
 
 def withdraw(room_id: str, rels: list) -> dict:
-    """Take published files out of the output folder (moved to its archive, undoable). Only a file that is a second
-    copy of an edition already published may be withdrawn here, so the library never loses an edition."""
+    """Take published files out of the output folder (moved to its archive, undoable)."""
     room = get_room(room_id)
     if not room["dest"]:
         raise RoomError(422, "choose the output folder first")
@@ -924,9 +920,6 @@ def withdraw(room_id: str, rels: list) -> dict:
             raise RoomError(404, f"no such file in this room: {rel}")
         if not r["confirmed"] or not r["out_dir"]:
             raise RoomError(409, f"{rel} is not published")
-        other = rows.get(r.get("covered_by") or "")
-        if not other or not other["confirmed"]:
-            raise RoomError(409, f"{rel} is the only published copy of its edition; it cannot be withdrawn here")
         items.append({"rel": rel, "out_dir": r["out_dir"], "content_hash": r["content_hash"], "withdraw": True})
     if not items:
         raise RoomError(409, "nothing to withdraw")
