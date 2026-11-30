@@ -1,3 +1,5 @@
+当前任务见 docs/HANDOFF_PLAN.md：从第一个没勾掉的项目做起，做完勾掉，写上日期和证据。
+
 # CLAUDE.md — how to work on Fidelity
 
 Claude Code reads this file at the start of every session in this repository. It holds the owner's standing rules,
