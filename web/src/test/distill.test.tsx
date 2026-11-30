@@ -92,6 +92,20 @@ describe("distill page", () => {
     expect(await within(second).findByLabelText(/^Input/)).toBeInTheDocument();
   });
 
+  it("opens and closes a room by clicking anywhere on its header, but not through the header's own buttons", async () => {
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2025" })]);
+    renderApp("/distill");
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("NCC 2025"));                         // the name, not the caret
+    const second = screen.getByText("NCC 2025").closest(".fx-room") as HTMLElement;
+    expect(await within(second).findByLabelText(/^Input/)).toBeInTheDocument();
+    await user.click(within(second).getByRole("button", { name: "More" }));         // the menu does not fold it
+    expect(within(second).getByLabelText(/^Input/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(within(second).getByTestId("room-header"));
+    await waitFor(() => expect(within(second).queryByLabelText(/^Input/)).not.toBeInTheDocument());
+  });
+
   it("a room without an output folder shows an example, not a value, and says why nothing can be accepted", async () => {
     // 2026-11-30: the bare example path looked like a saved output folder; accepting showed "0" with no clear reason
     const noDest = room({ dest: null, counts: counts({ total: 11, ok: 5, below: 6, finished: 11, rate: 100 }) });
@@ -589,5 +603,16 @@ describe("distill page", () => {
     await u.click(await screen.findByRole("menuitem", { name: "Delete" }));
     await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/rooms/r1") && c.init?.method === "DELETE")).toBe(true));
+  });
+});
+
+describe("room order", () => {
+  it("puts finished rooms below the ones in work, the latest finished first", async () => {
+    const { orderRooms } = await import("../pages/DistillPage");
+    const done = (id: string, at: number) => room({ id, name: id, counts: counts({ total: 2, ok: 2, finished: 2, rate: 100 }),
+      job: { id: "j" + id, status: "done", progress: 100, message: null, updated_at: at } });
+    const rooms = [done("old", 100), room({ id: "work", name: "work" }), done("new", 300),
+      room({ id: "run", name: "run", job: { id: "jr", status: "running", progress: 10, message: null } }), done("mid", 200)];
+    expect(orderRooms(rooms as never).map((r) => r.id)).toEqual(["work", "run", "new", "mid", "old"]);
   });
 });

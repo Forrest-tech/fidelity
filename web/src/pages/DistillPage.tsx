@@ -40,6 +40,7 @@ interface Job {
   message: string | null;
   position?: number;
   live?: Live;
+  updated_at?: number;
 }
 export interface Room {
   id: string;
@@ -106,6 +107,20 @@ export function shortLoc(l: Loc | null): string {
 const lastPart = (l: Loc | null) => shortLoc(l).split("/").filter(Boolean).pop() ?? shortLoc(l);
 
 // ------------------------------------------------------------------ status of a room
+/** A room whose run is over and whose files are all finished. */
+export function isFinished(r: Room): boolean {
+  const s = r.job?.status;
+  return !!r.source && r.counts.total > 0 && !r.counts.pending && !r.counts.processing
+    && s !== "running" && s !== "queued" && s !== "interrupted" && s !== "error";
+}
+
+/** Rooms still in work first (in their own order), finished ones below them, the latest finished first
+ * (owner, 2026-11-30). */
+export function orderRooms(rooms: Room[]): Room[] {
+  const done = (r: Room) => r.job?.updated_at ?? r.updated_at ?? 0;
+  return [...rooms.filter((r) => !isFinished(r)), ...rooms.filter(isFinished).sort((a, b) => done(b) - done(a))];
+}
+
 function RoomPills({ room }: { room: Room }) {
   const { t } = useTranslation();
   const j = room.job;
@@ -711,7 +726,9 @@ function RoomCard({ room, open, onToggle, canEdit, focusFile, focusState }: {
   }
   return (
     <div className={`fx-room${open ? " open" : ""}${empty && !open ? " empty" : ""}`} id={`room-${room.id}`}>
-      <div className="fx-room-h">
+      {/* the whole header opens and closes the room (owner, 2026-11-30); clicks on its own controls do not */}
+      <div className="fx-room-h" style={{ cursor: "pointer" }} data-testid="room-header"
+        onClick={(e) => { if (!editing && !(e.target as HTMLElement).closest("button, a, input, select, textarea, [role='menu'], .ant-dropdown")) onToggle(); }}>
         <div className="fx-row fx-wrap" style={{ rowGap: 6 }}>
           <button className="fx-caret" aria-expanded={open} aria-label={t(open ? "pages.distill.collapseRoom" : "pages.distill.expandRoom", { name: room.name })} onClick={onToggle}>
             {open ? "▾" : "▸"}
@@ -866,7 +883,7 @@ export function DistillPage() {
     void qc.invalidateQueries({ queryKey: ["rooms"] });
     void qc.invalidateQueries({ queryKey: ["queue"] });
   };
-  const list = useMemo(() => active.data?.rooms ?? [], [active.data]);
+  const list = useMemo(() => orderRooms(active.data?.rooms ?? []), [active.data]);
   // a link to a room (a notification, the search) opens it and brings it into view
   useEffect(() => {
     if (!focusRoom || !list.length) return;

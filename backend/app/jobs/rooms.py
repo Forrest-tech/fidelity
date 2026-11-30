@@ -710,7 +710,7 @@ def summary(room: dict) -> dict:
     job = None
     con = db.trust_rw()
     try:
-        r = con.execute("SELECT id, status, progress, message FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
+        r = con.execute("SELECT id, status, progress, message, updated_at FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
                         (room["id"],)).fetchone()
         if r:
             job = dict(r)
