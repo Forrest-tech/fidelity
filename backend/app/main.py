@@ -61,7 +61,8 @@ def _reap_stale_jobs():
     """
     if not _OWNED["ok"]:
         print("[startup] 非实例持有者，跳过僵死任务清理（避免误杀他人任务）")
-        return
+        return []
+    interrupted = []
     try:
         con = db.trust_rw()
         try:
@@ -79,8 +80,11 @@ def _reap_stale_jobs():
             status = "interrupted" if job["kind"] == "dropbox_sync" else "error"
             queue._update(job["id"], status=status,
                           message="服务重启导致任务中断（已完成的进度都已保存，可重新提交继续）")
+            if status == "interrupted" and job.get("room_id"):
+                interrupted.append(job["room_id"])
     except Exception as e:
         print("[startup] 清理僵死任务失败：%s" % str(e)[:80])
+    return interrupted
 
 
 @app.on_event("startup")
@@ -99,13 +103,18 @@ def _startup():
         print("[startup] 本进程不启动 worker，也不改动任务状态（服务本身仍然可用）")
         return
 
-    _reap_stale_jobs()
+    interrupted = _reap_stale_jobs()
     handlers.register()
     from .jobs import rooms as _rooms
     _rooms.install_hooks()
     from .ai import level3 as _level3
     _level3.install_hooks()
     queue.start()
+    try:
+        from .jobs import rooms as _r
+        _r.auto_resume(interrupted)             # a restart does not end a long run: it carries on by itself
+    except Exception as e:                      # noqa: BLE001 - never stop the server over it
+        print("[startup] auto-resume failed: %s" % str(e)[:120])
     from .ops import backup as _backup
     _backup.start()                                     # daily verified backups (requirements v2, S-6)
     from .ops import notify_mail as _notify_mail

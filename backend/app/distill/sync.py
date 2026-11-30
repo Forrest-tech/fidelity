@@ -67,6 +67,24 @@ NET_PAUSE = 120                   # seconds to wait before files a dropped conne
 # schedule again. Up to NET_PATIENCE seconds in a row; 0 switches the waiting off (the tests do).
 NET_PATIENCE = int(os.environ.get("FIDELITY_NET_PATIENCE") or 4 * 3600)
 NET_PROBE_HOST = ("api.dropboxapi.com", 443)
+# A file that makes no progress must not hold a reader (and so the whole run) for ever: a reader that has printed nothing
+# for this long (OCR page, extraction, verification all print) is stopped and its file fails with that reason.
+STALL_SECONDS = int(os.environ.get("FIDELITY_STALL_MINUTES") or 25) * 60
+STALL_CHECK_EVERY = 30
+
+
+def _stalled_reads(inflight: dict, live, now: float, limit: int | None = None) -> list:
+    """The files being read whose reader has shown no sign of life for `limit` seconds."""
+    limit = STALL_SECONDS if limit is None else limit
+    out = []
+    for step, rel, _f, _extra in inflight.values():
+        if step != "read":
+            continue
+        a = live.s["active"].get(rel) or {}
+        last = a.get("active_at") or a.get("stage_since") or a.get("since") or now
+        if now - last > limit:
+            out.append(rel)
+    return out
 
 
 def _transient(e) -> bool:
@@ -399,6 +417,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
     reserved = 0                       # bytes of files downloading or waiting to be read
     window = workers + 1               # files downloaded ahead of the readers, at most
     retried = set()
+    stalled = set()                    # files whose reader was stopped for making no progress
     started = 0
     later = []                         # files a dropped connection stopped: tried once more at the end of the run
     second = set()
@@ -451,6 +470,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
     def start_read(rel, f, lp, cost):
         nonlocal started
         started += 1
+        live.file(rel, active_at=time.time())          # the stall clock starts when a reader takes the file
         print(f"\n[{started}] {rel}", flush=True)
         rel_local = os.path.join(src_name, *rel.strip("/").split("/"))
         inflight[readers.submit(lp, rel_local, out, cache, a.publish_protected_metadata, rel,
@@ -521,7 +541,13 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                 start_download(*todo.popleft())
             if not inflight:
                 continue
-            finished, _ = wait(list(inflight), return_when=FIRST_COMPLETED)
+            finished, _ = wait(list(inflight), timeout=STALL_CHECK_EVERY, return_when=FIRST_COMPLETED)
+            stuck = [r for r in _stalled_reads(inflight, live, time.time()) if r not in stalled]
+            if stuck and readers.processes:
+                stalled.update(stuck)
+                for r in stuck:
+                    print(f"  no sign of life for {STALL_SECONDS // 60} minutes; stopping the reader  [{r}]", flush=True)
+                readers.kill()
             for fut in finished:
                 step, rel, f, extra = inflight.pop(fut)
                 if step == "download":
@@ -547,6 +573,13 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                     try:
                         r = fut.result()
                     except BrokenProcessPool as e:
+                        if rel in stalled:
+                            if readers.broken():
+                                readers.renew()
+                                P.drain(readers.q, live)
+                            failed(rel, RuntimeError(f"no progress for {STALL_SECONDS // 60} minutes, the reader was stopped"),
+                                   "reading the file")
+                            continue
                         # a reader process died (most often: out of memory). Every file it held fails with it; try each
                         # once more in a fresh pool, and give up on a file that breaks it twice.
                         if not readers.processes or rel in retried:

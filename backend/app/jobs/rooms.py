@@ -586,7 +586,48 @@ def queue_view() -> dict:
                        for i, r in enumerate(queued)]}
 
 
-def submit_run(room_id: str, force: bool = False, only: str | None = None) -> str:
+AUTO_RESUME_MAX = 3                  # a room's run is started again by itself at most this many times ...
+AUTO_RESUME_WINDOW = 6 * 3600        # ... in this many seconds (a run that keeps killing the server must not loop)
+
+
+def _auto_resumes(room_id: str, since: float) -> int:
+    con = db.trust_rw()
+    try:
+        rows = con.execute("SELECT rel FROM job WHERE room_id=? AND kind='dropbox_sync' AND created_at>=?",
+                           (room_id, since)).fetchall()
+    finally:
+        con.close()
+    n = 0
+    for r in rows:
+        try:
+            n += bool(json.loads(r["rel"] or "{}").get("auto_resume"))
+        except (ValueError, TypeError, AttributeError):
+            pass
+    return n
+
+
+def auto_resume(room_ids) -> list:
+    """After a restart (an update, the Mac starting up, a crash) the runs it interrupted carry on by themselves: what
+    was done is kept, so a new run only reads what is left. The owner asked for this before distilling several GB
+    overnight (2026-11-30). A room that already had AUTO_RESUME_MAX automatic restarts in AUTO_RESUME_WINDOW stays
+    interrupted (it shows in the bell), and archived or already running rooms are left alone. Returns the new job ids."""
+    out = []
+    for rid in dict.fromkeys(r for r in room_ids if r):
+        try:
+            room = get_room(rid)
+            if room["archived"] or active_job(rid):
+                continue
+            if _auto_resumes(rid, db.now() - AUTO_RESUME_WINDOW) >= AUTO_RESUME_MAX:
+                print("[startup] room %s was resumed %d times in %d h: left interrupted" % (rid, AUTO_RESUME_MAX, AUTO_RESUME_WINDOW // 3600))
+                continue
+            out.append(submit_run(rid, auto=True))
+            print("[startup] room %s: interrupted run carries on (job %s)" % (rid, out[-1]))
+        except RoomError as e:
+            print("[startup] room %s not resumed: %s" % (rid, e))
+    return out
+
+
+def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False) -> str:
     from .queue import queue
     room = get_room(room_id)
     if room["archived"]:
@@ -605,6 +646,8 @@ def submit_run(room_id: str, force: bool = False, only: str | None = None) -> st
          "parallel": True, "unit_points": room["points"] or 1}
     if only:                                          # read these files again (a fix to the reader), the rest stays
         p["only"] = only[:500]
+    if auto:
+        p["auto_resume"] = True                       # counted: see auto_resume()
     jid = queue.submit("dropbox_sync", json.dumps(p), "queued", room_id=room_id, priority=room["priority"],
                        points=room["points"] or 1, dest_key=None)
     con = db.trust_rw()
