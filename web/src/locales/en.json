@@ -146,7 +146,7 @@
       "rules": "Correction rules",
       "rulesSub": "used {{hits}} times",
       "roomsTitle": "Rooms in progress",
-      "version": "Version {{v}} (build {{c}})"
+      "version": "Version {{v}}"
     },
     "sources": {
       "title": "Sources",

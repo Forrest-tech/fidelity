@@ -122,8 +122,8 @@ export function OverviewPage() {
           </section>
         </>
       )}
-      {health.data && <p className="fx-tiny fx-muted" data-testid="app-version" style={{ textAlign: "center", marginTop: 24 }}>
-        {t("pages.overview.version", { v: health.data.version, c: health.data.commit })}</p>}
+      {health.data && <p className="fx-tiny fx-muted" data-testid="app-version" style={{ position: "fixed", left: 0, right: 0, bottom: 6, textAlign: "center", pointerEvents: "none", margin: 0 }}>
+        {t("pages.overview.version", { v: health.data.version })}</p>}
     </div>
   );
 }
