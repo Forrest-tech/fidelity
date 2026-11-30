@@ -99,11 +99,12 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
-## 6. Open items (2026-11-27)
+## 6. Open items (2026-11-29)
 
 - Verify on the owner's Mac after updating: OCR speed per page, several files read at once, the emulation warning.
-- One-click Dropbox connect needs the redirect URIs added in the Dropbox App Console by the owner:
-  `http://127.0.0.1:8000/api/v1/storage/dropbox/callback` and `http://localhost:8000/api/v1/storage/dropbox/callback`.
+- Done 2026-11-29: both Dropbox redirect URIs (`http://127.0.0.1:8000/…/storage/dropbox/callback` and the
+  `localhost` one) are registered on the app `fidelity-distill-forrest`. The connect page should still name the URI to
+  register (as the Google one does) — open UI item.
 - A few server error messages are still English only.
 - GitGuardian: an old commit holds the former fixed e2e test password (a throw-away test database); the owner closes
   the incident as a test credential.
