@@ -107,6 +107,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
   source's fault — a checker false alarm (upright axis labels stored one digit per line), a rule the owner had
   already overruled (number guard), and four extraction defects (a full-page expiry panel taken for a note box, table
   lines written twice, lettered clauses 1.8.11A, licence stamps along the page edge). Score each fix on the real PDFs.
+- A scan's accuracy is the two OCR engines' agreement, so a blind checking engine looks like a bad scan: Debian's
+  Tesseract 5.3 (Docker) skips ruled tables in --psm 3 (84 words where RapidOCR read 545), which made AS/NZS
+  5601.1:2022 score 79.6 %. Compare the engines' word counts before blaming the text (2026-11-30).
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 

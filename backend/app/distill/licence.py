@@ -13,7 +13,7 @@ from __future__ import annotations
 import collections
 import re
 
-_LICENSED = re.compile(r"Licensed to\s+(?P<who>.+?)\s+on\s+(?P<date>\d{1,2}\s+\w+\s+\d{4})\.?\s*(?P<terms>[^\n]{0,160})",
+_LICENSED = re.compile(r"Licensed to\s+(?P<who>.+?)\s+on\s+(?P<date>\d{1,2}\s+\w+\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})\.?\s*(?P<terms>[^\n]{0,160})",
                        re.IGNORECASE)
 _ACCESSED = re.compile(r"Accessed by\s+(?P<who>.+?)\s+on\s+(?P<date>\d{1,2}\s+\w{3,9}\s+\d{4})", re.IGNORECASE)
 _TERMS_END = re.compile(r"(?<=prohibited)|(?<=only)|(?<=\))", re.IGNORECASE)
@@ -70,7 +70,11 @@ _STAMP_LINE = re.compile(
     r"\s*(?:Get permission to copy from or network this publication\s+\S+)?\s*$"
     r"|^\s*Accessed by\s+.{3,90}?\s+on\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}"
     r"(?:\s*\[[A-Z ]+\]|\s*\(Document currency not guaranteed when printed\))?\s*$"
-    r"|^\s*Licensee:\s*[^\n]{1,80}$", re.IGNORECASE)        # the vendor's cover page: "Licensee: <name>"
+    r"|^\s*Licensee:\s*[^\n]{1,80}$"
+    # scans: "Copyrighted material distributed by SAI Global and licensed to <org> on 05/16/2023 00:18:50." (OCR'd,
+    # so letters may be misread: "materjal", "to.UNSW.c.LIBRARY.on.")
+    r"|^\s*Copyrighted\s*mat\w*\s*distributed\s*by\b[^\n]{0,160}?licensed[^\n]{0,120}?\d{1,2}/\d{1,2}/\d{4}[\d:. ]*$",
+    re.IGNORECASE)        # the vendor's cover page: "Licensee: <name>"
 # The vendor's notice on a copy past its licence period, drawn over every page on a full-page panel
 EXPIRED_RE = re.compile(r"^\s*This document has expired\.?(?:\s*To access the current docum\w*[^\n]{0,120})?\s*$", re.IGNORECASE)
 

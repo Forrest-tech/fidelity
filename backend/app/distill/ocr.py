@@ -72,10 +72,16 @@ class PageOCR:
 
 
 # ------------------------------------------------------------------ engines
+TEXT_SCORE = 0.5                      # RapidOCR's own default: a line read with a lower score is left out ...
+LOW_SCORE = 0.3                       # ... except a short figure, kept down to this score
+SHORT_FIGURE = re.compile(r"[0-9]{1,3}|[—–-]")
+
+
 class RapidOCREngine:
     name = "rapidocr"
     _eng = None
     model = None           # "en" with the English recognition model, "ch" with the bundled default
+    variant = "short-figures"   # part of the cache key: pages read before short figures were kept are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -95,7 +101,10 @@ class RapidOCREngine:
             # rec_batch_num=1: lines are recognised one by one. In batches every line is padded to the widest line of
             # its batch, and a standard's page mixes full-width lines with short ones: measured 2026-11-26 on a dense
             # page, recognition took 26.9 s in batches of 6 and 14.6 s one by one, with identical text.
-            kw = {"use_angle_cls": False, "rec_batch_num": 1}
+            # text_score 0.3: a lone digit in a table cell ("2", "8") scores 0.3-0.5 and was dropped, so a pipe sizing
+            # table lost its header row of lengths and its DN 6 / DN 8 rows (AS/NZS 5601.1:2022 Table F.13,
+            # 2026-11-30). Below 0.5 only such short figures are kept (see SHORT_FIGURE); other text needs 0.5.
+            kw = {"use_angle_cls": False, "rec_batch_num": 1, "text_score": LOW_SCORE}
             threads = int(os.environ.get("FIDELITY_OCR_THREADS") or 0)   # set when several files are read at once
             if threads > 0:
                 kw["intra_op_num_threads"] = threads
@@ -105,6 +114,8 @@ class RapidOCREngine:
         lines = []
         for item in res or []:
             box, txt, conf = item[0], item[1], float(item[2])
+            if conf < LOW_SCORE or (conf < TEXT_SCORE and not SHORT_FIGURE.fullmatch(txt.strip())):
+                continue
             if txt.strip():
                 lines.append((min(p[1] for p in box), min(p[0] for p in box), txt.strip(), conf))
         return _join_lines(lines)
@@ -113,6 +124,7 @@ class RapidOCREngine:
 class TesseractEngine:
     name = "tesseract"
     model = "eng"
+    variant = "sparse-retry"          # part of the cache key: readings made before the table retry are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -122,10 +134,10 @@ class TesseractEngine:
             return False
         return tesseract_cmd() is not None
 
-    def read(self, img):
+    def read(self, img, psm: int = 3):
         import pytesseract
         pytesseract.pytesseract.tesseract_cmd = tesseract_cmd()
-        d =pytesseract.image_to_data(img, lang="eng", config="--psm 3", output_type=pytesseract.Output.DICT)
+        d = pytesseract.image_to_data(img, lang="eng", config=f"--psm {psm}", output_type=pytesseract.Output.DICT)
         words = {}
         for i, w in enumerate(d["text"]):
             if not w.strip() or float(d["conf"][i]) < 0:
@@ -289,7 +301,9 @@ def decide(page: int, readings: dict, corrected: str, corrections: list) -> Page
 
 def engine_key(e) -> str:
     """What an engine's reading of a page depends on (engine, model, image size fed to it)."""
-    return f"{e.name}:{getattr(e, 'model', None) or ''}:{MAX_SIDE}:{RENDER_DPI}"
+    key = f"{e.name}:{getattr(e, 'model', None) or ''}:{MAX_SIDE}:{RENDER_DPI}"
+    variant = getattr(e, "variant", None)
+    return f"{key}:{variant}" if variant else key
 
 
 def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_read=None) -> PageOCR:
@@ -328,6 +342,7 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
             got = list(ex.map(_read, engines))
     else:
         got = [_read(e) for e in engines]
+    got = _retry_sparse(engines, got, img, {engine_key(e) for e in todo}, on_read)
     for e, (res, fail) in zip(engines, got):
         if fail:
             failures.append(fail)
@@ -357,6 +372,39 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
         r.reasons += failures
         r.status = "review"
     return r
+
+
+SPARSE_RETRY_SHARE = 0.6               # Tesseract read under 60 % of the other engine's words: read the page again
+
+
+def _retry_sparse(engines, got, img, fresh, on_read):
+    """Tesseract 5.3 (Debian, in the Docker image) takes a ruled table for a picture in its automatic layout mode
+    (--psm 3) and skips it: on the pipe sizing tables of AS/NZS 5601.1:2022 it read 84 words where RapidOCR read 545,
+    so the cross-check found "no agreement" on about 50 pages and the scan scored 79.6 % (2026-11-30). When it read
+    far fewer words than the other engine, the page is read again as sparse text (--psm 11) and the fuller reading
+    is kept. Ordinary pages are read once, as before."""
+    got = list(got)
+    for i, e in enumerate(engines):
+        res, fail = got[i]
+        # `fresh`: the engines that read the page just now, decided BEFORE reading. The store's dict for the page is
+        # the very `cached` dict and gains each new reading as it is written, so it cannot tell (found 2026-11-30)
+        if fail or res is None or getattr(e, "name", "") != "tesseract" or engine_key(e) not in fresh or img is None:
+            continue
+        others = [r for j, (r, f) in enumerate(got) if j != i and r]
+        if not others:
+            continue
+        n_self, n_other = len(res[0].split()), max(len(r[0].split()) for r in others)
+        if n_other < 40 or n_self >= SPARSE_RETRY_SHARE * n_other:
+            continue
+        try:
+            alt = e.read(img, psm=11)
+        except Exception:                                    # noqa: BLE001 - keep the first reading
+            continue
+        if len(alt[0].split()) > n_self:
+            got[i] = (alt, None)
+            if on_read is not None:
+                on_read(engine_key(e), alt[0], alt[1])
+    return got
 
 
 def render_page(pdf_path: str, index: int, dpi: int = RENDER_DPI):

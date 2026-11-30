@@ -10,7 +10,8 @@ import re
 # Typical OCR confusions of digits. A letter is changed ONLY when it is
 #   (a) between two digits inside one number ("1O0" -> "100", "12l5" -> "1215"), or
 #   (b) at the edge of a number that is directly followed by a unit ("2S mm" -> "25 mm", "l50 kPa").
-# Everything else ("3D", "IS0 9001", "Class 2S") is left alone.
+# Everything else ("3D", "Class 2S") is left alone. One word is known: "IS0" is always a misread "ISO" (24 times in the
+# scanned AS/NZS 5601.1:2022, 2026-11-30); the number after it is not touched ("IS0 9001" -> "ISO 9001").
 _CONFUSABLE = {"O": "0", "o": "0", "l": "1", "I": "1", "S": "5", "B": "8", "Z": "2"}
 _C = "OolISBZ"
 _UNIT = r"(?:mm|cm|km|kg|kN|kPa|MPa|Pa|kW|Hz|mL|m|N|W|V|L|%)"
@@ -68,6 +69,12 @@ def correct_text(text: str):
     def hyph(m):
         log.append({"rule": "line_break_hyphen", "from": m.group(0).replace("\n", "\\n"), "to": m.group(1) + m.group(2)})
         return m.group(1) + m.group(2)
+
+    def iso(m):
+        log.append({"rule": "known_word", "from": m.group(0), "to": "ISO"})
+        return "ISO"
+
+    out = re.sub(r"(?<![A-Za-z0-9])IS0(?![A-Za-z0-9])", iso, out)
 
     # "fire-\nresistance" is a broken word only when both halves are lowercase letters
     out = re.sub(r"([a-z]{2,})-\n([a-z]{2,})", hyph, out)
