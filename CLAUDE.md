@@ -140,3 +140,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - GitGuardian: an old commit holds the former fixed e2e test password (a throw-away test database); the owner closes
   the incident as a test credential.
 - Remaining P1/P2 items: see `docs/REQUIREMENTS_V3.md`.
+
+## 7. Release number (owner, 2026-11-30)
+
+The version lives in `backend/VERSION` (semantic versioning `MAJOR.MINOR.PATCH`, first release 1.0.1) and is shown at the
+bottom of the overview page next to the build (commit). **Every PR that reaches `main` raises it in the same PR**: PATCH
+for fixes, MINOR for new features, MAJOR for changes that need the owner to do something (data migration, new setup).

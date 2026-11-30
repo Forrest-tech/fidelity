@@ -37,6 +37,7 @@ export function OverviewPage() {
   const rooms = useQuery({ queryKey: ["rooms", "active"], queryFn: () => api<{ rooms: Room[] }>("/rooms?archived=false"), refetchInterval: 15000 });
   const archived = useQuery({ queryKey: ["rooms", "archived"], queryFn: () => api<{ rooms: Room[] }>("/rooms?archived=true") });
   const notes = useQuery({ queryKey: ["notifications"], queryFn: () => api<{ items: Notice[]; unread: number }>("/notifications") });
+  const health = useQuery({ queryKey: ["health"], queryFn: () => api<{ version: string; commit: string }>("/health"), staleTime: 60000 });
   const lib = useQuery({ queryKey: ["corrections"], queryFn: () => api<Library>("/corrections") });
   if (rooms.isLoading) return <Loading />;
   if (rooms.isError) return <ErrorState message={(rooms.error as Error).message} onRetry={() => void rooms.refetch()} />;
@@ -121,6 +122,8 @@ export function OverviewPage() {
           </section>
         </>
       )}
+      {health.data && <p className="fx-tiny fx-muted" data-testid="app-version" style={{ textAlign: "center", marginTop: 24 }}>
+        {t("pages.overview.version", { v: health.data.version, c: health.data.commit })}</p>}
     </div>
   );
 }

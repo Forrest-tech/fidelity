@@ -145,7 +145,8 @@
       "acceptedSub": "{{ok}} more above the threshold",
       "rules": "Correction rules",
       "rulesSub": "used {{hits}} times",
-      "roomsTitle": "Rooms in progress"
+      "roomsTitle": "Rooms in progress",
+      "version": "Version {{v}} (build {{c}})"
     },
     "sources": {
       "title": "Sources",

@@ -26,7 +26,7 @@ from .auth.users import current_user
 from .auth.models import Role
 from fastapi import Depends, Request
 
-app = FastAPI(title="转换保真度评测系统 (Fidelity)", version="0.4.0")
+app = FastAPI(title="转换保真度评测系统 (Fidelity)", version=__import__("app.version", fromlist=["release"]).release())
 
 from .auth.guard import GuardMiddleware
 app.add_middleware(GuardMiddleware)
