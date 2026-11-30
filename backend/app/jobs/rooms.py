@@ -334,7 +334,24 @@ def derive_state(row, room: dict) -> str:
         return "unprocessable"
     if row["confirmed"]:
         return "published"
+    if all_places_confirmed(row):
+        return "ok"                  # a person confirmed every place in Compare & review (the owner's decision)
     return SC.decide(row["accuracy"], room["threshold"])
+
+
+def all_places_confirmed(row) -> bool:
+    """Every place listed for the file has been confirmed by a person, and the list is the whole list. The owner:
+    a file below the threshold can be confirmed place by place in Compare & review and then meets it (2026-11-29).
+    Confirming only marked a place as known, so a confirmed file stayed "below" (found 2026-11-30). A list cut at
+    the limit is not the whole list, and a correction rule's check still waiting keeps the file as it is."""
+    try:
+        found = json.loads(row["findings"]) if row["findings"] else []
+        known = set(json.loads(_get(row, "known") or "[]"))
+    except (TypeError, ValueError):
+        return False
+    if not found or len(found) >= SC.FINDINGS_LIMIT or (_get(row, "rule_checks") or 0):
+        return False
+    return all(i in known for i in range(len(found)))
 
 
 def open_numbers(row) -> int:

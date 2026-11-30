@@ -10,6 +10,7 @@ import pytest
 from app import db
 from app.jobs import capacity, page_review as PR, rooms as R
 from app.ai import review as RV
+from app.distill import scoring as SC
 
 SRC = "/as 3500"
 DST = "/Transfer_Md/as 3500"
@@ -89,7 +90,33 @@ def test_number_places_are_confirmed_one_by_one_and_only_accuracy_decides():
     assert R.open_numbers(state()) == 0
     assert R.derive_state(state(), R.get_room(r["id"])) == "ok"              # 99.4 >= 95, nothing open
     R.update_room(r["id"], {"threshold": 99.5})
-    assert R.derive_state(state(), R.get_room(r["id"])) == "below"           # the threshold still decides
+    assert R.derive_state(state(), R.get_room(r["id"])) == "ok"              # every place confirmed: it meets it
+
+
+def test_a_file_below_the_threshold_meets_it_once_every_place_is_confirmed():
+    """The owner (2026-11-29): confirm place by place in Compare & review and the file meets the threshold."""
+    r = _held_room()
+    R.update_room(r["id"], {"threshold": 99.5})
+    state = lambda: next(f for f in R._files(r["id"]) if f["rel"] == "/a.pdf")   # noqa: E731
+    assert R.derive_state(state(), R.get_room(r["id"])) == "below"
+    for i in (0, 1):
+        RV.mark_known(R.get_room(r["id"]), "/a.pdf", i, True, "t")
+    assert R.derive_state(state(), R.get_room(r["id"])) == "below"           # one place still open
+    RV.mark_known(R.get_room(r["id"]), "/a.pdf", 2, True, "t")
+    assert R.derive_state(state(), R.get_room(r["id"])) == "ok"
+    RV.mark_known(R.get_room(r["id"]), "/a.pdf", 1, False, "t")               # taken back: below again
+    assert R.derive_state(state(), R.get_room(r["id"])) == "below"
+
+
+def test_a_cut_list_or_an_open_rule_check_is_not_every_place():
+    row = {"findings": json.dumps([{"kind": "text", "page": i, "detail": "x"} for i in range(SC.FINDINGS_LIMIT)]),
+           "known": json.dumps(list(range(SC.FINDINGS_LIMIT))), "rule_checks": 0}
+    assert not R.all_places_confirmed(row)
+    row = {"findings": json.dumps([{"kind": "text", "page": 1, "detail": "x"}]), "known": "[0]", "rule_checks": 1}
+    assert not R.all_places_confirmed(row)
+    row["rule_checks"] = 0
+    assert R.all_places_confirmed(row)
+    assert not R.all_places_confirmed({"findings": "[]", "known": "[]", "rule_checks": 0})   # nothing to confirm
 
 
 def test_a_new_result_with_other_places_forgets_the_old_confirmations():
