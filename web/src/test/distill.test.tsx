@@ -92,6 +92,20 @@ describe("distill page", () => {
     expect(await within(second).findByLabelText(/^Input/)).toBeInTheDocument();
   });
 
+  it("a room without an output folder shows an example, not a value, and says why nothing can be accepted", async () => {
+    // 2026-11-30: the bare example path looked like a saved output folder; accepting showed "0" with no clear reason
+    const noDest = room({ dest: null, counts: counts({ total: 11, ok: 5, below: 6, finished: 11, rate: 100 }) });
+    api("reviewer", [noDest], (url) => (url.includes("/accept-preview")
+      ? { body: { ok: 5, below: 6, published: 0, publishing: 0, has_dest: false, dest: null, threshold: 99, flagged: { files: 0, places: 0, examples: [] } } }
+      : undefined));
+    renderApp("/distill");
+    const out = await screen.findByLabelText(/^Output/);
+    expect(out).toHaveValue("");
+    expect(out.getAttribute("placeholder")).toMatch(/^e\.g\. \/Library_Installation\/Md_Library/);
+    expect(await screen.findByText(/no output folder saved yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Accept/ })).toBeDisabled();
+  });
+
   it("keeps a new room as a draft until Save, then makes it with its folders in one step", async () => {
     sessionStorage.clear();
     const calls = api("reviewer", [], (url, init) => (url.endsWith("/rooms") && init?.method === "POST" ? { body: room({ id: "r9", name: "Room 1" }) } : undefined));

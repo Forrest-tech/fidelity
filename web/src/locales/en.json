@@ -561,7 +561,7 @@
       "acceptTitle": "Accept {{count}} files?",
       "acceptBody": "They are sent to {{dest}}. Files below the threshold are not included. You can roll the run back afterwards.",
       "acceptOk": "Accept",
-      "needOutput": "Set an output folder to accept results.",
+      "needOutput": "This room has no output folder saved yet (the grey text under \"Output\" is only an example). Type or pick one there and press Save to accept results.",
       "interruptedNote": "The run stopped before it finished. Start it again and it carries on with the files not done yet.",
       "rename": "Rename",
       "archive": "Archive",
