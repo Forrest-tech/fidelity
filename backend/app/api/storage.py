@@ -7,6 +7,7 @@ so no app secret and no redirect URL are needed: the page opens Dropbox, the adm
 Allow and pastes the code back. Tokens stay in data/dropbox_auth.json on the server and are never
 sent to the browser.
 """
+import logging
 import re
 import threading
 import time
@@ -132,6 +133,19 @@ from fastapi import Request as _Request  # noqa: E402
 from fastapi.responses import RedirectResponse as _Redirect  # noqa: E402
 
 _web_flows: dict = {}
+_log = logging.getLogger("fidelity.storage")
+
+
+def _reason(e: Exception) -> str:
+    """Why Dropbox refused, without tokens: the error_description of an HTTP error, else the exception text."""
+    resp = getattr(e, "response", None)
+    if resp is not None:
+        try:
+            body = resp.json()
+            return f"{body.get('error', '')} {body.get('error_description', '')}".strip()
+        except Exception:                                    # noqa: BLE001
+            return f"HTTP {getattr(resp, 'status_code', '?')}"
+    return str(e)[:200]
 _pending_key: dict = {}                                   # a key typed on the page, used until a connection saves it
 
 
@@ -171,9 +185,10 @@ def connect(request: _Request, role: str = "both", key: str = ""):
         raise HTTPException(428, "enter the Dropbox App key once (Dropbox App Console > your app > Settings)")
     first = "reader" if role in ("reader", "both") else "writer"
     session: dict = {}
-    url = _web_flow(first, request, session).start()
+    flow = _web_flow(first, request, session)
+    url = flow.start()
     with _lock:
-        _web_flows[session["dropbox-csrf"]] = (first, role == "both", session, time.time())
+        _web_flows[session["dropbox-csrf"]] = (first, role == "both", flow, time.time())
     return {"url": url, "redirect_uri": redirect_uri(request)}
 
 
@@ -186,19 +201,25 @@ def callback(request: _Request, state: str = "", code: str = "", error: str = ""
         entry = _web_flows.pop(csrf, None)
     if not entry or time.time() - entry[3] > FLOW_TTL:
         return _Redirect(back + "expired")
-    role, then_writer, session, _ = entry
+    role, then_writer, flow, _ = entry
     if error:
+        _log.warning("Dropbox connect (%s): Dropbox returned %s: %s", role, error, error_description)
         return _Redirect(back + ("cancelled" if error == "access_denied" else "failed"))
     try:
-        res = _web_flow(role, request, session).finish({"state": state, "code": code})
-    except Exception:                                        # noqa: BLE001 - bad state, used code, wrong redirect
+        # finish with the SAME flow object that made the link: with PKCE each flow holds its own random code
+        # verifier, and Dropbox only accepts the code with the verifier of the link (2026-11-29: a new flow here
+        # failed every real connection with "invalid_grant"; the fake flow in the tests had no verifier)
+        res = flow.finish({"state": state, "code": code})
+    except Exception as e:                                   # noqa: BLE001 - bad state, used code, wrong redirect
+        _log.warning("Dropbox connect (%s) failed: %s: %s", role, type(e).__name__, _reason(e))
         return _Redirect(back + "failed")
     D.save_role(role, app_key(), res.refresh_token, res.scope)
     if then_writer and role == "reader":                     # straight on to the write access
         session2: dict = {}
-        url = _web_flow("writer", request, session2).start()
+        flow2 = _web_flow("writer", request, session2)
+        url = flow2.start()
         with _lock:
-            _web_flows[session2["dropbox-csrf"]] = ("writer", False, session2, time.time())
+            _web_flows[session2["dropbox-csrf"]] = ("writer", False, flow2, time.time())
         return _Redirect(url)
     return _Redirect(back + "connected")
 

@@ -96,6 +96,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - Node is pinned in `web/.nvmrc` (24, the LTS) for CI, Docker and development. Node 24+ fetch rejects jsdom's
   AbortSignal and Node 25+ hides jsdom's localStorage; `web/src/test/jsdom-env.ts` and `vite.config.ts` handle both
   (2026-11-29).
+- A fake of a third-party SDK must keep the SDK's real rules, or the fake hides the bug: the Dropbox fake had no PKCE
+  verifier, so one-click connect passed every test and failed every real connection. Prefer the real SDK with only
+  the network call replaced (`test_storage_setup.py`, 2026-11-29).
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
