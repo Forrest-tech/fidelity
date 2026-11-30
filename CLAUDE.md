@@ -58,7 +58,10 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 
 ## 3. Where it runs
 
-- **Production: the owner's Mac (Docker).** One click: `deploy/mac/Fidelity-Docker-启动.command` (pulls `main`,
+- **Production: the Mac mini (Docker), from 2026-11-29 the only production machine; the old Mac is stopped.** It runs
+  from its own clone `~/fidelity` (never develop there: the start script switches to `main` and stashes changes);
+  development is in `~/Documents/Dev/fidelity`. Both folders are named `fidelity`, so they share the Docker volumes.
+  One click: `deploy/mac/Fidelity-Docker-启动.command` (pulls `main`,
   builds for the Mac's own chip, starts the container, opens http://127.0.0.1:8000). Stop:
   `Fidelity-Docker-停止.command`. Data lives in the Docker volumes `fidelity-data` and `fidelity-appdata`; daily
   backups are also copied to `~/FidelityBackups`. After a merge the owner double-clicks the start script to update.
