@@ -1,6 +1,7 @@
 """Cloud storage settings page (Dropbox connect from the web) and first-run administrator setup."""
 import asyncio
 import json
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -193,20 +194,27 @@ def test_google_disconnect_removes_only_that_role(login, gauth, monkeypatch):
 
 # ------------------------------------------------------------------ one click (browser goes to Dropbox and back)
 class FakeWebFlow:
-    """dropbox.DropboxOAuth2Flow stand-in: start() stores a CSRF token in the session; finish() checks it."""
+    """dropbox.DropboxOAuth2Flow stand-in: start() stores a CSRF token in the session; finish() checks it. Like the
+    real flow with PKCE, every instance has its own code verifier and Dropbox accepts the code only with the verifier
+    of the instance that made the link."""
     n = 0
+    issued: dict = {}                                                   # state -> verifier of the link's flow
 
     def __init__(self, key, redirect_uri, session, csrf_key, **kw):
         self.key, self.redirect, self.session, self.csrf_key, self.kw = key, redirect_uri, session, csrf_key, kw
+        self.verifier = f"v{id(self)}-{time.time_ns()}"
 
     def start(self):
         FakeWebFlow.n += 1
         self.session[self.csrf_key] = f"csrf{FakeWebFlow.n}"
+        FakeWebFlow.issued[self.session[self.csrf_key]] = self.verifier
         return f"https://www.dropbox.com/oauth2/authorize?state={self.session[self.csrf_key]}&redirect_uri={self.redirect}"
 
     def finish(self, q):
-        if q["state"] != self.session[self.csrf_key] or q["code"] != "GOOD":
+        if q["state"] != self.session.get(self.csrf_key) or q["code"] != "GOOD":
             raise ValueError("bad state or code")
+        if FakeWebFlow.issued.get(q["state"]) != self.verifier:
+            raise ValueError("invalid_grant: invalid code verifier")
         return type("R", (), {"refresh_token": f"RT-{self.session[self.csrf_key]}", "scope": " ".join(self.kw["scope"])})()
 
 
@@ -267,3 +275,51 @@ def test_one_click_needs_localhost_or_https(login, auth_file):
     assert c.post("/api/v1/auth/login", data={"username": "st-admin@example.com", "password": PW}).status_code in (200, 204)
     r = c.get("/api/v1/storage/dropbox/connect")
     assert r.status_code == 409 and "127.0.0.1" in r.json()["detail"]
+
+
+def test_one_click_with_the_real_dropbox_sdk_sends_the_verifier_of_the_link(login, auth_file, monkeypatch):
+    """The real SDK (only the network call is replaced): the code is exchanged with the PKCE verifier whose challenge
+    was in the link. 2026-11-29: the callback built a new flow, so every real connection failed."""
+    import base64
+    import hashlib
+    from urllib.parse import parse_qs, urlparse
+
+    from dropbox import oauth
+
+    seen = {}
+
+    def fake_finish(self, code, redirect_uri, code_verifier):
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest()).decode().rstrip("=")
+        if challenge != seen["challenge"] or redirect_uri != seen["redirect_uri"]:
+            raise RuntimeError("invalid_grant")
+        return oauth.OAuth2FlowNoRedirectResult("at", "acc", "uid", "refresh-real", None, "files.metadata.read")
+
+    monkeypatch.setattr(oauth.DropboxOAuth2FlowBase, "_finish", fake_finish)
+    monkeypatch.setenv("FIDELITY_DROPBOX_APP_KEY", "realsdkappkey01")
+    login("admin")
+    c = _local()
+    url = c.get("/api/v1/storage/dropbox/connect?role=reader").json()["url"]
+    q = parse_qs(urlparse(url).query)
+    seen.update(challenge=q["code_challenge"][0], redirect_uri=q["redirect_uri"][0])
+    assert q["redirect_uri"][0] == "http://127.0.0.1:8000/api/v1/storage/dropbox/callback"
+    r = c.get("/api/v1/storage/dropbox/callback", params={"state": q["state"][0], "code": "abc"}, follow_redirects=False)
+    assert r.headers["location"] == "/settings/storage?dropbox=connected"
+    assert json.loads(auth_file.read_text(encoding="utf-8"))["reader"]["refresh_token"] == "refresh-real"
+
+
+def test_one_click_failure_is_logged_with_the_reason(login, auth_file, monkeypatch, caplog):
+    from dropbox import oauth
+
+    def refuse(self, code, redirect_uri, code_verifier):
+        raise RuntimeError("invalid_grant: code doesn't exist or has expired")
+
+    monkeypatch.setattr(oauth.DropboxOAuth2FlowBase, "_finish", refuse)
+    monkeypatch.setenv("FIDELITY_DROPBOX_APP_KEY", "realsdkappkey01")
+    login("admin")
+    c = _local()
+    from urllib.parse import parse_qs, urlparse
+    q = parse_qs(urlparse(c.get("/api/v1/storage/dropbox/connect?role=reader").json()["url"]).query)
+    with caplog.at_level("WARNING", logger="fidelity.storage"):
+        r = c.get("/api/v1/storage/dropbox/callback", params={"state": q["state"][0], "code": "abc"}, follow_redirects=False)
+    assert r.headers["location"].endswith("dropbox=failed")
+    assert "invalid_grant" in caplog.text and "abc" not in caplog.text
