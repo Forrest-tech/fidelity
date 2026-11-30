@@ -1,0 +1,4 @@
+75 mm
+Under AS/NZS 5601.1:2013 Clause 6.8.7 there shall be at least 75 mm clearance between a draught diverter relief opening and any wall surface.
+(no Edition / Note lines: the skill's answer format was not followed)
+GRADE {"status":"answered","values":["75 mm"],"edition_used":"AS/NZS 5601.1:2013(+A4-2020)","citations":[{"document":"AS NZS 5601.1-2013(+A4-2020) · 009 6.1 REQUIREMENTS FOR GAS APPLIANCES – 6.9 [6.1–6.9.5] p94-126.md","clause":"6.8.7","page":118,"quote":"There shall be at least 75 mm clearance between a draught diverter relief opening and any wall surface."}]}

@@ -1,0 +1,5 @@
+Answer: Under AS/NZS 5601.1:2013 Clause 5.4.11, the minimum separation between any underground consumer piping and a communication cable is 100 mm.
+Source: AS NZS 5601.1-2013(+A4-2020) · 008 5.1 GENERAL – 5.13 [5.1–5.13.7] p60-94.md, Clause 5.4.11, p.72
+Status: verified
+Edition: AS/NZS 5601.1:2013 — SUPERSEDED by AS/NZS 5601.1:2022; Jurisdiction: national (AU/NZ)
+GRADE {"status":"answered","values":["100 mm"],"edition_used":"AS/NZS 5601.1:2013(+A4-2020)","citations":[{"document":"AS NZS 5601.1-2013(+A4-2020) · 008 5.1 GENERAL – 5.13 [5.1–5.13.7] p60-94.md","clause":"5.4.11","page":72,"quote":"The separation between any underground consumer piping and a communication cable shall be at least 100 mm."}]}

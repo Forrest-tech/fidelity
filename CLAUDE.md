@@ -59,6 +59,13 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
    person may look at in Compare & review; they cost accuracy but never hold a file whose accuracy meets the threshold.
 10. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
 11. Reply to the owner in Chinese; code, commits and docs in English.
+12. **What the library is for** (owner, 2026-11-30): the distilled Markdown is a knowledge base that Grok and other chat
+    tools search. What matters most is that the tool finds the exact clause **fast and completely** (no omissions) with
+    a citation anyone can trace; about 99 % text accuracy is enough, not perfection. Decide file layout, front matter
+    and the skill by what makes retrieval faster and more complete, and measure it in Grok (time, steps, correct
+    figure, correct clause and table, format), not by OCR scores. Good answers must accumulate (verified answers, see
+    `docs/KB_PLAN.md`) without letting wrong ones in. Scans are read with RapidOCR + Tesseract inside Docker: no local
+    OCR service, no extra engine. A scan's percentage is the two engines' agreement, never an error rate.
 
 ## 3. Where it runs
 
@@ -110,6 +117,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - A scan's accuracy is the two OCR engines' agreement, so a blind checking engine looks like a bad scan: Debian's
   Tesseract 5.3 (Docker) skips ruled tables in --psm 3 (84 words where RapidOCR read 545), which made AS/NZS
   5601.1:2022 score 79.6 %. Compare the engines' word counts before blaming the text (2026-11-30).
+- A right figure can come from the wrong table: asked for the test time of a vacuum drainage pipe, Grok gave 23 min
+  from the air-test table of ordinary drainage (3 kPa) because the same cell reads 23 in the vacuum table (1 kPa).
+  Check the cited clause and table against the question's subject, not only the number (2026-11-30).
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
