@@ -473,9 +473,12 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
   return (
     <div className="fx-room-b">
       <div className="fx-roomgrid">
-        <Field id={`src-${room.id}`} label={t("pages.distill.inputRO")} loc={room.source} value={source} onChange={setSource} onPick={() => setPicking("source")} disabled={!canEdit || active} placeholder="/as 3500" />
+        <Field id={`src-${room.id}`} label={t("pages.distill.inputRO")} loc={room.source} value={source} onChange={setSource} onPick={() => setPicking("source")} disabled={!canEdit || active} placeholder={t("pages.distill.eg", { p: "/as 3500" })} />
         <div className="fx-muted fx-arrow" aria-hidden>→</div>
-        <Field id={`dst-${room.id}`} label={t("pages.distill.outputPlace")} loc={room.dest} value={dest} onChange={setDest} onPick={() => setPicking("dest")} disabled={!canEdit || active} placeholder="/Library_Installation/Md_Library" invalid={overlap} />
+        <Field id={`dst-${room.id}`} label={t("pages.distill.outputPlace")} loc={room.dest} value={dest} onChange={setDest} onPick={() => setPicking("dest")} disabled={!canEdit || active}
+          // an example must read as one: the bare path looked like a saved output folder, so a room without one could not
+          // accept anything and nobody could see why (2026-11-30)
+          placeholder={t("pages.distill.egOut", { p: "/Library_Installation/Md_Library" })} invalid={overlap} />
         <div />
         <div>
           <span className="fx-lab">{t("pages.distill.afterDistill")}</span>
