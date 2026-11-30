@@ -336,7 +336,25 @@ def derive_state(row, room: dict) -> str:
         return "published"
     if all_places_confirmed(row):
         return "ok"                  # a person confirmed every place in Compare & review (the owner's decision)
+    if is_scan(row):
+        # A scan's figure is how often the two OCR engines agree, not an error rate (measured against a text layer, the
+        # published reading is 99.7 % right where the engines agree on 89.6 %). The accuracy threshold does not apply to
+        # it (owner, 2026-11-30: every file is published; the threshold is about accuracy only). Only a scan the engines
+        # hardly agree on (a blank, a photo, a broken page) stays below, for a person to look at.
+        return "ok" if (row["accuracy"] or 0) >= SCAN_AGREEMENT_FLOOR else "below"
     return SC.decide(row["accuracy"], room["threshold"])
+
+
+SCAN_AGREEMENT_FLOOR = float(os.environ.get("FIDELITY_SCAN_AGREEMENT_FLOOR", "80"))
+
+
+def is_scan(row) -> bool:
+    """A file read by OCR: its score has the engines' agreement as text and nothing else (scoring.parts_from_report)."""
+    try:
+        parts = json.loads(row["parts"]) if row["parts"] else None
+    except (TypeError, ValueError):
+        return False
+    return bool(parts) and parts.get("text") is not None and all(parts.get(k) is None for k in ("numbers", "headings", "tables"))
 
 
 def all_places_confirmed(row) -> bool:
@@ -504,7 +522,7 @@ def _file_out(r, room) -> dict:
     return {"rel": r["rel"], "name": r["rel"].rsplit("/", 1)[-1], "kind": r["kind"], "size": r["size"],
             "state": derive_state(r, room), "accuracy": r["accuracy"], "diffs": r["diffs"] or 0,
             "number_diffs": r["number_diffs"] or 0, "numbers_open": open_numbers(r), "reason": r["reason"], "detail": r["detail"], "pages": r["pages"],
-            "parts": json.loads(r["parts"]) if r["parts"] else None,
+            "parts": json.loads(r["parts"]) if r["parts"] else None, "scan": is_scan(r),
             "corrected": sum(i.get("count", 0) for i in json.loads(r["corrections"])) if r["corrections"] else 0,
             "checks": r["rule_checks"] or 0, "covered_by": _get(r, "covered_by"), "edition": _edition_out(_get(r, "edition"))}
 

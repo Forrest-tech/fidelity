@@ -1029,7 +1029,9 @@
         "copy": "Another file of the same edition with the same amendments (a scan and a searchable copy, a protected original and an unlocked copy). It was distilled too (see its accuracy), but only the best copy is published; the content is the same.",
         "older_consolidation": "The same edition exists as a text with more amendments merged in (+A4 is newer than +A2). The newest content is published; this older consolidated text is not.",
         "amendment_included": "A separate amendment whose changes are already merged into the published consolidated text (its amendment number is not higher), so it is not published on its own."
-      }
+      },
+      "scanAgreement": "Scan · engine agreement",
+      "scanAgreementLong": "Scanned file: {{pct}}% is how often the two OCR engines agree, not an error rate; the accuracy threshold does not apply. Only very low agreement (under 80%) needs a person."
     },
     "corrections": {
       "title": "Correction library",
