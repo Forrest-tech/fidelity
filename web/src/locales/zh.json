@@ -146,7 +146,20 @@
       "rules": "纠正规则",
       "rulesSub": "已使用 {{hits}} 次",
       "roomsTitle": "进行中的蒸馏室",
-      "version": "版本 {{v}}"
+      "version": "版本 {{v}}",
+      "colPages": "页数",
+      "colTime": "蒸馏用时",
+      "colSpeed": "识别速度",
+      "speed": "{{n}} 秒/页",
+      "colPublished": "已入库",
+      "colLast": "完成时间",
+      "colTimeTip": "从开始运行到结束的实际时间（不含入库）",
+      "colDownload": "下载",
+      "colDownloadTip": "所有文件下载用时相加（多个文件同时下载，所以可能比蒸馏用时还长）",
+      "colSpeedTip": "真正读取的文件，平均每页用时（一个读取进程）；复用缓存的文件不算",
+      "colUpload": "上传入库",
+      "colUploadTip": "入库（上传到输出文件夹）各次用时相加",
+      "reused": "复用缓存"
     },
     "sources": {
       "title": "数据源",
@@ -1031,7 +1044,10 @@
         "amendment_included": "这是一份单独的修订文件，它的内容已经合并在发布的合订版里（合订版的修订号不小于它），所以不再单独发布。"
       },
       "scanAgreement": "扫描件 · 识别一致度",
-      "scanAgreementLong": "扫描件：{{pct}}% 是两个识别引擎读法一致的比例，不是错误率；不按准确率阈值判定。一致度很低（低于 80%）的才需要人看。"
+      "scanAgreementLong": "扫描件：{{pct}}% 是两个识别引擎读法一致的比例，不是错误率；不按准确率阈值判定。一致度很低（低于 80%）的才需要人看。",
+      "acceptWhyRunning": "正在运行，结束后就可以入库。",
+      "acceptWhyAllDone": "{{count}} 个文件都已入库，没有新的要入库。",
+      "acceptWhyNone": "还没有达标的文件。"
     },
     "corrections": {
       "title": "纠正库",

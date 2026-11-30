@@ -146,7 +146,20 @@
       "rules": "Correction rules",
       "rulesSub": "used {{hits}} times",
       "roomsTitle": "Rooms in progress",
-      "version": "Version {{v}}"
+      "version": "Version {{v}}",
+      "colPages": "Pages",
+      "colTime": "Run time",
+      "colSpeed": "Reading",
+      "speed": "{{n}} s/page",
+      "colPublished": "Published",
+      "colLast": "Finished",
+      "colTimeTip": "Wall-clock time of the runs (publishing not included)",
+      "colDownload": "Download",
+      "colDownloadTip": "Download time of all files added up (files download in parallel, so it can exceed the run time)",
+      "colSpeedTip": "Seconds per page of the files really read (one reader); results rebuilt from the cache are left out",
+      "colUpload": "Upload",
+      "colUploadTip": "Time of the publishing runs added up",
+      "reused": "from cache"
     },
     "sources": {
       "title": "Sources",
@@ -1031,7 +1044,10 @@
         "amendment_included": "A separate amendment whose changes are already merged into the published consolidated text (its amendment number is not higher), so it is not published on its own."
       },
       "scanAgreement": "Scan · engine agreement",
-      "scanAgreementLong": "Scanned file: {{pct}}% is how often the two OCR engines agree, not an error rate; the accuracy threshold does not apply. Only very low agreement (under 80%) needs a person."
+      "scanAgreementLong": "Scanned file: {{pct}}% is how often the two OCR engines agree, not an error rate; the accuracy threshold does not apply. Only very low agreement (under 80%) needs a person.",
+      "acceptWhyRunning": "Running; you can publish when it finishes.",
+      "acceptWhyAllDone": "All {{count}} files are published; nothing new to publish.",
+      "acceptWhyNone": "No file has reached the threshold yet."
     },
     "corrections": {
       "title": "Correction library",

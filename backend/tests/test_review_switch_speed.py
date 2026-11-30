@@ -140,7 +140,7 @@ def test_a_new_input_keeps_the_old_results_as_an_archived_room():
     assert R._files(new["id"]) == []                                            # the room starts clean
     assert old["archived"] and old["name"] == "Room 1 · as 3500" and len(R._files(old["id"])) == 2
     s = R.summary(R.get_room(old["id"]))
-    assert s["source_label"] == "as 3500" and s["accuracy_avg"] == 98.5 and "runs" in s
+    assert s["source_label"] == "as 3500" and s["accuracy_avg"] == 98.5 and "runs" in s and "pages" in s
     assert [x["id"] for x in R.list_rooms()] == [new["id"]]
 
 

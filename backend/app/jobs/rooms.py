@@ -490,7 +490,7 @@ def _rows(room_id: str) -> list:
     try:
         return con.execute("SELECT rel, kind, size, activity, outcome, reason, detail, accuracy, parts, diffs, number_diffs, "
                            "confirmed, confirmed_by, confirmed_at, pages, run_id, out_dir, content_hash, single_file, n_files, "
-                           "verdict, corrections, rule_checks, findings, known, edition, updated_at FROM room_file WHERE room_id=?", (room_id,)).fetchall()
+                           "verdict, corrections, rule_checks, findings, known, edition, read_seconds, reused, download_seconds, updated_at FROM room_file WHERE room_id=?", (room_id,)).fetchall()
     finally:
         con.close()
 
@@ -751,15 +751,26 @@ def summary(room: dict) -> dict:
     accs = [r["accuracy"] for r in rows if r["outcome"] == "result" and r["accuracy"] is not None]
     out = {**room, "counts": counts(room, rows), "job": job, "source_label": source_label(room.get("source")),
            "accuracy_avg": round(sum(accs) / len(accs), 1) if accs else None}
-    if room.get("archived"):                                  # the archive card: when it was distilled, and for how long
-        con = db.trust_rw()
-        try:
-            r = con.execute("SELECT COUNT(*), MIN(created_at), MAX(updated_at), SUM(CASE WHEN updated_at > created_at THEN updated_at - created_at ELSE 0 END) "
-                            "FROM job WHERE room_id=? AND kind='dropbox_sync' AND status IN ('done','error')",
-                            (room["id"],)).fetchone()
-        finally:
-            con.close()
-        out["runs"] = {"count": r[0] or 0, "first": r[1], "last": r[2], "seconds": round(r[3] or 0)}
+    out["pages"] = sum((r["pages"] or 0) for r in rows if r["outcome"] == "result")
+    # reading speed: only files really read (not rebuilt from the caches), per page of one reader
+    read = [r for r in rows if r["outcome"] == "result" and _get(r, "read_seconds") and not _get(r, "reused") and r["pages"]]
+    out["read"] = {"pages": sum(r["pages"] for r in read), "seconds": round(sum(_get(r, "read_seconds") for r in read), 1),
+                   "reused": sum(1 for r in rows if _get(r, "reused")),
+                   "download_seconds": round(sum(_get(r, "download_seconds") or 0 for r in rows if r["outcome"] == "result"), 1)}
+    # how long the room's runs took (overview, archive card): every finished, failed or interrupted run counts, since
+    # its time was spent; a later run skips finished files, so pages are not counted twice. Publishing runs (their
+    # payload names the publish plan) are counted apart: that is the upload time.
+    con = db.trust_rw()
+    try:
+        q = ("SELECT COUNT(*), MIN(created_at), MAX(updated_at), SUM(CASE WHEN updated_at > created_at THEN "
+             "updated_at - created_at ELSE 0 END) FROM job WHERE room_id=? AND kind='dropbox_sync' "
+             "AND status IN ('done','error','interrupted') AND COALESCE(rel,'') {} LIKE '%\"publish_from\"%'")
+        r = con.execute(q.format("NOT"), (room["id"],)).fetchone()
+        p = con.execute(q.format(""), (room["id"],)).fetchone()
+    finally:
+        con.close()
+    out["runs"] = {"count": r[0] or 0, "first": r[1], "last": r[2], "seconds": round(r[3] or 0)}
+    out["publish_runs"] = {"count": p[0] or 0, "last": p[2], "seconds": round(p[3] or 0)}
     return out
 
 
@@ -814,6 +825,8 @@ def apply_event(con, room_id: str, job_id: str, ev: dict):
                                    json.dumps(ev.get("parts") or {}), ev.get("diffs") or 0, ev.get("number_diffs") or 0,
                                    findings, ev.get("pages"), job_id, ev.get("out_dir"), ev.get("content_hash"),
                                    1 if ev.get("single_file") else 0, ev.get("n_files"), ev.get("verdict"), now))
+        con.execute("UPDATE room_file SET read_seconds=?, reused=?, download_seconds=? WHERE room_id=? AND rel=?",
+                    (ev.get("read_seconds"), 1 if ev.get("reused") else 0, ev.get("download_seconds"), room_id, ev["rel"]))
         if ev.get("scan"):                           # a scanned file needed OCR: later runs of this room take 2 points
             con.execute("UPDATE room SET points=2 WHERE id=? AND COALESCE(points,1) < 2", (room_id,))
 

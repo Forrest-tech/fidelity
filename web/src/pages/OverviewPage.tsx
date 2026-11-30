@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../net/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Bar, EmptyState, ErrorState, Loading, PageHeader, Pill } from "../components/ui";
-import type { Room } from "./DistillPage";
+import { orderRooms, type Room } from "./DistillPage";
 import type { Notice } from "../layout/AppShell";
 import { GettingStarted } from "../components/GettingStarted";
 
@@ -41,7 +41,7 @@ export function OverviewPage() {
   const lib = useQuery({ queryKey: ["corrections"], queryFn: () => api<Library>("/corrections") });
   if (rooms.isLoading) return <Loading />;
   if (rooms.isError) return <ErrorState message={(rooms.error as Error).message} onRetry={() => void rooms.refetch()} />;
-  const list = rooms.data?.rooms ?? [];
+  const list = orderRooms(rooms.data?.rooms ?? []);
   const all = [...list, ...(archived.data?.rooms ?? [])];
   const sum = (k: keyof Room["counts"]) => all.reduce((a, r) => a + (r.counts[k] as number), 0);
   const total = sum("total");
@@ -98,8 +98,8 @@ export function OverviewPage() {
           <section aria-labelledby="rooms" className="fx-stack" style={{ gap: 8 }}>
             <h2 id="rooms" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("pages.overview.roomsTitle")}</h2>
             <div className="fx-tbox" style={{ overflowX: "auto" }}>
-              <table className="fx-t" style={{ minWidth: 640 }}>
-                <thead><tr><th>{t("pages.distill.colRoom")}</th><th>{t("pages.distill.colState")}</th><th>{t("pages.distill.files")}</th><th>{t("pages.distill.rate")}</th><th>{t("pages.distill.colAccuracyShort")}</th></tr></thead>
+              <table className="fx-t" style={{ minWidth: 1120 }}>
+                <thead><tr><th>{t("pages.distill.colRoom")}</th><th>{t("pages.distill.colState")}</th><th>{t("pages.distill.files")}</th><th>{t("pages.distill.rate")}</th><th>{t("pages.overview.colPages")}</th><th title={t("pages.overview.colTimeTip")}>{t("pages.overview.colTime")}</th><th title={t("pages.overview.colDownloadTip")}>{t("pages.overview.colDownload")}</th><th title={t("pages.overview.colSpeedTip")}>{t("pages.overview.colSpeed")}</th><th title={t("pages.overview.colUploadTip")}>{t("pages.overview.colUpload")}</th><th>{t("pages.overview.colPublished")}</th><th>{t("pages.distill.colAccuracyShort")}</th><th>{t("pages.overview.colLast")}</th></tr></thead>
                 <tbody>
                   {list.map((r) => (
                     <tr key={r.id}>
@@ -113,7 +113,15 @@ export function OverviewPage() {
                       </td>
                       <td className="fx-num">{r.counts.finished} / {r.counts.total}</td>
                       <td><span className="fx-row" style={{ gap: 6 }}><Bar pct={r.counts.rate} width={90} label={t("pages.distill.rate")} /><span className="fx-num fx-tiny">{Math.round(r.counts.rate)}%</span></span></td>
+                      <td className="fx-num">{r.pages ? r.pages.toLocaleString() : "—"}</td>
+                      <td className="fx-num">{r.runs?.seconds ? duration(r.runs.seconds) : "—"}</td>
+                      <td className="fx-num">{r.read?.download_seconds ? duration(r.read.download_seconds) : "—"}</td>
+                      <td className="fx-num">{r.read?.pages ? t("pages.overview.speed", { n: (r.read.seconds / r.read.pages).toFixed(2) })
+                        : r.read?.reused ? <span className="fx-muted fx-tiny">{t("pages.overview.reused")}</span> : "—"}</td>
+                      <td className="fx-num">{r.publish_runs?.seconds ? duration(r.publish_runs.seconds) : "—"}</td>
+                      <td className="fx-num">{r.counts.published} / {r.counts.total}</td>
                       <td className="fx-num">{r.accuracy_avg != null ? `${r.accuracy_avg}%` : "—"}</td>
+                      <td className="fx-num fx-tiny">{r.runs?.last && !r.job?.status?.match(/running|queued/) ? new Date(r.runs.last * 1000).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -126,4 +134,11 @@ export function OverviewPage() {
         {t("pages.overview.version", { v: health.data.version })}</p>}
     </div>
   );
+}
+
+/** 75 s -> "1 分 15 秒" style, short: "1m 15s", "2h 05m". */
+function duration(sec: number): string {
+  if (sec < 60) return `${Math.round(sec)}s`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ${String(Math.round(sec % 60)).padStart(2, "0")}s`;
+  return `${Math.floor(sec / 3600)}h ${String(Math.round((sec % 3600) / 60)).padStart(2, "0")}m`;
 }

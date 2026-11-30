@@ -616,3 +616,22 @@ describe("room order", () => {
     expect(orderRooms(rooms as never).map((r) => r.id)).toEqual(["work", "run", "new", "mid", "old"]);
   });
 });
+
+describe("accept panel", () => {
+  const reached = (o: Record<string, unknown> = {}) => room({ counts: counts({ total: 11, ok: 11, finished: 11, rate: 100 }), ...o });
+
+  it("counts what the room counts as reached, even when the server's preview is stale", async () => {
+    // the preview was read while the room ran and still says 0: the button follows the room's live count
+    api("admin", [reached()], (url) =>
+      url.includes("/accept-preview") ? { body: { ok: 0, below: 0, published: 0, publishing: 0, has_dest: true, dest: "/Transfer_Md" } } : undefined);
+    renderApp("/distill");
+    expect(await screen.findByRole("button", { name: "Accept 11 that qualify" })).toBeEnabled();
+  });
+
+  it("says next to the button why it is off when the room has no output folder", async () => {
+    api("admin", [reached({ dest: null })]);
+    renderApp("/distill");
+    expect(await screen.findByRole("button", { name: "Accept 11 that qualify" })).toBeDisabled();
+    expect(screen.getByText(/output folder/i, { selector: "[role=status]" })).toBeInTheDocument();
+  });
+});

@@ -182,15 +182,28 @@ def read_file(lp, rel_local, out, cache, publish_protected, rel, older_edition=F
     """Distill and verify one downloaded file (runs in a reader process or thread)."""
     from .office import distill_any
     q = _Q
+    seen = {"reused": False, "ocr": False}
 
     def log(m):
+        m = str(m)
+        # how the file was read, for the overview's speed: a result rebuilt from the content-keyed caches took no
+        # real reading, and counting it made a rerun look 25 times faster than the first run (2026-11-30)
+        if "reused from cache" in m or "already read in an earlier run" in m:
+            seen["reused"] = True
+        elif m.startswith("  OCR page"):
+            seen["ocr"] = True
         try:
-            q.put((rel, str(m)))
+            q.put((rel, m))
         except Exception:                                  # noqa: BLE001 - progress must never fail a file
             pass
     log(START)
-    return distill_any(lp, rel_local, out, "", cache, log=log, publish_protected=publish_protected,
-                       older_edition=older_edition)
+    t0 = time.time()
+    r = distill_any(lp, rel_local, out, "", cache, log=log, publish_protected=publish_protected,
+                    older_edition=older_edition)
+    if isinstance(r, dict):
+        r["read_seconds"] = round(time.time() - t0, 2)
+        r["reused"] = seen["reused"] and not seen["ocr"]
+    return r
 
 
 class Readers:

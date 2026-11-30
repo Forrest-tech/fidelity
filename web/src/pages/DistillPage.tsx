@@ -61,6 +61,12 @@ export interface Room {
   accuracy_avg?: number | null;
   source_label?: string;
   runs?: { count: number; first: number | null; last: number | null; seconds: number };
+  /** pages of the files with a result */
+  pages?: number;
+  /** files really read (not rebuilt from the caches): their pages and reader seconds; download seconds of all files */
+  read?: { pages: number; seconds: number; reused: number; download_seconds: number };
+  /** publishing (upload) runs */
+  publish_runs?: { count: number; last: number | null; seconds: number };
 }
 interface SourceCheck { results: number; counts: Counts; accuracy_avg: number | null; source_label: string; running: boolean }
 interface QueueView {
@@ -256,7 +262,9 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
     if (!confirm) setChecked(false);
   }, [confirm]);
   const files = useQuery({ queryKey: ["room-files", room.id, "", ""], queryFn: () => loadFiles(room.id, "", "") });
-  const preview = useQuery({ queryKey: ["accept-preview", room.id], queryFn: () => api<Preview>(`/rooms/${room.id}/accept-preview`) });
+  // keyed on the room's live counts: when a run finishes or files are published the preview is read again (it stayed at
+  // "accept 0" after a run while the room said "11 reached", 2026-11-30)
+  const preview = useQuery({ queryKey: ["accept-preview", room.id, room.counts.ok, room.counts.published, room.counts.below, room.dest?.link ?? ""], queryFn: () => api<Preview>(`/rooms/${room.id}/accept-preview`) });
   const impact = useQuery({ queryKey: ["accept-impact", room.id], queryFn: () => api<Impact>(`/rooms/${room.id}/accept-impact`), enabled: confirm, retry: false, staleTime: 30000 });
   const refresh = () => {
     for (const k of ["rooms", "room-files", "accept-preview", "notifications"]) void qc.invalidateQueries({ queryKey: [k] });
@@ -270,7 +278,8 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
     },
   });
   const rows: FileRow[] = files.data ?? [];
-  const accs = rows.filter((f) => f.accuracy != null).map((f) => f.accuracy as number);
+  // a scan's figure is the engines' agreement, not an accuracy: it is not drawn among the accuracies
+  const accs = rows.filter((f) => f.accuracy != null && !f.scan).map((f) => f.accuracy as number);
   const lo = Math.min(90, ...(accs.length ? accs.map((a) => Math.floor(a)) : [90]));
   const bins = 10;
   const step = (100 - lo) / bins;
@@ -278,7 +287,13 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
   const peak = Math.max(1, ...hist);
   const c = room.counts;
   const held = rows.filter((f) => f.state === "below" && f.accuracy != null && f.accuracy >= room.threshold).length;
-  const okN = preview.data?.ok ?? c.ok;
+  const okN = c.ok;                                       // the same number as the "reached" count above it
+  const hasDest = !!room.dest;
+  const running = isActive(room);
+  // why the button cannot be used, in words, next to it
+  const why = running ? t("pages.distill.acceptWhyRunning") : !hasDest ? t("pages.distill.needOutput")
+    : okN === 0 && c.published > 0 && !c.below ? t("pages.distill.acceptWhyAllDone", { count: c.published })
+    : okN === 0 ? t("pages.distill.acceptWhyNone") : "";
   const thrPct = Math.min(100, Math.max(0, ((room.threshold - lo) / (100 - lo)) * 100));
   const commit = () => {
     const v = Number(thr);
@@ -333,11 +348,11 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
         <EditionsLine room={room} canEdit={canEdit} published={c.published} />
         {canEdit && (
           <div className="fx-row fx-wrap">
-            <button className="fx-btn pri big" disabled={!okN || isActive(room) || !preview.data?.has_dest} onClick={() => setConfirm(true)}>
+            <button className="fx-btn pri big" disabled={!!why} onClick={() => setConfirm(true)}>
               {t("pages.distill.accept", { count: okN })}
             </button>
             <button className="fx-btn big" onClick={onReview}>{t("pages.distill.reviewOneByOne")}</button>
-            {!preview.data?.has_dest && <span className="fx-muted fx-tiny">{t("pages.distill.needOutput")}</span>}
+            {why && <span className="fx-muted fx-tiny" role="status">{why}</span>}
           </div>
         )}
         <div className="fx-note" role="status" aria-live="polite">
@@ -560,8 +575,12 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
           return isPath(other) && (isUnder(p, other) || isUnder(other, p)) ? t("pages.distill.overlap") : null;
         }}
         onPick={(p) => {
-          if (picking === "dest") setDest(p);
-          else setSource(p);
+          if (picking === "dest") {
+            setDest(p);
+            // a folder picked for the output is saved at once when the input is unchanged: a picked folder that was
+            // not saved left the publish button off with no sign why (owner, 2026-11-30)
+            if (canEdit && source === loc(room.source) && p !== loc(room.dest)) save.mutate({ source, dest: p });
+          } else setSource(p);
           setPicking(null);
         }}
         onClose={() => setPicking(null)}
