@@ -316,10 +316,6 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
           {c.published > 0 && <Pill tone="ok">{t("pages.distill.state.published")} <b className="fx-num">{c.published}</b></Pill>}
         </div>
         <EditionsLine room={room} canEdit={canEdit} published={c.published} />
-        <label className="fx-row fx-tiny">
-          <input type="checkbox" className="fx-cb" checked={room.number_guard} disabled={!canEdit} onChange={(e) => save.mutate({ number_guard: e.target.checked })} />
-          <span>{t("pages.distill.numberGuardLong")}</span>
-        </label>
         {canEdit && (
           <div className="fx-row fx-wrap">
             <button className="fx-btn pri big" disabled={!okN || isActive(room) || !preview.data?.has_dest} onClick={() => setConfirm(true)}>
@@ -529,7 +525,7 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
         </div>
       )}
       <RoomFiles roomId={room.id} live={active || room.counts.publishing > 0} counts={room.counts} filter={filter} onFilter={setFilter}
-        progress={live} threshold={room.threshold} numberGuard={room.number_guard}
+        progress={live} threshold={room.threshold}
         focusFile={focusFile} onCompare={room.dest ? setComparing : undefined} onFix={setFixing} onReview={(rel) => nav(`/review?room=${room.id}&rel=${encodeURIComponent(rel)}`)} canEdit={canEdit}
         onRetry={canEdit && !active ? () => run.mutate() : undefined} />
       <AcceptPanel room={room} canEdit={canEdit} onReview={() => setFilter("ok")} />

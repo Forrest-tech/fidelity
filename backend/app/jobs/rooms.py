@@ -10,7 +10,7 @@ File state seen by people (derived, never stored, so changing a room's threshold
     pending         not distilled yet
     processing      being processed now
     ok              has a result and meets the room's threshold
-    below           has a result but is below the threshold, or has a number difference while the guard is on
+    below           has a result but its accuracy is below the threshold (the threshold is about accuracy only)
     unprocessable   no result could be produced (reason says why); there is no percentage
     skipped         no longer used (2026-11-28: every file is distilled; same content or same edition holds nothing back)
     publishing      accepted, being sent to the output folder
@@ -334,7 +334,7 @@ def derive_state(row, room: dict) -> str:
         return "unprocessable"
     if row["confirmed"]:
         return "published"
-    return SC.decide(row["accuracy"], open_numbers(row), room["threshold"], room["number_guard"])
+    return SC.decide(row["accuracy"], room["threshold"])
 
 
 def open_numbers(row) -> int:
@@ -895,10 +895,9 @@ def restamp(room_id: str) -> dict:
     for r in _files(room_id):
         if not r["confirmed"] or not r["out_dir"]:
             continue
-        nd = open_numbers(r)
         at = _dt.datetime.fromtimestamp(r["confirmed_at"]).astimezone().isoformat(timespec="seconds") if r["confirmed_at"] else None
         items.append({"rel": r["rel"], "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
-                      "forced": SC.decide(r["accuracy"], nd, room["threshold"], room["number_guard"]) == "below",
+                      "forced": SC.decide(r["accuracy"], room["threshold"]) == "below",
                       "by": r["confirmed_by"] or "", "at": at, "edition": _edition_out(r.get("edition"))})
     if not items:
         raise RoomError(409, "nothing is published yet")

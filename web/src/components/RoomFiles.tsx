@@ -202,11 +202,10 @@ export async function loadFiles(room: string, state: string, q: string): Promise
 const LEGEND: FileState[] = ["ok", "published", "below", "processing", "publishing", "unprocessable", "skipped", "pending"];
 
 export function RoomFiles({
-  roomId, live, counts, filter, onFilter, focusFile, onCompare, onFix, onReview, onRetry, canEdit = false, progress, threshold, numberGuard,
+  roomId, live, counts, filter, onFilter, focusFile, onCompare, onFix, onReview, onRetry, canEdit = false, progress, threshold,
 }: {
   roomId: string;
   threshold?: number;
-  numberGuard?: boolean;
   live: boolean;
   /** the room's run as it goes: which files are in which step, which wait */
   progress?: RunLive;

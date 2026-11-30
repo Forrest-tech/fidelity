@@ -48,13 +48,17 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
    their own values (see `web/playwright.config.ts`). gitleaks runs in CI on every commit of a PR. Never send the
    owner's e-mail address or personal data to outside services.
 7. **Licences:** the company is licensed for this content. Copy-restricted PDFs are read (text layer, checked against
-   page images; scans by OCR). Licence stamps are recorded, never block publishing. Do not break real DRM.
+   page images; scans by OCR). Licence stamps are recorded, never block publishing. Do not break real DRM. A vendor's
+   "This document has expired" panel is a licence mark too: the text layer is read and the notice is recorded in the
+   result's `licence:` line (owner, 2026-11-30). Stamps and the licensee's name never go into the published text.
 8. **Every file is distilled and published.** The system is responsible for every file it is given: a file with
    the same content, or the same edition, as another one under a different name is distilled and published like
    any other. Never skip or hold back a file because another copy "covers" it; edition and duplicate detection are
    information only (2026-11-28).
-9. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
-10. Reply to the owner in Chinese; code, commits and docs in English.
+9. **The threshold is about accuracy only** (owner, 2026-11-29). Number differences and rule checks are places a
+   person may look at in Compare & review; they cost accuracy but never hold a file whose accuracy meets the threshold.
+10. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
+11. Reply to the owner in Chinese; code, commits and docs in English.
 
 ## 3. Where it runs
 
@@ -99,6 +103,10 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - A fake of a third-party SDK must keep the SDK's real rules, or the fake hides the bug: the Dropbox fake had no PKCE
   verifier, so one-click connect passed every test and failed every real connection. Prefer the real SDK with only
   the network call replaced (`test_storage_setup.py`, 2026-11-29).
+- Before calling a file "below", look at the source page: of 5 AS 5601 files below 99 % (2026-11-29) none was the
+  source's fault — a checker false alarm (upright axis labels stored one digit per line), a rule the owner had
+  already overruled (number guard), and four extraction defects (a full-page expiry panel taken for a note box, table
+  lines written twice, lettered clauses 1.8.11A, licence stamps along the page edge). Score each fix on the real PDFs.
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 

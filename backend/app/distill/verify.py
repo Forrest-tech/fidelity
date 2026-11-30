@@ -76,6 +76,22 @@ def _explain_split_decimals(missing: Counter, md: Counter, src: Counter) -> Coun
     return +missing
 
 
+def _explain_vertical_digits(missing: Counter, md: Counter, src: Counter) -> Counter:
+    """Axis labels printed upright in a figure ("1000", "500" turned 90 degrees) are stored one character per line:
+    the source has "1", "0", "0", "0" as separate numbers, the Markdown has "1000" (found 2026-11-29 in the pipe
+    sizing graphs of AS/NZS 5601.2:2010, reported as "missing: 1, 0, 5"). Accept missing single digits only when
+    they spell, digit for digit, a number the Markdown has more often than the source; longest numbers first."""
+    missing = Counter(missing)
+    spare = Counter({k: c - src.get(k, 0) for k, c in md.items() if c > src.get(k, 0)})
+    for tok in sorted((t for t in spare if t.isdigit() and len(t) >= 2), key=len, reverse=True):
+        need = Counter(tok)
+        while spare[tok] > 0 and all(missing.get(d, 0) >= n for d, n in need.items()):
+            for d, n in need.items():
+                missing[d] -= n
+            spare[tok] -= 1
+    return +missing
+
+
 def md_pages(md_texts):
     """Split concatenated Markdown into {page: text} using unit markers."""
     per, count = {}, Counter()
@@ -194,6 +210,7 @@ def verify_document(pdf_path, md_texts, page_count, hf_set, unmatched_headings,
         miss = Counter({k: c - mn.get(k, 0) for k, c in sn.items() if mn.get(k, 0) < c})
         miss = _rejoin_split_numbers(miss, mn, sn)
         miss = _explain_split_decimals(miss, mn, sn)
+        miss = _explain_vertical_digits(miss, mn, sn)
         nn = sum(sn.values())
         ntot += nn
         nhit += nn - sum(miss.values())

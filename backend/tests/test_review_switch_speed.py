@@ -77,12 +77,12 @@ def _held_room():
     return r
 
 
-def test_number_places_hold_a_file_until_a_person_confirms_each():
+def test_number_places_are_confirmed_one_by_one_and_only_accuracy_decides():
     r = _held_room()
     state = lambda: next(f for f in R._files(r["id"]) if f["rel"] == "/a.pdf")
-    assert R.derive_state(state(), R.get_room(r["id"])) == "below"
+    assert R.derive_state(state(), R.get_room(r["id"])) == "ok"              # 99.4 >= 95: places never hold it
+    assert R.open_numbers(state()) == 2
     RV.mark_known(R.get_room(r["id"]), "/a.pdf", 0, True, "t")
-    assert R.derive_state(state(), R.get_room(r["id"])) == "below"           # one of two confirmed
     RV.mark_known(R.get_room(r["id"]), "/a.pdf", 1, True, "t")                # a text place does not count
     assert R.open_numbers(state()) == 1
     RV.mark_known(R.get_room(r["id"]), "/a.pdf", 2, True, "t")

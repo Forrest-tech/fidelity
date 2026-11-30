@@ -18,7 +18,8 @@ CLAUSE_ID_RE = re.compile(r"\b(" + CLAUSE_ID + r")\b")
 STATE_RE = r"(?:ACT|NSW|NT|QLD|SA|TAS|VIC|WA)"
 # Australian/NZ Standards number their clauses 1.2, 5.3.3.3, and appendix clauses A2.1 / B3.2.1. Only a heading that
 # starts with such a number and goes on with a title counts (body text has decimals like "1.5 m" everywhere).
-AS_CLAUSE_RE = re.compile(r"^((?:\d{1,2}|[A-Z]\d{1,2})(?:\.\d{1,3}){1,4})\.?\s+(?=[A-Z(])")
+# A clause added by an amendment carries a letter: 1.8.11A, 6.10.1.14A (AS/NZS 5601.1:2013 Amendment 2).
+AS_CLAUSE_RE = re.compile(r"^((?:\d{1,2}|[A-Z]\d{1,2})(?:\.\d{1,3}){1,4}[A-Z]?)\.?\s+(?=[A-Z(])")
 
 
 def key(s: str) -> str:
@@ -150,7 +151,7 @@ def _fallback_ncc(pages):
     return out
 
 
-_NUMBERED_TITLE = re.compile(r"^(?:\d+(?:\.\d+)*|[A-Z]\d+(?:\.\d+)*)[.)]?\s")
+_NUMBERED_TITLE = re.compile(r"^(?:\d+(?:\.\d+)*|[A-Z]\d+(?:\.\d+)*)[A-Z]?[.)]?\s")
 # a licence stamp printed in the margin ("Accessed by ... [AVAILABLE SUPERSEDED]") is sometimes
 # glued in front of the first row of the text beside it
 _MARGIN_STAMP = re.compile(

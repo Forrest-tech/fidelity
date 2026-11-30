@@ -29,7 +29,7 @@ from .verify import verify_document
 
 PIPELINE_VERSION = "distill-0.3"   # 0.3: plan C2, clause groups joined into larger files
 FORMAT_VERSION = 2
-VERIFY_VERSION = "6"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines
+VERIFY_VERSION = "7"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines; 7: upright digits, stamps
 # Up to this many characters of Markdown a document is a single file; above it, a chapter folder.
 SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "100000"))
 # Plan C2 (owner, 2026-11-23): an Australian Standard's clause groups are joined into files of about 40 KB within each
@@ -262,6 +262,17 @@ def _protected_entry(name, rel_path, rel_dir, source_prefix, out_root, h, tri, l
             "report": {"status": "METADATA", "triage": tri}}
 
 
+def _licence_summary(pdf_path):
+    """The copy's licence marks (recorded, never blocking; the licensee's name is not kept)."""
+    import pymupdf
+    from . import licence as L
+    try:
+        with pymupdf.open(pdf_path) as doc:
+            return L.summary([p.get_text() for p in doc])
+    except Exception:                                        # noqa: BLE001 - a record only; never stops a run
+        return None
+
+
 def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=print, publish_protected=False,
                 read_protected=False, older_edition=False):
     name = os.path.splitext(os.path.basename(rel_path))[0]
@@ -381,6 +392,7 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
             json.dump(rep, f, ensure_ascii=False, default=str)
     if isinstance(rep.get("headings"), dict):
         rep["headings"]["total"] = len(entries)      # lets scoring turn "unmatched" into a share
+    rep["licence"] = _licence_summary(pdf_path)
     h_after = dropbox_content_hash(pdf_path)
     rep["source_unchanged"] = {"ok": h_before == h_after, "content_hash": h_before}
     if not rep["source_unchanged"]["ok"]:
@@ -418,6 +430,8 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
     os.makedirs(doc_dir, exist_ok=True)
     verdict = "PASS" if trusted else "FAIL — not trusted"
     as_style = bool(clause_file) and not any(S.CLAUSE_ID_RE.fullmatch(k) for k in clause_file)
+    from .licence import note as _licence_note
+    licence_line = _licence_note(rep.get("licence"))
     layout = ("One file for the whole document (small documents are not split)." if single else
               ("This document's folder → one sub-folder per Section/Appendix → files of consecutive clause groups. "
                "Names show the clause range and pages; clause 5.3.3.3 is in the file of 'Section 5' whose range "
@@ -463,8 +477,10 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
               f"audit_status: {'auto_verified' if trusted else 'pending_review'}",
               f"flags: [{', '.join(x for x in (['unreadable_formula'] if nflag else []) + (['instruction_like'] if instr_flag(body) else []) + (['copy_restricted_source'] if copy_restricted else []) if x)}]",
               f"verified: {_yaml_str(verdict + (f'; {nflag} formula(s) in this file marked ⚠️ are not readable — check the source page' if nflag else ''))}",
-              f"layout: {_yaml_str(layout)}",
-              "---", ""]
+              f"layout: {_yaml_str(layout)}"]
+        if licence_line:
+            fm.append(f"licence: {_yaml_str(licence_line)}")
+        fm += ["---", ""]
         banner = ""
         if status.startswith("DRAFT"):
             banner = f"> **{status.upper()}.** Do not cite this as the current NCC requirement.\n\n"

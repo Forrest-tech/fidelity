@@ -115,7 +115,23 @@ class Table:
         if self.contains_text(txt):
             return True
         pieces = [s.text for s in spans if _k(s.text)]
-        return len(pieces) > 1 and all(self.contains_text(p) for p in pieces)
+        if len(pieces) > 1 and all(self.contains_text(p) for p in pieces):
+            return True
+        return self.spans_row_cells(txt)
+
+    def spans_row_cells(self, txt: str) -> bool:
+        """One text line drawn across several cells of a row ("0.63 1.41 2.5 3.9 5.6", AS/NZS 5601.1 Table G3): its
+        words are, in order, whole neighbouring cells of one row. Kept text lines like this were written a second
+        time below the table (2026-11-29)."""
+        words = [_k(w) for w in txt.split()]
+        if len(words) < 2 or not all(words):
+            return False
+        n = len(words)
+        for row in self.rows:
+            cells = [_k(c) for c in row if c and _k(c)]
+            if any(cells[i:i + n] == words for i in range(len(cells) - n + 1)):
+                return True
+        return False
 
     def contains_text(self, txt: str) -> bool:
         """Line text is inside ONE cell (exact, or same characters when subscripts such
@@ -180,10 +196,15 @@ def is_watermark_line(ln) -> bool:
     if max((s["size"] for s in ln["spans"]), default=0) >= WATERMARK_SIZE:
         return True
     dx, dy = ln.get("dir", (1, 0))
-    return abs(dx) > 0.2 and abs(dy) > 0.2
+    if abs(dx) > 0.2 and abs(dy) > 0.2:
+        return True
+    # a vendor licence stamp or "This document has expired" notice, wherever it is printed: AS 5601-2004 prints its
+    # stamp upright along the left edge, outside the header band, and it ran into the text of 30 files (2026-11-29)
+    from .licence import is_stamp_line
+    return is_stamp_line("".join(s["text"] for s in ln["spans"]))
 
 
-EXTRACT_VERSION = "5"      # part of the extraction cache key: bump when extraction behaviour changes (5: 2026-11-25 reading order, scripts, lost table cells)
+EXTRACT_VERSION = "6"      # part of the extraction cache key: bump when extraction behaviour changes (5: 2026-11-25 reading order, scripts, lost table cells; 6: 2026-11-29 licence stamps anywhere, full-page panels)
 
 
 def to_view(page, bbox):
@@ -324,6 +345,9 @@ def _shaded_boxes(page):
         r = pymupdf.Rect(*to_view(page, dr["rect"]))
         if not fill or r.width < 150 or r.height < 14:
             continue
+        if r.width * r.height >= 0.9 * page.rect.width * page.rect.height:
+            continue                                      # a panel over the whole page (a vendor's expiry notice) is
+                                                          # not a note box: it put every row "in a box" (2026-11-29)
         if min(fill) > 0.97:                              # white
             continue
         boxes.append((r.x0, r.y0, r.x1, r.y1))
@@ -430,6 +454,40 @@ def _fill_missing(page, t, rows):
     return out
 
 
+def _without_notice(page, t, rows):
+    """Cells crossed by the vendor's "This document has expired" line got pieces of it ("…expired. To ac" in one cell,
+    "cess th" in the next, AS/NZS 5601.1:2013 (+A2)). Read those cells again from their characters, leaving out the
+    characters of that line: by character, not by area, so text at the same height stays."""
+    from .licence import EXPIRED_RE
+    raw = page.get_text("rawdict")["blocks"]
+    lines = [ln for b in raw for ln in b.get("lines", [])]
+    notice = [ln for ln in lines if EXPIRED_RE.match("".join(c["c"] for s in ln["spans"] for c in s["chars"]))]
+    if not notice:
+        return rows
+    try:
+        trows = t.rows
+    except Exception:                                     # noqa: BLE001 - older PyMuPDF
+        return rows
+    hit = lambda a, b: a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]     # noqa: E731
+    keep = [ln for ln in lines if not any(ln is n for n in notice)]
+    out = [list(r) for r in rows]
+    for i, tr in enumerate(trows):
+        for j, cb in enumerate(tr.cells):
+            if cb is None or i >= len(out) or j >= len(out[i]) or out[i][j] is None:
+                continue
+            if not any(hit(cb, n["bbox"]) for n in notice):
+                continue
+            parts = []
+            for ln in keep:
+                chars = [c for s in ln["spans"] for c in s["chars"]
+                         if cb[0] <= (c["bbox"][0] + c["bbox"][2]) / 2 <= cb[2] and cb[1] <= (c["bbox"][1] + c["bbox"][3]) / 2 <= cb[3]]
+                if chars:
+                    parts.append((round(ln["bbox"][1]), "".join(c["c"] for c in sorted(chars, key=lambda c: c["bbox"][0])).strip()))
+            text = " ".join(p for _, p in sorted(parts) if p)
+            out[i][j] = text or None
+    return out
+
+
 def _tables(page):
     out = []
     try:
@@ -439,7 +497,7 @@ def _tables(page):
     for t in found:
         if t.row_count < 2 or t.col_count < 2:
             continue
-        rows = _fill_missing(page, t, t.extract())
+        rows = _without_notice(page, t, _fill_missing(page, t, t.extract()))
         filled = sum(1 for r in rows for c in r if c and c.strip())
         if filled < 3:
             continue
@@ -540,6 +598,8 @@ def extract_page(page, hf_set, band=0.07, cached=None) -> Page:
             spans.extend(sp)
         if _EQUATION.search("".join(x.text for x in spans)):
             spans = _mark_scripts(spans)
+        if _is_stamp_row("".join(x.text for x in spans)):
+            continue                                      # "Licensee:" + name, printed as two pieces on the cover
         rows.append(Row(pg.number, _union([x[0] for x in g]), spans))
     for r in rows:
         for i, b in enumerate(pg.boxes):
@@ -550,6 +610,11 @@ def extract_page(page, hf_set, band=0.07, cached=None) -> Page:
     items.sort(key=lambda it: (it.bbox[1], it.bbox[0]))
     pg.items = items
     return pg
+
+
+def _is_stamp_row(text: str) -> bool:
+    from .licence import is_stamp_line
+    return is_stamp_line(text)
 
 
 def extract_pdf(path: str):

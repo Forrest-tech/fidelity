@@ -172,7 +172,8 @@ def test_a_new_result_gets_the_rules_too(lib):
     assert "Water pressure, again." in _text(p)
 
 
-def test_number_fixes_are_held_for_a_check_until_a_person_confirms_them(lib):
+def test_number_fixes_are_listed_for_a_check_but_do_not_hold_the_file(lib):
+    """A sampled number fix waits for a person as a place to check; the threshold is about accuracy only (2026-11-29)."""
     r1 = _room("one")
     _result(r1["id"], A03, FM + "Pipe diameter l50 mm minimum.\n")
     p2 = _result(r1["id"], A15, FM + "Pipe diameter l50 mm minimum.\n")
@@ -182,9 +183,11 @@ def test_number_fixes_are_held_for_a_check_until_a_person_confirms_them(lib):
     assert "diameter 150 mm" in _text(p2)
     states = {f["rel"]: f for f in R.find_files(R.get_room(r1["id"]))["files"]}
     assert states[A03]["state"] == "ok" and states[A03]["corrected"] == 1          # checked when the rule was made
-    assert states[A15]["state"] == "below" and states[A15]["checks"] == 1          # sampled: waits for a person
+    assert states[A15]["state"] == "ok" and states[A15]["checks"] == 1             # sampled: listed for a person
+    assert states[A15]["numbers_open"] == 1
     C.confirm(rule["id"], r1["id"], A15, "li")
-    assert {f["rel"]: f["state"] for f in R.find_files(R.get_room(r1["id"]))["files"]}[A15] == "ok"
+    after = {f["rel"]: f for f in R.find_files(R.get_room(r1["id"]))["files"]}[A15]
+    assert after["state"] == "ok" and after["numbers_open"] == 0
 
 
 def test_after_three_checked_documents_only_some_are_sampled(lib, monkeypatch):

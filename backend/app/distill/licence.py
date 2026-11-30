@@ -62,6 +62,50 @@ def holder(text: str) -> dict | None:
     return s[0] if s else None
 
 
+# A whole line that is only a vendor stamp: removed from the text wherever it is printed (along the page edge too) and
+# recorded instead (owner's rule: licence marks are recorded, never block publishing). The licensee is personal data.
+_STAMP_LINE = re.compile(
+    r"^\s*(?:Purchased By\s*:\s*[^.\n]{1,80}\.\s*)?Licensed to\s+.{2,120}?\s+on\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\.?"
+    r"[^\n]{0,260}?(?:prohibited|use only)\.?\s*(?:\(\d{5,}\)\.?)?"
+    r"\s*(?:Get permission to copy from or network this publication\s+\S+)?\s*$"
+    r"|^\s*Accessed by\s+.{3,90}?\s+on\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}"
+    r"(?:\s*\[[A-Z ]+\]|\s*\(Document currency not guaranteed when printed\))?\s*$"
+    r"|^\s*Licensee:\s*[^\n]{1,80}$", re.IGNORECASE)        # the vendor's cover page: "Licensee: <name>"
+# The vendor's notice on a copy past its licence period, drawn over every page on a full-page panel
+EXPIRED_RE = re.compile(r"^\s*This document has expired\.?(?:\s*To access the current docum\w*[^\n]{0,120})?\s*$", re.IGNORECASE)
+
+
+def is_stamp_line(text: str) -> bool:
+    """True for a line that is nothing but a vendor licence stamp or the "document has expired" notice."""
+    return bool(text) and bool(_STAMP_LINE.match(text) or EXPIRED_RE.match(text))
+
+
+def summary(page_texts: list[str]) -> dict | None:
+    """What the copy's licence marks say, without the licensee's name: the main stamp (kind, date, terms, pages) and
+    on how many pages the vendor's "document has expired" notice is drawn. None when there is no mark."""
+    stamp_pages = sum(1 for t in page_texts if _LICENSED.search(t) or _ACCESSED.search(t))
+    expired_pages = sum(1 for t in page_texts if re.search(r"This document has expired", t, re.IGNORECASE))
+    main = holder("\n".join(page_texts))
+    if not main and not expired_pages:
+        return None
+    out = {"stamp_pages": stamp_pages, "expired_notice_pages": expired_pages}
+    if main:
+        out.update(kind=main["kind"], date=main["date"], terms=main["terms"][:160])
+    return out
+
+
+def note(s: dict | None) -> str:
+    """One line for the result's front matter."""
+    if not s:
+        return ""
+    parts = []
+    if s.get("date"):
+        parts.append(f"vendor licence stamp ({s.get('kind')}, {s['date']}) on {s['stamp_pages']} page(s), licensee withheld")
+    if s.get("expired_notice_pages"):
+        parts.append(f"vendor notice 'This document has expired' drawn over {s['expired_notice_pages']} page(s)")
+    return "; ".join(parts) + "; recorded only (owner's rule)"
+
+
 def redact(text: str) -> str:
     """The text with each stamp's licensee replaced by a placeholder, keeping the rest of the line."""
     text = _LICENSED.sub(lambda m: m.group(0).replace(m.group("who"), "[licensee]", 1), text)
