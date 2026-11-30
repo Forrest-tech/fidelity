@@ -411,6 +411,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
     ready = deque()                    # downloaded, waiting for points to be free: (rel, f, lp, cost)
     readers = P.Readers(workers)
     P.drain(readers.q, live)
+    dl_t0, dl_secs = {}, {}                            # when each download started, and how long it took
     dl = ThreadPoolExecutor(downloads, thread_name_prefix="download")
     up = ThreadPoolExecutor(2, thread_name_prefix="upload")
     inflight = {}                      # future -> (step, rel, f, extra)
@@ -465,6 +466,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
         lp = os.path.join(a.work, "src", src_name, *rel.strip("/").split("/"))
         ev.emit("start", rel=rel)
         live.file(rel, stage="downloading", bytes=0, size=f.get("size") or 0)
+        dl_t0[rel] = time.time()
         inflight[dl.submit(_fetch, src, rel, f, lp, live)] = ("download", rel, f, lp)
 
     def start_read(rel, f, lp, cost):
@@ -483,7 +485,8 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
         _c = SC.classify(r)
         ev.emit("file", rel=rel, kind=kind_of(rel), pages=r.get("pages"), scan=_c.get("basis") == "ocr_agreement",
                 out_dir=r.get("out_dir"), content_hash=r.get("content_hash"), single_file=bool(r.get("single_file")),
-                n_files=r.get("files"), verdict=r.get("verdict"), **_c)
+                n_files=r.get("files"), verdict=r.get("verdict"), read_seconds=r.get("read_seconds"),
+                reused=bool(r.get("reused")), download_seconds=dl_secs.get(rel), **_c)
         if r["verdict"] == "SKIP":                  # triaged out: listed with its class, never silently dropped
             report.setdefault("triaged_out", []).append({"source": rel, **r["triage"]})
             if not a.dry_run:
@@ -563,6 +566,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                             continue
                         failed(rel, e, "reading the file")
                         continue
+                    dl_secs[rel] = round(time.time() - dl_t0.pop(rel, time.time()), 2)   # for the overview
                     cost = min(_cost(extra), budget)
                     live.file(rel, stage="ready", bytes=f.get("size") or 0, scan=cost > 1)   # "reading" once a reader takes it
                     ready.append((rel, f, extra, cost))
