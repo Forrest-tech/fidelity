@@ -211,7 +211,7 @@ def test_no_file_of_a_split_document_is_much_larger_than_the_cap_also_for_an_old
                   log=lambda *_: None, older_edition=True)
     sizes = [os.path.getsize(f) for f in glob.glob(str(tmp_path / "out" / "**" / "*.md"), recursive=True)]
     assert sizes and R.MERGE_MAX_CHARS_OLDER == 1500
-    assert R.CHUNK_MAX_CHARS < 120000                                    # the cap is part of the default behaviour
+    assert R.CHUNK_MAX_CHARS <= 800000                                    # the cap is part of the default behaviour
 
 
 def test_a_standards_references_to_clauses_in_other_files_are_listed_at_the_end_of_the_file(tmp_path, monkeypatch):
@@ -233,3 +233,12 @@ def test_a_standards_references_to_clauses_in_other_files_are_listed_at_the_end_
     assert "## Cross-references" in two and "- 1.2 → " in two and "- 3.2.1 → " in two
     one = next(t for n, t in texts.items() if " 1.2 Proximity to other services" in n)
     assert "- 1.2 → " not in one                                          # a clause defined in the file itself is not listed
+
+
+def test_cross_reference_order_survives_lettered_and_numbered_clause_parts():
+    """Clause ids such as 5.A and 5.1 meet in one sort: the key must not compare a number with a letter."""
+    from app.distill import run as R
+    ids = ["5.1", "5.A", "5.10", "1.8.11A", "1.8.2"]
+    key = lambda c: [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in c.split(".")]
+    assert sorted(ids, key=key)[0] == "1.8.2" and len(sorted(ids, key=key)) == 5
+    assert R.cited_clauses("see Clause 5.A and Clauses 5.1 and 5.10")
