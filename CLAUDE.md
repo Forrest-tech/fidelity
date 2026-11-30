@@ -72,7 +72,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
     and the skill by what makes retrieval faster and more complete, and measure it in Grok (time, steps, correct
     figure, correct clause and table, format), not by OCR scores. Good answers must accumulate (verified answers, see
     `docs/KB_PLAN.md`) without letting wrong ones in. Scans are read with RapidOCR + Tesseract inside Docker: no local
-    OCR service, no extra engine. A scan's percentage is the two engines' agreement, never an error rate.
+    OCR service, no extra engine. A scan's percentage is the two engines' agreement, never an error rate. A scan is not judged by the accuracy threshold: agreement ≥ 80 % counts as reached and is published with the
+   rest; below 80 % (blank, photo, broken scan) waits for a person. A fixed "99 %" per scan was rejected: it is a
+   sample measurement, not a per-file figure, and would let a broken scan through (owner, 2026-11-30).
 
 ## 3. Where it runs
 
