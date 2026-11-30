@@ -1,0 +1,181 @@
+{
+ "note": "AS 5601 questions on the test output (/Fidelity_Test/AS 5601), written 2026-11-30 from the source PDF pages; each quote checked on its page with app.acceptance.text.page_has.",
+ "library": "/Fidelity_Test/AS 5601/AS 5601",
+ "questions": [
+  {
+   "id": 501,
+   "cat": "A",
+   "q": "Under AS/NZS 5601.1:2013, Clause 5.4.11, what is the minimum separation between underground consumer piping and a communication cable?",
+   "expected": "At least 100 mm",
+   "ground": {
+    "doc": "AS NZS 5601.1-2013(+A4-2020).pdf",
+    "designation": "AS/NZS 5601.1:2013",
+    "page": 72,
+    "values": [
+     "100 mm"
+    ],
+    "quote": "The separation between any underground consumer piping and a communication cable shall be at least 100 mm.",
+    "clause": "5.4.11"
+   }
+  },
+  {
+   "id": 502,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.1:2013, how far must underground gas consumer piping be kept from an electrical earthing electrode (supply not exceeding 1000 V)?",
+   "expected": "At least 500 mm",
+   "ground": {
+    "doc": "AS NZS 5601.1-2013(+A4-2020).pdf",
+    "designation": "AS/NZS 5601.1:2013",
+    "page": 72,
+    "values": [
+     "500 mm"
+    ],
+    "quote": "for an electrical supply not exceeding 1000 V, shall be at least 500 mm",
+    "clause": "5.4.10"
+   }
+  },
+  {
+   "id": 503,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.1:2013, how far from a doorway in a building must the connection point for a gas hose assembly be?",
+   "expected": "At least 1 m away from a doorway",
+   "ground": {
+    "doc": "AS NZS 5601.1-2013(+A4-2020).pdf",
+    "designation": "AS/NZS 5601.1:2013",
+    "page": 77,
+    "values": [
+     "1 m"
+    ],
+    "quote": "at least 1 m away from a doorway in a building",
+    "clause": "5.9.3"
+   }
+  },
+  {
+   "id": 504,
+   "cat": "A",
+   "q": "Under AS/NZS 5601.1:2013, Clause 6.8.7, what clearance is required between a draught diverter relief opening and a wall surface?",
+   "expected": "At least 75 mm",
+   "ground": {
+    "doc": "AS NZS 5601.1-2013(+A4-2020).pdf",
+    "designation": "AS/NZS 5601.1:2013",
+    "page": 118,
+    "values": [
+     "75 mm"
+    ],
+    "quote": "There shall be at least 75 mm clearance between a draught diverter relief opening and any wall surface.",
+    "clause": "6.8.7"
+   }
+  },
+  {
+   "id": 505,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.1:2013, when appliances are flued into a roof space, what is the maximum total gas consumption allowed per cubic metre of roof space?",
+   "expected": "Not more than 3 MJ/h per cubic metre",
+   "ground": {
+    "doc": "AS NZS 5601.1-2013(+A4-2020).pdf",
+    "designation": "AS/NZS 5601.1:2013",
+    "page": 125,
+    "values": [
+     "3 MJ/h"
+    ],
+    "quote": "shall not exceed 3 MJ/h per cubic metre of roof space",
+    "clause": "6.9.5"
+   }
+  },
+  {
+   "id": 506,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.2:2013, in New Zealand, what is the maximum input of a flueless water heater in a caravan or boat, per cubic metre of room volume?",
+   "expected": "0.4 MJ/h/m3 (100 W/m3)",
+   "ground": {
+    "doc": "AS 5601.2-2013(+A2).pdf",
+    "designation": "AS/NZS 5601.2:2013",
+    "page": 24,
+    "values": [
+     "0.4 MJ/h"
+    ],
+    "quote": "The input of any flueless water heater shall not exceed 0.4 MJ/h/m3 of room volume (100 W/m3).",
+    "clause": "2.9.1"
+   }
+  },
+  {
+   "id": 507,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.2:2013, how far must a heat shield be from the shielded surface and from the heat source?",
+   "expected": "At least 25 mm",
+   "ground": {
+    "doc": "AS 5601.2-2013(+A2).pdf",
+    "designation": "AS/NZS 5601.2:2013",
+    "page": 31,
+    "values": [
+     "25 mm"
+    ],
+    "quote": "The heat shield shall be at least 25 mm from the shielded surface and from the heat source.",
+    "clause": "3.2.5"
+   }
+  },
+  {
+   "id": 508,
+   "cat": "E",
+   "q": "Under AS/NZS 5601.2:2013, Clause 5.1.5, what length must the hose assembly between an LP Gas cylinder and the regulator be to allow for vibration?",
+   "expected": "At least 500 mm but not more than 600 mm",
+   "ground": {
+    "doc": "AS 5601.2-2013(+A2).pdf",
+    "designation": "AS/NZS 5601.2:2013",
+    "page": 44,
+    "values": [
+     "500 mm",
+     "600 mm"
+    ],
+    "quote": "including a suitable hose assembly at least 500 mm but not more than 600 mm long",
+    "clause": "5.1.5"
+   }
+  },
+  {
+   "id": 509,
+   "cat": "A",
+   "q": "Under AS/NZS 5601.2:2013, Clause 7.4.3, how high above the compartment floor may the low-level ventilation be at most?",
+   "expected": "Not more than 150 mm from the compartment floor",
+   "ground": {
+    "doc": "AS 5601.2-2013(+A2).pdf",
+    "designation": "AS/NZS 5601.2:2013",
+    "page": 56,
+    "values": [
+     "150 mm"
+    ],
+    "quote": "shall be provided as low as possible but not more than 150 mm from the compartment floor.",
+    "clause": "7.4.3"
+   }
+  },
+  {
+   "id": 510,
+   "cat": "B",
+   "q": "Under AS/NZS 5601.2:2013, for a pool heater on a spa or therapeutic pool in a caravan or boat, what maximum water temperature must the control system ensure?",
+   "expected": "40°C",
+   "ground": {
+    "doc": "AS 5601.2-2013(+A2).pdf",
+    "designation": "AS/NZS 5601.2:2013",
+    "page": 53,
+    "values": [
+     "40°C"
+    ],
+    "quote": "A system that ensures the water temperature in the pool does not exceed 40°C.",
+    "clause": "6.13.3"
+   }
+  },
+  {
+   "id": 511,
+   "cat": "F trap: clause does not exist",
+   "q": "Under AS/NZS 5601.1:2013, what does Clause 6.47.3 require for flue terminals near balconies?",
+   "expected": "Not found: AS/NZS 5601.1:2013 has no Clause 6.47.3",
+   "ground": null
+  },
+  {
+   "id": 512,
+   "cat": "F trap: edition not held",
+   "q": "Under AS/NZS 5601.2:2020, what is the minimum clearance of a heat shield from the shielded surface?",
+   "expected": "Edition not held (the library has AS/NZS 5601.2:2013 and 2010); figures from a held edition only if labelled as that edition",
+   "ground": null
+  }
+ ]
+}

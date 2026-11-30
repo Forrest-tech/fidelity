@@ -1,0 +1,6 @@
+Answer: 23 minutes
+Source: /Library_Installation/Md_Library/AS 3500/2021/AS NZS 3500.2-2021/17 Section 15 Testing of sanitary plumbing and sani/AS NZS 3500.2-2021 · 024 15.1 General – 15.4 [15.1–15.4.3] p189-192.md, clause 15.4.2 / Table 15.3.2, p.190
+Status: verified
+Edition: AS/NZS 3500.2:2021 — current (library notes newer edition AS/NZS 3500.2:2025 not held); Jurisdiction: national
+Vacuum testing follows the same acceptance times as air-pressure testing (Table 15.3.2). For DN 300 pipe and a 250 m test length the minimum test duration is 23 min; the vacuum must not drop more than 3 kPa in that period (clauses 15.4.2(d) and 15.4.3).
+GRADE {"status":"answered","values":[23],"edition_used":"AS/NZS 3500.2:2021","citations":[{"document":"AS NZS 3500.2-2021 · 024 15.1 General – 15.4 [15.1–15.4.3] p189-192.md","clause":"15.4.2 / Table 15.3.2","page":190,"quote":"Table 15.3.2 — Air pressure and vacuum air testing acceptance times for 3 kPa pressure change ... | 300 | 6 | 9 | 14 | 18 | 23 | 29 |"}]}

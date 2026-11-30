@@ -1,0 +1,7 @@
+Answer: Maximum of 5 × DN 100 stacks may be interconnected; maximum size vent terminating through the roof is DN 300.
+Source: /Library_Installation/Md_Library/AS 3500/2021/AS NZS 3500.2-2021/13 Section 11 Reduced velocity aerator stack system/AS NZS 3500.2-2021 · 020 11.1 Scope of section – 11.9 [11.1–11.9] p168-174.md, Clause 11.4, p.168
+Status: verified
+Edition: AS/NZS 3500.2:2021 — current (newer edition AS/NZS 3500.2:2025 exists but not held in this library); Jurisdiction: national
+Note: Decision support only — not a substitute for a licensed practitioner's judgement.
+Saved: /Library_Installation_Chat_Logs/2026-11-30_1104_reduced_velocity_aerator_interconnected_stacks.md
+GRADE {"status":"answered","values":[5,"DN 300"],"edition_used":"AS/NZS 3500.2:2021","citations":[{"document":"AS NZS 3500.2-2021","clause":"11.4","page":168,"quote":"The number of interconnected stacks shall not exceed 5 × DN 100 stacks or 4 × DN 125 stack, with a maximum size vent of DN 300 terminating through the roof."}]}

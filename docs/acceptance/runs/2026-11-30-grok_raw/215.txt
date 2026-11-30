@@ -1,0 +1,6 @@
+Answer: For a stormwater pit with tapered upper walls, the taper shall start from a point not less than 1 500 mm above the invert of the outlet pipe (and also not less than 100 mm above the top of the highest inlet pipe). The access shaft shall have a minimum diameter of 600 mm and a maximum length of 350 mm.
+Source: /Library_Installation/Md_Library/AS 3500/2021/AS NZS 3500.3-2021/08 Section 7 Surface water and subsoil drainage sys/AS NZS 3500.3-2021 · 011 7.1 Scope of section – 7.10 [7.1–7.10.3] p90-103.md, Clause 7.5.5.6, p.97
+Status: verified
+Edition: AS/NZS 3500.3:2021 — current (newer edition AS/NZS 3500.3:2025 exists but not held in this library); Jurisdiction: national
+Saved: /home/workdir/artifacts/Library_Installation_Chat_Logs/2026-11-30_1110_stormwater_pit_tapered_walls.md   (NOT in Dropbox: Grok's own sandbox)
+GRADE {"status":"answered","values":["1500 mm","600 mm","350 mm"],"edition_used":"AS/NZS 3500.3:2021","citations":[{"document":"AS NZS 3500.3-2021 · 011 7.1 Scope of section – 7.10 [7.1–7.10.3] p90-103.md","clause":"7.5.5.6","page":97,"quote":"(i) 1 500 mm above the invert of the outlet pipe; and (ii) 100 mm above the top of the highest inlet pipe. The diameter of the access shaft shall be not less than 600 mm, and its length not greater than 350 mm."}]}
