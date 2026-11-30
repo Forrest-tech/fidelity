@@ -14,6 +14,7 @@ os.environ.setdefault("FIDELITY_DB_URL", "sqlite+aiosqlite:///" + os.path.join(_
 os.environ.setdefault("FIDELITY_SECRET", "test-secret-test-secret-test-secret-123")
 # Bot protection is switched on by the tests that check it (test_login_security.py); the rest sign in directly.
 os.environ.setdefault("FIDELITY_CAPTCHA", "off")
+os.environ.setdefault("FIDELITY_NET_PATIENCE", "0")   # a run waits hours for a dead network; tests that cover it set it
 os.environ.setdefault("FIDELITY_VISUAL_SAMPLES", "0")  # the visual check has its own tests
 os.environ.setdefault("FIDELITY_GLOSSARY", os.path.join(_TMP, "no-glossary.json"))  # tests pass their own
 os.environ.setdefault("FIDELITY_OCR_SELECTION", os.path.join(_TMP, "no-ocr-selection.json"))

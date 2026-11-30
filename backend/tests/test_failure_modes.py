@@ -1,6 +1,8 @@
 """Failure modes seen in real runs (docs/quality/FMEA.md): each one is retried or stopped cleanly, never a crash."""
 import ssl
 
+import pytest
+
 from app.distill import sync as SY
 
 
@@ -56,3 +58,66 @@ def test_the_watchdog_alert_reaches_administrators_who_want_mail(tmp_path, monke
     sent = glob.glob(str(tmp_path / "box" / "*.eml"))
     assert len(sent) == 1 and "boss_at_example.com" in sent[0]
     asyncio.run(people())
+
+
+# ------------------------------------------------------------------ a long outage must not fail the files (2026-11-30)
+def _outage(monkeypatch, patience=3600):
+    import requests
+    monkeypatch.setattr(SY, "_BACKOFF", (0, 0))
+    monkeypatch.setattr(SY, "NET_PATIENCE", patience)
+    slept = []
+    monkeypatch.setattr(SY.time, "sleep", lambda s: slept.append(s))
+    return requests, slept
+
+
+def test_a_request_waits_for_a_dead_network_and_then_succeeds(monkeypatch):
+    requests, slept = _outage(monkeypatch)
+    up = iter([False, False, False, True])               # the network is back at the 4th probe
+    monkeypatch.setattr(SY, "_network_reachable", lambda: next(up))
+    calls = {"n": 0}
+
+    def fn():
+        calls["n"] += 1
+        if calls["n"] <= 3:                              # the whole schedule (3 tries) fails ...
+            raise requests.exceptions.ConnectionError("Network is unreachable")
+        return "downloaded"                              # ... then the network is back
+    assert SY._retry(fn, "download") == "downloaded"
+    assert calls["n"] == 4
+    assert [s for s in slept if s >= 15] == [15, 30, 60, 120]          # probes: 15 s, then doubling, at most 2 min
+
+
+def test_it_gives_up_when_the_network_stays_down_for_the_whole_patience(monkeypatch):
+    requests, slept = _outage(monkeypatch, patience=60)
+    monkeypatch.setattr(SY, "_network_reachable", lambda: False)
+
+    def fn():
+        raise requests.exceptions.ConnectionError("down")
+    with pytest.raises(requests.exceptions.ConnectionError):
+        SY._retry(fn, "download")
+    assert sum(s for s in slept if s >= 15) >= 60
+
+
+def test_only_network_errors_wait_not_a_busy_server_or_a_windows_lock(monkeypatch):
+    requests, slept = _outage(monkeypatch)
+    monkeypatch.setattr(SY, "_network_reachable", lambda: (_ for _ in ()).throw(AssertionError("must not probe")))
+    for exc in (_winerr(32), type("RateLimitError", (Exception,), {})("slow down")):
+        calls = []
+
+        def fn(exc=exc):
+            calls.append(1)
+            raise exc
+        with pytest.raises(type(exc)):
+            SY._retry(fn, "x")
+        assert len(calls) == 3                                           # the plain schedule, no waiting for the network
+
+
+def test_waiting_is_switched_off_with_zero_patience(monkeypatch):
+    requests, slept = _outage(monkeypatch, patience=0)
+    calls = []
+
+    def fn():
+        calls.append(1)
+        raise requests.exceptions.ConnectionError("down")
+    with pytest.raises(requests.exceptions.ConnectionError):
+        SY._retry(fn, "x")
+    assert len(calls) == 3 and not [s for s in slept if s >= 15]
