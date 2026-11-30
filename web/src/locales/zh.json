@@ -145,7 +145,8 @@
       "acceptedSub": "另有 {{ok}} 个达到阈值",
       "rules": "纠正规则",
       "rulesSub": "已使用 {{hits}} 次",
-      "roomsTitle": "进行中的蒸馏室"
+      "roomsTitle": "进行中的蒸馏室",
+      "version": "版本 {{v}}（构建 {{c}}）"
     },
     "sources": {
       "title": "数据源",

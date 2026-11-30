@@ -20,3 +20,14 @@ def commit() -> str:
         return out.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError):
         return "unknown"
+
+
+@lru_cache(maxsize=1)
+def release() -> str:
+    """The release number (semantic versioning, MAJOR.MINOR.PATCH) from backend/VERSION: the one place it is set.
+    Every change that reaches the owner's Mac raises it (2026-11-30)."""
+    try:
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")
+        return open(path, encoding="utf-8").read().strip() or "unknown"
+    except OSError:
+        return "unknown"

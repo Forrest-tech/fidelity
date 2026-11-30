@@ -30,19 +30,17 @@ from .verify import verify_document
 PIPELINE_VERSION = "distill-0.3"   # 0.3: plan C2, clause groups joined into larger files
 FORMAT_VERSION = 2
 VERIFY_VERSION = "7"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines; 7: upright digits, stamps
-# Up to this many characters of Markdown a document is a single file; above it, a chapter folder.
-SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "100000"))
-# Plan C2 (owner, 2026-11-23): an Australian Standard's clause groups are joined into files of about 40 KB within each
-# Section (about 120 KB for an edition the library also holds a newer one of: asked about far less often). Measured on
-# the library: 3,201 files -> about 550, and the Section folder plus one file covers a question.
-MERGE_MAX_CHARS = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS", "34000"))
-MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "60000"))
-# No file is larger than about this many characters (an oversized Section is cut at clause headings; a clause is never
-# cut, so one file may run a little over). 2026-11-30: older editions and table appendices came out as files of 98-133 KB
-# (25-33 k tokens), which a chat tool reads slowly or only in part. Measured on three AS 5601 editions: the largest file
-# fell from 133 KB to 64 KB and the accuracy did not change (99.7 / 99.2 / 99.5). 60 KB rather than 45 KB: fewer files
-# and fewer cuts (86 against 94 pages shared by two files) for the owner's first concern, nothing missing.
-CHUNK_MAX_CHARS = int(os.environ.get("FIDELITY_CHUNK_MAX_CHARS", "60000"))
+# Up to this many characters of Markdown a document is a single file; above it, a folder of Section files.
+# 2026-11-30 (owner: users are paid, no limit; questions combine several clauses): one file per document keeps every
+# clause a judgement needs in one place. Measured in Grok: 800 KB and 8 MB files were read completely in about 22 s with
+# correct content; the chat tool's direct-read limit is 5 MB, so 3 MB leaves room for UTF-8 and the front matter.
+SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "3000000"))
+# Plan C2: an Australian Standard's clause groups are joined into files within each Section (up to these sizes).
+MERGE_MAX_CHARS = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS", "300000"))
+MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "400000"))
+# Only for a document above SINGLE_FILE_MAX_CHARS: no file is larger than about this (an oversized Section is cut at
+# clause headings; a clause is never cut). Also the cap for the files of a long scan.
+CHUNK_MAX_CHARS = int(os.environ.get("FIDELITY_CHUNK_MAX_CHARS", "400000"))
 
 
 def instr_flag(body: str) -> bool:
@@ -376,7 +374,7 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
         defined = {e.clause_id for e in chunk_clauses(c) if e.clause_id}
         refs = sorted({m for m in S.CLAUSE_ID_RE.findall(body) if m not in defined and m in clause_file})
         refs += sorted({m for m in cited_clauses(body) if m not in defined and m in clause_file and m not in refs},
-                       key=lambda c: [int(x) if x.isdigit() else x for x in re.split(r"[.]", c)])
+                       key=lambda c: [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in c.split(".")])
         if refs:
             body += ("\n## Cross-references\n\nClauses cited in this file that are in other files "
                      "(paths relative to this document's folder):\n\n")
