@@ -241,3 +241,66 @@ def test_a_cut_off_line_of_kept_pages_is_read_again(tmp_path):
         f.write('{"page": 2, "engine": "a::1400:300", "te')        # the run stopped while writing
     again = PageStore(str(tmp_path), "h")
     assert again.get(1) == {"a::1400:300": ["one", 0.9]} and again.get(2) == {}
+
+
+# ------------------------------------------------------------------ a long scan is split into files of text-PDF size
+def _long_page_text(n):
+    return (f"SECTION {n}\n" if n % 6 == 1 else "") + f"{n}.1 Scope of part {n}\nThe separation shall be at least {100 + n} mm. " * 1 + ("x" * 900)
+
+
+def test_pages_are_grouped_by_size_and_cut_early_at_a_heading():
+    from app.distill.scan import split_scan
+    items = [{"page": i, "n": 1000, "head": i in (7, 13)} for i in range(1, 21)]      # 20 pages of 1000 characters
+    groups = split_scan(items, 5000)
+    assert [g[0]["page"] for g in groups] == [1, 6, 11, 16]                              # full at 5 pages, no early cut
+    items = [{"page": i, "n": 1000, "head": i in (4, 9)} for i in range(1, 11)]          # a heading at p.4 comes at 3000 = 60 %
+    assert [[x["page"] for x in g][0] for g in split_scan(items, 5000)] == [1, 4, 9]      # cut before p.4 and before p.9
+    assert [len(g) for g in split_scan([{"page": 1, "n": 99999, "head": False}, {"page": 2, "n": 10, "head": False}], 5000)] == [1, 1]
+    assert split_scan([], 5000) == []
+
+
+def test_a_long_scan_becomes_a_folder_of_files_with_their_own_front_matter(tmp_path, monkeypatch):
+    from app.distill import run as R
+    pdf = scanned_pdf(str(tmp_path / "Big Scan 2020.pdf"), pages=12)
+    out, cache = tmp_path / "out", tmp_path / "cache"
+    out.mkdir(), cache.mkdir()
+    monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 3000)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS", 4000)
+
+    class Pages(Fake):
+        def read(self, img):
+            self.n = getattr(self, "n", 0) + 1
+            return _long_page_text(self.n), 0.95
+    good = distill_scan(pdf, "Big Scan 2020.pdf", str(out), "/s", str(cache), log=lambda *_: None,
+                        engines=[Pages("a", ""), Pages("b", "")])
+    assert good["verdict"] == "PASS" and good["single_file"] is False and good["files"] > 1
+    assert good["max_file_chars"] <= 5200                                                # one page may overshoot a little
+    folder = os.path.join(out, good["out_dir"])
+    assert os.path.isdir(folder) and good["out_dir"] == "Big Scan 2020"
+    names = sorted(os.listdir(folder))
+    assert len(names) == good["files"] and names[0].startswith("Big Scan 2020 · 001 ") and " p1-" in names[0]
+    pages_seen = []
+    for n in names:
+        t = open(os.path.join(folder, n), encoding="utf-8").read()
+        head, body = t.split("\n---\n", 1)
+        assert "audit_status: auto_verified" in head and "std_id:" in head and "source_file_hash:" in head
+        assert f"units: {body.count('<!-- unit:')}" in head and "chapter:" in head and "pages:" in head and "clauses: [" in head
+        pages_seen += [int(x) for x in __import__("re").findall(r"<!-- unit: p(\d+) \|", body)]
+    assert pages_seen == list(range(1, 13))                                              # every page, once, in order
+    # run again as a short document: the folder is replaced by one file, nothing is left behind
+    monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 10 ** 7)
+    cache2 = tmp_path / "cache2"
+    cache2.mkdir()
+    again = distill_scan(pdf, "Big Scan 2020.pdf", str(out), "/s", str(cache2), log=lambda *_: None,
+                         engines=[Pages("a", ""), Pages("b", "")])
+    assert again["single_file"] is True and not os.path.exists(folder)
+    assert os.path.isfile(os.path.join(out, again["out_dir"]))
+
+
+def test_a_date_line_is_not_a_heading_but_clauses_sections_and_appendices_are():
+    from app.distill.scan import _first_heading, _is_heading
+    assert not _is_heading("6 August 2020") and not _is_heading("12 March 2021 Edition")
+    assert all(_is_heading(x) for x in ("SECTION 5 MEANS OF COMPLIANCE", "APPENDIX F SIZING", "5.4.11 Separation from cable",
+                                        "6.8.7 Clearance around a draught diverter", "F5.1 Pipe sizing", "1.8.11A Chimney liner"))
+    assert not _is_heading("AS/NZS 5601.1:2022") and not _is_heading("182") and not _is_heading("6 28 20 16")
+    assert _first_heading("AS/NZS 5601.1:2022\n6 August 2020\n1.3 Terms and definitions\ntext") == "1.3 Terms and definitions"

@@ -36,7 +36,12 @@ SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "10
 # Section (about 120 KB for an edition the library also holds a newer one of: asked about far less often). Measured on
 # the library: 3,201 files -> about 550, and the Section folder plus one file covers a question.
 MERGE_MAX_CHARS = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS", "34000"))
-MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "110000"))
+MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "45000"))
+# No file is larger than about this many characters (an oversized Section is cut at clause headings; a clause is never
+# cut, so one file may run a little over). 2026-11-30: older editions and table appendices came out as files of 98-133 KB
+# (25-33 k tokens), which a chat tool reads slowly or only in part. Measured on three AS 5601 editions: the largest file
+# fell from 133 KB to 51 KB and the accuracy did not change (99.7 / 99.2 / 99.5).
+CHUNK_MAX_CHARS = int(os.environ.get("FIDELITY_CHUNK_MAX_CHARS", "45000"))
 
 
 def instr_flag(body: str) -> bool:
@@ -312,7 +317,7 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
         entries = S.fallback_toc(pages)
         structure_source = "heading-detection (bookmarks unusable)"
     unmatched = S.match_headings(pages, entries)
-    chunks = S.build_chunks(pages)
+    chunks = S.build_chunks(pages, CHUNK_MAX_CHARS)
     ids = [e.clause_id for c in chunks for e in chunk_clauses(c) if e.clause_id]
     if ids and not any(S.CLAUSE_ID_RE.fullmatch(i) for i in ids) and MERGE_MAX_CHARS > 0:
         n_before = len(chunks)

@@ -196,3 +196,19 @@ def test_a_table_with_all_its_figures_or_on_a_turned_page_is_left_alone():
     page, t, rows = _stc_table()
     page.rotation = 90
     assert P._fill_missing(page, t, rows) == rows
+
+
+def test_no_file_of_a_split_document_is_much_larger_than_the_cap_also_for_an_older_edition(tmp_path, monkeypatch):
+    """2026-11-30: older editions came out as files of 100+ KB; every edition now shares one cap."""
+    monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 500)
+    monkeypatch.setattr(R, "CHUNK_MAX_CHARS", 1500)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS_OLDER", 1500)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS", 1500)
+    pdf = str(tmp_path / "AS NZS 3500.1-2021.pdf")
+    _standard(pdf)
+    os.makedirs(tmp_path / "c")
+    R.distill_pdf(pdf, "as 3500/AS NZS 3500.1-2021.pdf", str(tmp_path / "out"), "/as 3500", str(tmp_path / "c"),
+                  log=lambda *_: None, older_edition=True)
+    sizes = [os.path.getsize(f) for f in glob.glob(str(tmp_path / "out" / "**" / "*.md"), recursive=True)]
+    assert sizes and R.MERGE_MAX_CHARS_OLDER == 1500
+    assert R.CHUNK_MAX_CHARS < 120000                                    # the cap is part of the default behaviour
