@@ -59,7 +59,7 @@ else
   fi
   BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
   if [ "$BRANCH" != "main" ]; then
-    echo "  当前在分支 $BRANCH，切换到 main / switching to main"
+    echo "  当前在分支 ${BRANCH}，切换到 main / switching to main"
     git checkout main || warn "切换到 main 失败"
   fi
   if git pull --ff-only; then

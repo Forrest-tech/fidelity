@@ -90,6 +90,8 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
   per page (`<cache>/ocr-pages/<hash>.jsonl`).
 - SQL must work on SQLite and PostgreSQL (no `IS` between columns, no two-argument `MAX`).
 - A value that looks like a key in a test (even a Dropbox `rlkey`) fails gitleaks; use dummy values.
+- macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
+  variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
 ## 6. Open items (2026-11-27)
 
