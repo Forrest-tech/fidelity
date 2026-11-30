@@ -2,7 +2,7 @@
 # Build:  docker compose build      Run:  docker compose up -d      Open:  http://127.0.0.1:8000
 
 # ---- 1. web interface
-FROM node:20-bookworm-slim AS web
+FROM node:24-bookworm-slim AS web
 WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose ps)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose logs *)",
+      "Bash(docker stats --no-stream)",
+      "Bash(docker stats --no-stream *)",
+      "Bash(npm test)",
+      "Bash(npx vitest run)",
+      "Bash(npx vitest run *)",
+      "Bash(../.venv/bin/python -m pytest *)",
+      "Bash(.venv/bin/python -m pytest *)",
+      "Bash(git fetch)",
+      "Bash(git fetch *)"
+    ]
+  }
+}

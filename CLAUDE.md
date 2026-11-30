@@ -90,6 +90,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
   per page (`<cache>/ocr-pages/<hash>.jsonl`).
 - SQL must work on SQLite and PostgreSQL (no `IS` between columns, no two-argument `MAX`).
 - A value that looks like a key in a test (even a Dropbox `rlkey`) fails gitleaks; use dummy values.
+- Node is pinned in `web/.nvmrc` (24, the LTS) for CI, Docker and development. Node 24+ fetch rejects jsdom's
+  AbortSignal and Node 25+ hides jsdom's localStorage; `web/src/test/jsdom-env.ts` and `vite.config.ts` handle both
+  (2026-11-29).
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
