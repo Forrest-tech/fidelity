@@ -11,10 +11,13 @@ _MAX_WORKERS = 2  # 并发 worker（本地单用户，避免多开 PaddleOCR 抢
 
 
 def _max_parallel() -> int:
-    """At most this many files of one run are read at once (FIDELITY_MAX_PARALLEL, default 4)."""
+    """At most this many files of one run are read at once (FIDELITY_MAX_PARALLEL). By default no cap: a run alone on
+    the machine takes all the free capacity (the owner, 2026-11-30: on the 12-core Mac mini a run held 4 of 12 points,
+    so a scan and two text files were read at a time while 8 cores idled). The capacity points already follow the
+    machine's cores and free memory, and each reader's OCR threads are cores / readers."""
     import os
     v = os.environ.get("FIDELITY_MAX_PARALLEL", "").strip()
-    return int(v) if v.isdigit() and int(v) > 0 else 4
+    return int(v) if v.isdigit() and int(v) > 0 else 10 ** 6
 
 
 def _parallel(row) -> bool:
@@ -121,7 +124,7 @@ class JobQueue:
                     pts = row["points"] or 0
                     if pts and _parallel(row):
                         # a run that can read several files at once takes as many slots as are free now (at least
-                        # one, at most FIDELITY_MAX_PARALLEL), and holds them, so the next run does not overload
+                        # one; FIDELITY_MAX_PARALLEL can cap it), and holds them, so the next run does not overload
                         # the machine; it gets the machine to itself when it is alone
                         free = max(0, cap - used)
                         pts *= max(1, min(_max_parallel(), free // pts))
