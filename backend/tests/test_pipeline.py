@@ -150,6 +150,16 @@ def test_slots_are_capped_per_run(monkeypatch):
     assert second["points"] == 3                          # 13 points still free: it gets its own three
 
 
+def test_a_run_alone_takes_the_whole_machine_by_default(monkeypatch):
+    monkeypatch.setattr(capacity, "points", lambda: 12)
+    monkeypatch.delenv("FIDELITY_MAX_PARALLEL", raising=False)
+    q = _fresh_queue()
+    q.submit("roomrun", json.dumps({"parallel": True, "unit_points": 1}), "queued", points=1)
+    assert q._claim()["points"] == 12                     # 12 cores: 12 text files or 6 scans at once
+    q.submit("roomrun", json.dumps({"parallel": True, "unit_points": 1}), "queued", points=1)
+    assert q._claim() is None                             # the next run waits for the machine, it does not overload it
+
+
 def test_a_run_that_cannot_read_in_parallel_keeps_its_points(monkeypatch):
     monkeypatch.setattr(capacity, "points", lambda: 8)
     q = _fresh_queue()
