@@ -19,7 +19,7 @@ def _pdf_report(**over):
 def test_perfect_file_is_100_and_ok():
     c = S.classify(_pdf_report())
     assert c["outcome"] == "result" and c["accuracy"] == 100.0 and c["diffs"] == 0
-    assert S.decide(c["accuracy"], c["number_diffs"], 99) == "ok"
+    assert S.decide(c["accuracy"], 99) == "ok"
 
 
 def test_numbers_weigh_more_than_headings():
@@ -32,15 +32,17 @@ def test_numbers_weigh_more_than_headings():
 def test_threshold_is_applied_later_and_changes_without_a_rerun():
     c = S.classify(_pdf_report(chars={"recall": 0.985, "pages_below_99_5": [[0.9, 7, 40]], "ok": False}))
     assert c["accuracy"] == 99.4
-    assert S.decide(c["accuracy"], c["number_diffs"], 99) == "ok"
-    assert S.decide(c["accuracy"], c["number_diffs"], 99.5) == "below"
+    assert S.decide(c["accuracy"], 99) == "ok"
+    assert S.decide(c["accuracy"], 99.5) == "below"
 
 
-def test_number_guard_keeps_a_file_below_even_when_the_percentage_is_high():
+def test_the_threshold_is_about_accuracy_only_a_number_difference_does_not_hold_a_file():
+    """The owner, 2026-11-29: files at 99.4% with number places to look at were "below" whatever the threshold."""
     c = S.classify(_pdf_report(numbers={"recall": 0.9995, "pages_with_missing": [[59, ["0133"]]], "ok": False}))
     assert c["accuracy"] >= 99 and c["number_diffs"] == 1
-    assert S.decide(c["accuracy"], c["number_diffs"], 99, number_guard=True) == "below"
-    assert S.decide(c["accuracy"], c["number_diffs"], 99, number_guard=False) == "ok"
+    assert S.decide(c["accuracy"], 99) == "ok"
+    assert S.decide(98.9, 99) == "below"
+    assert S.decide(None, 50) == "below"
 
 
 def test_whole_missing_pages_cost_more_than_a_missing_letter():

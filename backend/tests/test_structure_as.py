@@ -61,6 +61,8 @@ def test_body_decimals_are_not_clauses_and_ncc_ids_still_are():
     assert e("A2.1 General") == "A2.1"
     assert e("D3D14 Goings and risers") == "D3D14"
     assert e("1.5 m clearance") is None and e("2021 edition") is None and e("Section 5 Pumps") is None
+    assert e("1.8.11A Chimney liner") == "1.8.11A" and e("6.10.1.14A Flue terminals") == "6.10.1.14A"
+    assert e("1.5A rated") is None                          # a letter must be followed by a title in capitals
 
 
 def test_standard_names_parse_to_their_designation():

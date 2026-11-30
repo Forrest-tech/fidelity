@@ -70,11 +70,6 @@ function Defaults() {
             <button className="fx-btn sm pri" disabled={thr === null || !thr.trim() || save.isPending} onClick={() => save.mutate({ threshold: Number(v) })}>{t("pages.distill.save")}</button>
           </div>
           <label className="fx-row">
-            <span style={{ width: 160 }}><b>{t("pages.settings.numberGuard")}</b></span>
-            <input type="checkbox" className="fx-cb" checked={d.number_guard} onChange={(e) => save.mutate({ number_guard: e.target.checked })} />
-            <span className="fx-tiny fx-muted">{t("pages.distill.numberGuardLong")}</span>
-          </label>
-          <label className="fx-row">
             <span style={{ width: 160 }}><b>{t("pages.settings.ocrProtected")}</b></span>
             <input type="checkbox" className="fx-cb" checked={!!d.ocr_protected} onChange={(e) => save.mutate({ ocr_protected: e.target.checked })} />
             <span className="fx-tiny fx-muted">{t("pages.settings.ocrProtectedLong")}</span>

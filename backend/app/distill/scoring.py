@@ -158,10 +158,10 @@ def classify(result: dict, error: str | None = None) -> dict:
             "basis": "ocr_agreement" if rep.get("route") == "ocr" else "verification"}
 
 
-def decide(accuracy_value, number_diffs: int, threshold: float, number_guard: bool = True) -> str:
-    """'ok' (meets the threshold) or 'below'. With the guard on, any number difference keeps a file below."""
+def decide(accuracy_value, threshold: float) -> str:
+    """'ok' (meets the threshold) or 'below'. The threshold is about accuracy only (the owner, 2026-11-29): number
+    differences and rule checks are places a person may look at, and they already cost accuracy, but they never hold a
+    file whose accuracy meets the threshold. Before, a "number guard" did, so files at 99.4% stayed "below"."""
     if accuracy_value is None:
-        return "below"
-    if number_guard and number_diffs > 0:
         return "below"
     return "ok" if accuracy_value >= threshold else "below"

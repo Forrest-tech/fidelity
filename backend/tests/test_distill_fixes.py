@@ -8,7 +8,7 @@ import pymupdf
 
 from app.distill import structure as S
 from app.distill.pdf_extract import Page, Row, Span, to_view
-from app.distill.verify import _explain_split_decimals
+from app.distill.verify import _explain_split_decimals, _explain_vertical_digits
 
 
 def _row(text, page=1, bold=False, y=0):
@@ -91,3 +91,19 @@ def test_table_grid_that_cuts_a_number_in_two_is_not_trusted():
     assert _numbers_intact(page, bbox, [["250", "300"]])
     assert not _numbers_intact(page, bbox, [["2", "50 300"]])      # "250" cut as "2" | "50"
     assert _numbers_intact(page, bbox, [["no digits here"]])
+
+
+def test_upright_axis_labels_stored_one_digit_per_line_are_not_missing():
+    """AS/NZS 5601.2:2010 p.57: the graph's axis "10 50 100 500 1000" is stored as single characters in the source."""
+    src = Counter({"1": 3, "0": 9, "5": 2, "10": 1, "50": 1})          # labels 1/0, 5/0, 1/0/0, 5/0/0, 1/0/0/0 + real 10, 50
+    md = Counter({"10": 2, "50": 2, "100": 1, "500": 1, "1000": 1})     # Markdown: the labels put back together
+    missing = Counter({"1": 3, "0": 9, "5": 2})
+    assert _explain_vertical_digits(missing, md, src) == Counter()
+
+
+def test_single_digits_that_do_not_spell_an_extra_number_stay_missing():
+    md, src = Counter({"1000": 1}), Counter({"1": 1, "0": 3})
+    assert _explain_vertical_digits(Counter({"1": 1, "0": 2}), md, src) == Counter({"1": 1, "0": 2})   # one 0 short
+    assert _explain_vertical_digits(Counter({"7": 1}), Counter({"77": 1}), Counter()) == Counter({"7": 1})
+    # a number the source also has as often as the Markdown explains nothing
+    assert _explain_vertical_digits(Counter({"1": 1, "0": 1}), Counter({"10": 1}), Counter({"10": 1})) == Counter({"1": 1, "0": 1})

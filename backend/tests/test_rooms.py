@@ -152,12 +152,16 @@ def test_state_follows_the_threshold_without_a_rerun():
     assert (c["ok"], c["below"]) == (2, 0)                   # same results, new judgement
 
 
-def test_number_guard_holds_back_a_file_with_a_number_difference():
+def test_a_number_difference_never_holds_a_file_whose_accuracy_meets_the_threshold():
+    """The owner, 2026-11-29: the threshold is about accuracy only; an old room with the guard switched on included."""
     r = _room(source=SRC)
-    _load(r["id"], [_file_event("/a.pdf", 99.9, number_diffs=1, diffs=1)])
-    assert R.counts(R.get_room(r["id"]))["below"] == 1
-    R.update_room(r["id"], {"number_guard": False})
-    assert R.counts(R.get_room(r["id"]))["ok"] == 1
+    R.update_room(r["id"], {"number_guard": True})
+    _load(r["id"], [_file_event("/a.pdf", 99.4, number_diffs=3, diffs=3), _file_event("/b.pdf", 98.9, number_diffs=0, diffs=2)])
+    c = R.counts(R.get_room(r["id"]))
+    assert (c["ok"], c["below"]) == (1, 1)
+    files = {f["rel"]: f for f in R.find_files(R.get_room(r["id"]))["files"]}
+    assert files["/a.pdf"]["state"] == "ok" and files["/a.pdf"]["numbers_open"] == 3      # still listed to look at
+    assert files["/b.pdf"]["state"] == "below"
 
 
 def test_pending_processing_and_unchanged_files():
