@@ -855,7 +855,11 @@ export function DistillPage() {
   const newDraft = () => {
     setTab("active");
     if (!draft) setDraft({ d: { name: "", source: "", dest: "", mode: "distill" }, restored: false });
-    setTimeout(() => document.querySelector<HTMLInputElement>(".fx-draft input")?.focus(), 50);
+    // bring the draft into focus, but never take the cursor from a field of the draft the user is already typing in
+    setTimeout(() => {
+      if (document.activeElement?.closest(".fx-draft")) return;
+      document.querySelector<HTMLInputElement>(".fx-draft input")?.focus();
+    }, 50);
   };
   const onSaved = (r: Room) => {
     setDraft(null);

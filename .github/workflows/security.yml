@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: web/.nvmrc
       - name: Python licences
         run: |
           pip install -r backend/requirements.txt pip-licenses
@@ -47,7 +47,7 @@ jobs:
       - run: pip install pip-audit && pip-audit -r backend/requirements.txt
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: web/.nvmrc
       - run: cd web && npm audit --omit=dev
 
   secrets:
