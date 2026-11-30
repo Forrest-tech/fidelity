@@ -100,7 +100,10 @@ def accuracy(parts: dict, weights: dict | None = None):
     return round(100 * sum(parts[k] * w[k] for k in used) / total, 1)
 
 
-def findings(rep: dict, limit: int = 200) -> list:
+FINDINGS_LIMIT = 200                  # places listed per file; a list this long may be cut
+
+
+def findings(rep: dict, limit: int = FINDINGS_LIMIT) -> list:
     """The places that cost accuracy: [{kind, page, detail}] for the review list."""
     out = []
     if not isinstance(rep, dict):
