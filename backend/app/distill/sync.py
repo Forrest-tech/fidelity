@@ -61,6 +61,12 @@ def save_state(work, state):
 # "UNEXPECTED_EOF_WHILE_READING"), sometimes for a minute or two. Wait up to about 3.5 minutes before giving up.
 _BACKOFF = (2, 5, 15, 30, 60, 90)
 NET_PAUSE = 120                   # seconds to wait before files a dropped connection stopped are tried once more
+# A multi-GB run takes hours, and the connection can be down for much longer than 3.5 minutes (router restart, the
+# provider, Wi-Fi after a reboot). A file must not fail for that: when the schedule above is used up on a network
+# error, the request waits until the network is back (probing every 15 s, then every 2 min at most) and starts its
+# schedule again. Up to NET_PATIENCE seconds in a row; 0 switches the waiting off (the tests do).
+NET_PATIENCE = int(os.environ.get("FIDELITY_NET_PATIENCE") or 4 * 3600)
+NET_PROBE_HOST = ("api.dropboxapi.com", 443)
 
 
 def _transient(e) -> bool:
@@ -86,16 +92,62 @@ def _transient(e) -> bool:
     return False
 
 
+def _is_network_error(e) -> bool:
+    """The connection itself failed (not a busy server, not a rate limit): waiting for the network can help."""
+    import ssl
+    try:
+        import requests
+        if isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.Timeout,
+                          requests.exceptions.ChunkedEncodingError)):
+            return True
+    except ImportError:                                   # pragma: no cover
+        pass
+    return isinstance(e, (ConnectionError, TimeoutError, ssl.SSLError))
+
+
+def _network_reachable() -> bool:
+    import socket
+    try:
+        socket.create_connection(NET_PROBE_HOST, timeout=5).close()
+        return True
+    except OSError:
+        return False
+
+
+def _wait_for_network(what) -> bool:
+    """Wait until Dropbox can be reached again; False when it stays unreachable for NET_PATIENCE seconds."""
+    if NET_PATIENCE <= 0:
+        return False
+    print(f"  the network is down; waiting for it to come back (up to {NET_PATIENCE // 60} min)  [{what}]", flush=True)
+    waited, delay = 0, 15
+    while waited < NET_PATIENCE:
+        time.sleep(delay)
+        waited += delay
+        if _network_reachable():
+            print(f"  the network is back after {waited // 60} min {waited % 60} s; carrying on  [{what}]", flush=True)
+            return True
+        delay = min(delay * 2, 120)
+    return False
+
+
 def _retry(fn, what):
     tries = len(_BACKOFF) + 1
-    for n in range(1, tries + 1):
-        try:
-            return fn()
-        except Exception as e:
-            if n == tries or not _transient(e):
-                raise
-            print(f"  network error, retrying ({n}/{tries - 1}) {what}: {type(e).__name__}: {str(e)[:160]}", flush=True)
-            time.sleep(_BACKOFF[n - 1])
+    rounds = 0
+    while True:
+        for n in range(1, tries + 1):
+            try:
+                return fn()
+            except Exception as e:
+                if not _transient(e):
+                    raise
+                if n == tries:
+                    # the schedule is used up: on a network error wait for the network, then start over
+                    rounds += 1
+                    if _is_network_error(e) and rounds <= 12 and _wait_for_network(what):
+                        break
+                    raise
+                print(f"  network error, retrying ({n}/{tries - 1}) {what}: {type(e).__name__}: {str(e)[:160]}", flush=True)
+                time.sleep(_BACKOFF[n - 1])
 
 
 MIN_FREE = 2 * 1024 ** 3          # keep this much disk free besides the file and its work files
