@@ -196,3 +196,40 @@ def test_a_table_with_all_its_figures_or_on_a_turned_page_is_left_alone():
     page, t, rows = _stc_table()
     page.rotation = 90
     assert P._fill_missing(page, t, rows) == rows
+
+
+def test_no_file_of_a_split_document_is_much_larger_than_the_cap_also_for_an_older_edition(tmp_path, monkeypatch):
+    """2026-11-30: older editions came out as files of 100+ KB; every edition now shares one cap."""
+    monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 500)
+    monkeypatch.setattr(R, "CHUNK_MAX_CHARS", 1500)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS_OLDER", 1500)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS", 1500)
+    pdf = str(tmp_path / "AS NZS 3500.1-2021.pdf")
+    _standard(pdf)
+    os.makedirs(tmp_path / "c")
+    R.distill_pdf(pdf, "as 3500/AS NZS 3500.1-2021.pdf", str(tmp_path / "out"), "/as 3500", str(tmp_path / "c"),
+                  log=lambda *_: None, older_edition=True)
+    sizes = [os.path.getsize(f) for f in glob.glob(str(tmp_path / "out" / "**" / "*.md"), recursive=True)]
+    assert sizes and R.MERGE_MAX_CHARS_OLDER == 1500
+    assert R.CHUNK_MAX_CHARS < 120000                                    # the cap is part of the default behaviour
+
+
+def test_a_standards_references_to_clauses_in_other_files_are_listed_at_the_end_of_the_file(tmp_path, monkeypatch):
+    """2026-11-30: the cross-reference list only knew NCC identifiers, so a standard's "see Clause 1.2" listed nothing."""
+    from app.distill.run import cited_clauses
+    assert cited_clauses("see Clause 5.4.3 and Clauses 6.2.1, 6.2.2 or 6.2.4(a); Section 4 and clause A2.1") == {
+        "5.4.3", "6.2.1", "6.2.2", "6.2.4", "A2.1"}
+    assert cited_clauses("100 mm, 1.5 m, 2.75 kPa and page 12") == set()
+    monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 500)
+    monkeypatch.setattr(R, "MERGE_MAX_CHARS", 0)
+    monkeypatch.setitem(globals(), "BODY", "See Clause 1.2 and Clause 3.2.1 for this. " + BODY)
+    pdf = str(tmp_path / "AS NZS 3500.1-2021.pdf")
+    _standard(pdf)
+    os.makedirs(tmp_path / "c")
+    R.distill_pdf(pdf, "as 3500/AS NZS 3500.1-2021.pdf", str(tmp_path / "out"), "/as 3500", str(tmp_path / "c"), log=lambda *_: None)
+    texts = {os.path.basename(f): open(f, encoding="utf-8").read()
+             for f in glob.glob(str(tmp_path / "out" / "**" / "*.md"), recursive=True)}
+    two = next(t for n, t in texts.items() if " 2.2 Proximity to other services" in n)
+    assert "## Cross-references" in two and "- 1.2 → " in two and "- 3.2.1 → " in two
+    one = next(t for n, t in texts.items() if " 1.2 Proximity to other services" in n)
+    assert "- 1.2 → " not in one                                          # a clause defined in the file itself is not listed

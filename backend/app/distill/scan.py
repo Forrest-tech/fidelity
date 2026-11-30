@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 
 from . import ocr as O
 from . import run as R
+from . import structure as S
 from .structure import UNIT_CLOSE, unit_open
 from .triage import scan_instructions
 
@@ -82,6 +84,60 @@ class PageStore:
             self.pages.setdefault(page, {})[key] = [text, conf]
 
 
+# ------------------------------------------------------------------ splitting a long scan into chapter-sized files
+# 2026-11-30: a 330-page scan (AS/NZS 5601.1:2022) came out as ONE file of 698 KB, about 175 000 tokens. A chat tool
+# cannot read that, so it reads part of it or guesses, which is how clauses get missed. A text PDF is split by its
+# bookmarks into files of about 34 KB; a scan has no bookmarks and was never split. It is now cut by pages into files
+# of the same size, at a section or clause heading where one is near the end of a file.
+_HEADING = re.compile(r"^\s*(?:(?:SECTION|APPENDIX)\s+[0-9A-Z]{1,3}\b.{0,80}|(?:[A-Z]\d{1,2}|\d{1,2})(?:\.\d{1,3}){0,2}[A-Z]?"
+                      r"\s+[A-Z][A-Za-z(].{2,80})\s*$")
+_BIG_HEADING = re.compile(r"^\s*(?:SECTION|APPENDIX)\s+[0-9A-Z]{1,3}\b", re.I)
+
+
+_DATE_LINE = re.compile(r"^\s*\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\b",
+                       re.I)
+
+
+def _is_heading(line: str) -> bool:
+    """A section, appendix or clause heading; a date line ("6 August 2020") only looks like one."""
+    return bool(_HEADING.match(line)) and not _DATE_LINE.match(line)
+
+
+def _first_heading(text: str, lines: int = 40):
+    for ln in text.splitlines()[:lines]:
+        if _is_heading(ln):
+            return ln.strip()
+    return None
+
+
+def split_scan(items: list, max_chars: int) -> list:
+    """Group consecutive pages into files of at most `max_chars` (a longer single page stays alone). A file is also
+    cut early, once it is 60 % full, where the next page starts with a section, appendix or clause heading.
+    `items`: [{"page", "n" (characters), "head" (the page starts with a heading)}]."""
+    groups, cur, size = [], [], 0
+    for it in items:
+        if cur and (size + it["n"] > max_chars or (it["head"] and size >= 0.6 * max_chars)):
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(it)
+        size += it["n"]
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def _clear_previous(out_root: str, rel_dir: str, name: str, fn: str):
+    """A run again may lay the result out differently (one file, or a folder of files): the earlier layout must not
+    stay beside the new one, or publishing would send both."""
+    import shutil
+    for base in (os.path.join(out_root, rel_dir), os.path.join(out_root, "_pending", rel_dir)):
+        shutil.rmtree(R.longpath(os.path.join(base, name)), ignore_errors=True)
+        try:
+            os.remove(R.longpath(os.path.join(base, fn)))
+        except OSError:
+            pass
+
+
 def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, engines=None, max_pages=400,
                  via="scan"):
     t0 = time.time()
@@ -140,7 +196,7 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
           f"status: {R._yaml_str(status)}", f"edition_status: {R.edition_status(status)}",
           f"std_id: {R._yaml_str(std['std_id'])}", f"std_year: {R._yaml_str(std['std_year'])}",
           f"std_kind: {R._yaml_str(std['std_kind'])}", f"jurisdiction: {R._yaml_str(std['jurisdiction'])}",
-          "languages: [en]", f"units: {len(pages)}",
+          "languages: [en]", "@@PLACE@@",
           f"cite_as: {R._yaml_str(name + ', p.<N> from the nearest unit marker')}",
           f"source: {R._yaml_str(src_display + ' (content_hash ' + h[:12] + ')')}",
           f"source_filename: {R._yaml_str(os.path.basename(rel_path))}",
@@ -155,11 +211,44 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
     base = os.path.join(out_root, rel_dir) if ok else os.path.join(out_root, "_pending", rel_dir)
     os.makedirs(base, exist_ok=True)
     fn = os.path.basename(rel_path) + ".md"
-    with open(R.longpath(os.path.join(base, fn)), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(fm) + body)
+    _clear_previous(out_root, rel_dir, name, fn)
+    single = len(body) <= R.SINGLE_FILE_MAX_CHARS
+    if single:                                               # small: one file beside its siblings (hybrid rule)
+        place = f"units: {len(pages)}"
+        head = "\n".join(fm).replace("@@PLACE@@", place)
+        with open(R.longpath(os.path.join(base, fn)), "w", encoding="utf-8", newline="\n") as f:
+            f.write(head + body)
+        out_path, bodies = os.path.join(base, fn), [body]
+    else:                                                    # long: a folder of files of about the same size as a text PDF's
+        items = []
+        for p, part in zip(pages, parts):
+            items.append({"page": p.page, "n": len(part), "part": part, "text": p.text,
+                          "head": any(_is_heading(x) for x in p.text.splitlines()[:4])})
+        groups = split_scan(items, R.CHUNK_MAX_CHARS)
+        out_path = os.path.join(base, name)
+        os.makedirs(R.longpath(out_path), exist_ok=True)
+        bodies = []
+        for k, g in enumerate(groups, 1):
+            p0, p1 = g[0]["page"], g[-1]["page"]
+            text = "\n".join(x["text"] for x in g)
+            title = next((t for t in (_first_heading(x["text"]) for x in g) if t), None) or f"Text (part {k} of {len(groups)})"
+            clauses = []
+            for ln in text.splitlines():
+                m = S.AS_CLAUSE_RE.match(ln.strip())
+                if m and m.group(1) not in clauses:
+                    clauses.append(m.group(1))
+            cl = (f"clauses: [{', '.join(clauses)}]" if len(clauses) <= 120
+                  else f"clauses: \"{clauses[0]} … {clauses[-1]} ({len(clauses)})\"")
+            place = "\n".join([f"chapter: {R._yaml_str(title)}", f"pages: \"{p0}–{p1}\"" if p0 != p1 else f"pages: \"{p0}\"",
+                               f"units: {len(g)}", cl])
+            gbody = "\n\n".join(x["part"] for x in g) + "\n"
+            bodies.append(gbody)
+            gname = f"{name} · {k:03d} {R._safe(title, 48)} p{p0}-{p1}.md" if p0 != p1 else f"{name} · {k:03d} {R._safe(title, 48)} p{p0}.md"
+            with open(R.longpath(os.path.join(out_path, gname)), "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(fm).replace("@@PLACE@@", place) + gbody)
     with open(os.path.join(cache_dir, h + ".report.json"), "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False, indent=1, default=str)
     return {"name": name, "rel_path": rel_path, "source": src_display, "status": status, "verdict": rep["status"],
-            "pages": len(pages), "files": 1, "single_file": True, "max_file_chars": len(body),
+            "pages": len(pages), "files": len(bodies), "single_file": single, "max_file_chars": max(len(b) for b in bodies),
             "total_chars": len(body), "content_hash": h,
-            "out_dir": os.path.relpath(os.path.join(base, fn), out_root), "report": rep}
+            "out_dir": os.path.relpath(out_path, out_root), "report": rep}
