@@ -92,6 +92,10 @@ class LiveState:
 
     def message(self, rel: str, msg: str):
         """A line the reader printed for this file: work out its step from it."""
+        with self._lock:                                   # any line from the reader is a sign of life (stall watchdog)
+            a = self.s["active"].get(rel)
+            if a is not None:
+                a["active_at"] = self.now()
         m = msg.strip()
         if msg == START:
             self.file(rel, stage="reading")
@@ -231,6 +235,15 @@ class Readers:
 
     def broken(self) -> bool:
         return bool(getattr(self.pool, "_broken", False))
+
+    def kill(self):
+        """End the reader processes at once (a file that makes no progress). The pool notices, fails what they held
+        with BrokenProcessPool and can be renewed, exactly as when a reader dies of lack of memory."""
+        for p in list((getattr(self.pool, "_processes", None) or {}).values()):
+            try:
+                p.terminate()
+            except Exception:                              # noqa: BLE001
+                pass
 
     def renew(self):
         """After a reader process died (e.g. out of memory) the pool is broken: start a fresh one."""

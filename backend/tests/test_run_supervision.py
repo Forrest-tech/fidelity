@@ -192,3 +192,44 @@ def test_the_live_status_survives_windows_refusing_to_replace_a_file_being_read(
     monkeypatch.setattr(SJ, "LOG_DIR", str(tmp_path))
     live.write()                               # the next write goes through
     assert (tmp_path / "j-refused.live.json").exists()
+
+
+# ------------------------------------------------------------------ a file that makes no progress (2026-11-30)
+def test_only_reads_without_a_sign_of_life_are_stalled():
+    from app.distill import sync as SY
+    from app.distill.pipeline import LiveState
+    clock = [1000.0]
+    live = LiveState(None, 2, now=lambda: clock[0])
+    live.file("/a.pdf", stage="reading")
+    live.file("/b.pdf", stage="ocr")
+    live.file("/c.pdf", stage="downloading")
+    inflight = {1: ("read", "/a.pdf", {}, None), 2: ("read", "/b.pdf", {}, None), 3: ("download", "/c.pdf", {}, None)}
+    clock[0] = 1000.0 + 20 * 60
+    live.message("/b.pdf", "  OCR page 40/330")                              # b prints: still alive
+    clock[0] = 1000.0 + 26 * 60
+    assert SY._stalled_reads(inflight, live, clock[0], limit=25 * 60) == ["/a.pdf"]     # a printed nothing for 26 minutes
+    assert SY._stalled_reads(inflight, live, clock[0], limit=30 * 60) == []
+    live.message("/a.pdf", "  extracted 301 pages in 18s")
+    assert SY._stalled_reads(inflight, live, clock[0], limit=25 * 60) == []
+    live.message("/gone.pdf", "late line of a finished file")               # must not bring a finished file back
+    assert "/gone.pdf" not in live.s["active"]
+
+
+def test_stopping_the_reader_processes_fails_what_they_held_and_the_pool_can_be_renewed():
+    from concurrent.futures.process import BrokenProcessPool
+    from app.distill import pipeline as P
+    readers = P.Readers(2)
+    assert readers.processes
+    try:
+        stuck = readers.pool.submit(time.sleep, 120)                          # a reader that never comes back
+        deadline = time.time() + 30
+        while not getattr(readers.pool, "_processes", None) and time.time() < deadline:
+            time.sleep(0.1)
+        readers.kill()
+        with pytest.raises(BrokenProcessPool):
+            stuck.result(timeout=30)
+        assert readers.broken()
+        readers.renew()
+        assert readers.pool.submit(pow, 2, 10).result(timeout=60) == 1024      # a fresh pool works
+    finally:
+        readers.close()
