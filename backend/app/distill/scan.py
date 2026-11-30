@@ -224,7 +224,7 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
         for p, part in zip(pages, parts):
             items.append({"page": p.page, "n": len(part), "part": part, "text": p.text,
                           "head": any(_is_heading(x) for x in p.text.splitlines()[:4])})
-        groups = split_scan(items, R.MERGE_MAX_CHARS)
+        groups = split_scan(items, R.CHUNK_MAX_CHARS)
         out_path = os.path.join(base, name)
         os.makedirs(R.longpath(out_path), exist_ok=True)
         bodies = []

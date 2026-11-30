@@ -265,7 +265,7 @@ def test_a_long_scan_becomes_a_folder_of_files_with_their_own_front_matter(tmp_p
     out, cache = tmp_path / "out", tmp_path / "cache"
     out.mkdir(), cache.mkdir()
     monkeypatch.setattr(R, "SINGLE_FILE_MAX_CHARS", 3000)
-    monkeypatch.setattr(R, "MERGE_MAX_CHARS", 4000)
+    monkeypatch.setattr(R, "CHUNK_MAX_CHARS", 4000)
 
     class Pages(Fake):
         def read(self, img):
