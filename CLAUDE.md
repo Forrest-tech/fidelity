@@ -59,6 +59,13 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
    person may look at in Compare & review; they cost accuracy but never hold a file whose accuracy meets the threshold.
 10. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
 11. Reply to the owner in Chinese; code, commits and docs in English.
+13. **Who tests what** (owner, 2026-11-30): real-data runs and checking in the owner's browser use the owner's Claude
+    allowance, so the owner does them on the local system (http://127.0.0.1:8000, room `4e30877a94`) and reports what
+    goes wrong. Claude develops, analyses requirements and writes automated tests (unit, integration, a small
+    deterministic script on a sample), fixes what the owner reports, and checks a real file only when a report needs
+    it. No long-running real-data rehearsals, no polling, no pasting large outputs; a check that must run long is a
+    script that prints a short summary. Never restart production (the start script) while the owner may be running:
+    merge, and say that the owner updates when idle.
 12. **What the library is for** (owner, 2026-11-30): the distilled Markdown is a knowledge base that Grok and other chat
     tools search. What matters most is that the tool finds the exact clause **fast and completely** (no omissions) with
     a citation anyone can trace; about 99 % text accuracy is enough, not perfection. Decide file layout, front matter
@@ -133,3 +140,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - GitGuardian: an old commit holds the former fixed e2e test password (a throw-away test database); the owner closes
   the incident as a test credential.
 - Remaining P1/P2 items: see `docs/REQUIREMENTS_V3.md`.
+
+## 7. Release number (owner, 2026-11-30)
+
+The version lives in `backend/VERSION` (semantic versioning `MAJOR.MINOR.PATCH`, first release 1.0.1) and is shown at the
+bottom of the overview page next to the build (commit). **Every PR that reaches `main` raises it in the same PR**: PATCH
+for fixes, MINOR for new features, MAJOR for changes that need the owner to do something (data migration, new setup).

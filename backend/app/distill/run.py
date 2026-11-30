@@ -30,13 +30,17 @@ from .verify import verify_document
 PIPELINE_VERSION = "distill-0.3"   # 0.3: plan C2, clause groups joined into larger files
 FORMAT_VERSION = 2
 VERIFY_VERSION = "7"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines; 7: upright digits, stamps
-# Up to this many characters of Markdown a document is a single file; above it, a chapter folder.
-SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "100000"))
-# Plan C2 (owner, 2026-11-23): an Australian Standard's clause groups are joined into files of about 40 KB within each
-# Section (about 120 KB for an edition the library also holds a newer one of: asked about far less often). Measured on
-# the library: 3,201 files -> about 550, and the Section folder plus one file covers a question.
-MERGE_MAX_CHARS = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS", "34000"))
-MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "110000"))
+# Up to this many characters of Markdown a document is a single file; above it, a folder of Section files.
+# 2026-11-30 (owner: users are paid, no limit; questions combine several clauses): one file per document keeps every
+# clause a judgement needs in one place. Measured in Grok: 800 KB and 8 MB files were read completely in about 22 s with
+# correct content; the chat tool's direct-read limit is 5 MB, so 3 MB leaves room for UTF-8 and the front matter.
+SINGLE_FILE_MAX_CHARS = int(os.environ.get("FIDELITY_SINGLE_FILE_MAX_CHARS", "3000000"))
+# Plan C2: an Australian Standard's clause groups are joined into files within each Section (up to these sizes).
+MERGE_MAX_CHARS = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS", "300000"))
+MERGE_MAX_CHARS_OLDER = int(os.environ.get("FIDELITY_MERGE_MAX_CHARS_OLDER", "400000"))
+# Only for a document above SINGLE_FILE_MAX_CHARS: no file is larger than about this (an oversized Section is cut at
+# clause headings; a clause is never cut). Also the cap for the files of a long scan.
+CHUNK_MAX_CHARS = int(os.environ.get("FIDELITY_CHUNK_MAX_CHARS", "400000"))
 
 
 def instr_flag(body: str) -> bool:
@@ -140,6 +144,21 @@ def _safe(name: str, limit=110) -> str:
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", name)
     name = re.sub(r"\s+", " ", name).strip(" .")
     return name[:limit].rstrip(" .")
+
+
+_CLAUSE_WORD = re.compile(r"\b(?i:Clauses?|Paragraphs?|Sections?)\s+((?:[A-Z]?\d{1,2}(?:\.\d{1,3}){0,4}[A-Z]?(?:\([a-z0-9]{1,3}\))*"
+                          r"(?:\s*(?:,|and|or|to|–|-)\s*)?){1,8})")
+_CLAUSE_NUM = re.compile(r"[A-Z]?\d{1,2}(?:\.\d{1,3}){1,4}[A-Z]?")
+
+
+def cited_clauses(body: str) -> set:
+    """The clause numbers an AS/NZS text cites ("see Clause 5.4.3", "Clauses 6.2.1 and 6.2.2"): the cross-reference
+    list at the end of a file must name where those clauses are. It only knew NCC identifiers (D3D14), so a standard's
+    references to clauses in other files were listed nowhere (2026-11-30)."""
+    out = set()
+    for m in _CLAUSE_WORD.finditer(body):
+        out.update(_CLAUSE_NUM.findall(m.group(1)))
+    return out
 
 
 def doc_status(name: str) -> str:
@@ -312,7 +331,7 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
         entries = S.fallback_toc(pages)
         structure_source = "heading-detection (bookmarks unusable)"
     unmatched = S.match_headings(pages, entries)
-    chunks = S.build_chunks(pages)
+    chunks = S.build_chunks(pages, CHUNK_MAX_CHARS)
     ids = [e.clause_id for c in chunks for e in chunk_clauses(c) if e.clause_id]
     if ids and not any(S.CLAUSE_ID_RE.fullmatch(i) for i in ids) and MERGE_MAX_CHARS > 0:
         n_before = len(chunks)
@@ -354,6 +373,8 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
     for c, fn, body in ([] if single else zip(chunks, files, raw)):
         defined = {e.clause_id for e in chunk_clauses(c) if e.clause_id}
         refs = sorted({m for m in S.CLAUSE_ID_RE.findall(body) if m not in defined and m in clause_file})
+        refs += sorted({m for m in cited_clauses(body) if m not in defined and m in clause_file and m not in refs},
+                       key=lambda c: [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in c.split(".")])
         if refs:
             body += ("\n## Cross-references\n\nClauses cited in this file that are in other files "
                      "(paths relative to this document's folder):\n\n")
