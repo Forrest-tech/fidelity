@@ -30,6 +30,8 @@ export interface FileRow {
   covered_by?: string | null;
   /** which standard and edition the file is, and whether a newer edition in this room replaces it */
   edition?: Edition | null;
+  /** read by OCR: the figure is the two engines' agreement, not an accuracy */
+  scan?: boolean;
 }
 
 export interface Edition {
@@ -606,6 +608,10 @@ export function RoomFiles({
                     );
                   }
                   const a = n.file!.accuracy;
+                  if (a != null && n.file!.scan) {
+                    return <CellTip text={t("pages.distill.scanAgreementLong", { pct: a })}>
+                      <span className="fx-tiny fx-muted">{t("pages.distill.scanAgreement")}</span> <b className="fx-num">{a}%</b></CellTip>;
+                  }
                   return a == null ? <span className="fx-muted">—</span> : <CellTip text={`${t("pages.distill.colAccuracy")}: ${a}%`}><b className="fx-num">{a}%</b></CellTip>;
                 },
               },
