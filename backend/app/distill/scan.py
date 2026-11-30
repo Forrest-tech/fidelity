@@ -105,6 +105,10 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
         if not all(k in have for k in keys):
             log(f"  OCR page {n}/{min(total, max_pages) if total else '?'}")
         pages.append(O.ocr_image(img, n, engines, cached=have, on_read=lambda k, t, c, n=n: store.put(n, k, t, c)))
+    from . import licence as L
+    lic = L.summary([p.text for p in pages])                 # recorded (the licensee is never kept) ...
+    for p in pages:                                          # ... and the stamp lines leave the published text
+        p.text = "\n".join(ln for ln in p.text.split("\n") if not L.is_stamp_line(ln))
     review = [p for p in pages if p.status != "ok"]
     instr = [{"page": p.page, "text": s} for p in pages for s in scan_instructions(p.text)]
     rep = {
@@ -119,6 +123,7 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
                    if via == "page_images" else {"class": "scan", "reason": "OCR route"}),
         "source_unchanged": {"ok": R.dropbox_content_hash(path) == h, "content_hash": h},
         "seconds": round(time.time() - t0, 1),
+        "licence": lic,
     }
     ok = bool(pages) and not review and rep["source_unchanged"]["ok"]
     rep["status"] = "PASS" if ok else "REVIEW"
@@ -143,8 +148,10 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
           f"parser: {R.PIPELINE_VERSION}/ocr:{'+'.join(e.name for e in engines) or 'none'}",
           f"audit_status: {'auto_verified' if ok else 'pending_review'}",
           f"flags: [ocr{', from_page_images' if via == 'page_images' else ''}{', ocr_review' if review else ''}{', instruction_like' if instr else ''}]",
-          f"verified: {R._yaml_str('PASS (two OCR engines agree on every page)' if ok else 'REVIEW - ' + str(len(review)) + ' page(s) need a human check')}",
-          "---", ""]
+          f"verified: {R._yaml_str('PASS (two OCR engines agree on every page)' if ok else 'REVIEW - ' + str(len(review)) + ' page(s) need a human check')}"]
+    if L.note(lic):
+        fm.append(f"licence: {R._yaml_str(L.note(lic))}")
+    fm += ["---", ""]
     base = os.path.join(out_root, rel_dir) if ok else os.path.join(out_root, "_pending", rel_dir)
     os.makedirs(base, exist_ok=True)
     fn = os.path.basename(rel_path) + ".md"
