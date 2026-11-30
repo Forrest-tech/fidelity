@@ -17,7 +17,7 @@
 4. [ ] 正式运行：用 deploy/mac/Fidelity-Docker-启动.command 启动。
    完成标准：页面「队列」一行的代码版本 = git 最新的 main 提交；没有「x86 模拟」警告；显示的核数和内存与这台机器一致。
    - 2026-11-29：从 ~/fidelity（正式版专用克隆）启动。代码版本 f319cf8 = main ✅；容器 aarch64、emulated=False ✅；12 核 ✅；内存 7.7 GB ✗，等负责人在 Docker Desktop → Settings → Resources 把内存调到最大后复核。新安装还没有管理员，等迁移包导入后在页面「队列」一行再确认一次。
-5. [ ] 我有迁移包时，用 Fidelity-Docker-导入迁移包.command 导入，导入前先备份。
+5. [x] 我有迁移包时，用 Fidelity-Docker-导入迁移包.command 导入，导入前先备份。 — ✅ 2026-11-29：负责人决定不迁移，正式版全新开始（新建管理员、重新连接 Dropbox）
 6. [x] 测试一律用单独的数据目录 — ✅ 2026-11-29：定为规则：测试服务器用 FIDELITY_DATA_DIR=<单独目录>，测试输出用单独文件夹（FIDELITY_DATA_DIR）和单独的测试输出文件夹，不碰正式数据和 /Library_Installation/Md_Library。
 7. [x] 提醒我在「系统设置 → 能源」 — ✅ 2026-11-29：已在阶段 1 简报中提醒里把这台机器设为"防止自动进入睡眠"。
 
