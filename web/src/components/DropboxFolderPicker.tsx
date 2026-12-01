@@ -14,10 +14,12 @@ interface LinkInfo {
   supported: number;
   size_mb: number;
   complete: boolean;
+  /** a folder of this computer (read through a read-only mount) */
+  local?: boolean;
 }
 
 /** The server answers "code: message"; a known code is shown in the person's language. */
-const LINK_ERRORS = ["not_link", "file_link", "no_rlkey", "not_connected", "gone", "list_failed"];
+const LINK_ERRORS = ["not_link", "file_link", "no_rlkey", "not_connected", "gone", "list_failed", "not_local"];
 function linkError(t: (k: string) => string, msg: string) {
   const code = msg.split(":")[0].trim();
   return LINK_ERRORS.includes(code) ? t(`pages.distill.link.err.${code}`) : msg;
@@ -26,7 +28,7 @@ function linkError(t: (k: string) => string, msg: string) {
 /** A shared link from someone else's Dropbox: checked (read-only) before it is used as the input. */
 function SharedLink({ initial, onPick }: { initial: string; onPick: (link: string) => void }) {
   const { t } = useTranslation();
-  const [url, setUrl] = useState(initial.startsWith("http") ? initial : "");
+  const [url, setUrl] = useState(initial.startsWith("http") || initial.startsWith("/Users/") ? initial : "");
   const [asked, setAsked] = useState("");
   const check = useQuery({
     queryKey: ["shared-link", asked],
@@ -44,7 +46,7 @@ function SharedLink({ initial, onPick }: { initial: string; onPick: (link: strin
         onChange={(e) => setUrl(e.target.value)}
         onSearch={(v) => setAsked(v.trim())}
         enterButton={t("pages.distill.link.check")}
-        placeholder="https://www.dropbox.com/scl/fo/…"
+        placeholder={t("pages.distill.link.placeholder")}
         loading={check.isFetching}
         allowClear
       />
@@ -58,7 +60,8 @@ function SharedLink({ initial, onPick }: { initial: string; onPick: (link: strin
           description={
             <>
               <div>{t(info.complete ? "pages.distill.link.counts" : "pages.distill.link.countsAtLeast", { files: info.files, supported: info.supported, mb: info.size_mb })}</div>
-              <div className="fx-tiny fx-muted">{info.in_account ? t("pages.distill.link.inAccount", { path: info.path }) : t("pages.distill.link.external")}</div>
+              <div className="fx-tiny fx-muted">{info.local ? t("pages.distill.link.local", { path: info.link })
+                : info.in_account ? t("pages.distill.link.inAccount", { path: info.path }) : t("pages.distill.link.external")}</div>
               <Button type="primary" size="small" style={{ marginTop: 6 }} onClick={() => onPick(info.link)}>{t("pages.distill.link.use")}</Button>
             </>
           }

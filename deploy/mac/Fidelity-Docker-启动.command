@@ -87,6 +87,8 @@ fi
 mkdir -p "$HOME/FidelityBackups"
 grep -q '^FIDELITY_BACKUP_COPY_DIR=' deploy/docker/fidelity.env || echo 'FIDELITY_BACKUP_COPY_DIR=/backup-copies' >> deploy/docker/fidelity.env
 export FIDELITY_BACKUP_HOST_DIR="$HOME/FidelityBackups"
+# folders of this computer can be a room's input: the home folder is shown to the container read-only
+export FIDELITY_LOCAL_HOST_DIR="${HOME}"
 
 # ---- 4. port free?
 if lsof -nP -iTCP:8000 -sTCP:LISTEN 2>/dev/null | grep -qv com.docker; then

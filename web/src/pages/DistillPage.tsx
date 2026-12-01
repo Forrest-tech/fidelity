@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import i18next from "i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Dropdown, Modal } from "antd";
 import { api, json } from "../net/client";
@@ -94,7 +95,8 @@ interface Impact {
 
 const isActive = (r: Room) => r.job?.status === "queued" || r.job?.status === "running";
 const loc = (l: Loc | null) => l?.link ?? "";
-const prov = (l: Loc | null) => (l?.kind === "gdrive" ? "Drive" : "Dropbox");
+// where a location is: a cloud by its name, a folder of this computer in the page's language
+const prov = (l: Loc | null) => (l?.kind === "local" ? i18next.t("pages.distill.thisComputer") : l?.kind === "gdrive" ? "Drive" : "Dropbox");
 
 /** A readable name for a location: "/as 3500" and "https://www.dropbox.com/home/AS%203500?..." both read as their folder. */
 export function shortLoc(l: Loc | null): string {
@@ -433,7 +435,7 @@ function Field({ id, label, loc: l, value, onChange, onPick, disabled, placehold
     <div style={{ minWidth: 0 }}>
       <label className="fx-lab" htmlFor={id}>{label}</label>
       <div className="fx-field" style={invalid ? { borderColor: "var(--bad)" } : undefined}>
-        <span className="fx-src">{value.includes("drive.google.com") ? "Drive" : prov(l)}</span>
+        <span className="fx-src">{value.includes("drive.google.com") ? "Drive" : value.startsWith("/Users/") ? i18next.t("pages.distill.thisComputer") : prov(l)}</span>
         <input id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} autoComplete="off" spellCheck={false} aria-invalid={invalid || undefined} />
         {!disabled && <button type="button" className="fx-iconbtn" aria-label={t("pages.distill.browseFor", { what: label })} onClick={onPick}>▾</button>}
       </div>

@@ -990,7 +990,7 @@
         }
       },
       "link": {
-        "hint": "Or paste a Dropbox shared link someone gave you (read only; their files are never changed)",
+        "hint": "Or paste a Dropbox shared link someone gave you, or a folder of this computer (for example /Users/you/Documents/Standards). Read only: their files and yours are never changed.",
         "check": "Check",
         "counting": "Reading the files behind the link (up to 12 s)…",
         "found": "Found: {{name}}",
@@ -1001,13 +1001,16 @@
         "use": "Use this link as the input",
         "orBrowse": "Or choose in your own Dropbox",
         "err": {
-          "not_link": "Paste a Dropbox shared link (https://www.dropbox.com/scl/fo/…).",
+          "not_link": "Paste a Dropbox shared link (https://www.dropbox.com/scl/fo/…) or a folder of this computer (/Users/…).",
           "file_link": "This is a link to one file. Share the folder that holds the files (Share → Copy link on the folder).",
           "no_rlkey": "The link is incomplete. In Dropbox use Share → Copy link again and paste the whole address.",
           "not_connected": "Dropbox is not connected yet: Settings → Cloud storage.",
           "gone": "Dropbox cannot open this link: it was removed, has expired or needs a password. Ask for a new link.",
-          "list_failed": "The folder opened but its files could not be listed. Try again; if it repeats, ask for a new link."
-        }
+          "list_failed": "The folder opened but its files could not be listed. Try again; if it repeats, ask for a new link.",
+          "not_local": "This path cannot be used: choose a folder that exists in your home folder (/Users/you)."
+        },
+        "placeholder": "https://www.dropbox.com/scl/fo/… or /Users/…/folder",
+        "local": "A folder of this computer, {{path}}: read only, nothing in it is changed."
       },
       "newFolder": {
         "label": "Or a new folder inside {{where}} (made when results are first published)",
@@ -1059,7 +1062,8 @@
       "acceptWhyNone": "No file has reached the threshold yet.",
       "parkedNote": "paused, the other files go first",
       "pauseFile": "Pause {{name}}",
-      "continueFile": "Continue {{name}}"
+      "continueFile": "Continue {{name}}",
+      "thisComputer": "This Mac"
     },
     "corrections": {
       "title": "Correction library",

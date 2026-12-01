@@ -12,6 +12,7 @@ import os
 
 from . import dropbox_io as D
 from . import gdrive_io as G
+from . import local_io as LO
 from . import run as R
 
 
@@ -99,8 +100,12 @@ class GDriveDest:
 
 
 def open_source(link: str):
+    if LO.is_local(link):                      # a folder of this computer (read-only mount in Docker)
+        return LO.LocalSource(link)
     return GDriveSource(link) if G.is_gdrive(link) else DropboxSource(link)
 
 
 def open_dest(link: str, source):
+    if LO.is_local(link):
+        raise SystemExit("The output must be a cloud folder (Dropbox or Google Drive), not a folder of this computer")
     return GDriveDest(link, source) if G.is_gdrive(link) else DropboxDest(link, source)
