@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { mockApi, renderApp } from "./helpers";
@@ -713,5 +713,34 @@ describe("a folder of this computer", () => {
     await u.type(await screen.findByLabelText(/Paste a cloud folder.s share link/), "https://x.sharepoint.com/personal/a/b");
     await u.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText(/Download the folder to this computer and choose it on the This Mac tab/, {}, { timeout: 10_000 })).toBeInTheDocument();
+  });
+});
+
+describe("which rooms are open", () => {
+  it("stays as it was after a reload, and a remembered room that no longer exists falls back to the first one", async () => {
+    localStorage.removeItem("fidelity.distill.open");
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    const first = renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await screen.findByText("NCC 2022");
+    const isOpen = (name: string) => !!(screen.getByText(name).closest(".fx-room") as HTMLElement).classList.contains("open");
+    expect(isOpen("AS 3500")).toBe(true);                                         // the default: the first room
+    await u.click(screen.getByRole("button", { name: "Open NCC 2022" }));
+    await u.click(screen.getByRole("button", { name: "Close AS 3500" }));
+    expect(isOpen("AS 3500")).toBe(false);
+    expect(isOpen("NCC 2022")).toBe(true);
+    expect(JSON.parse(localStorage.getItem("fidelity.distill.open") ?? "[]")).toEqual(["r2"]);
+    first.unmount();                                                              // a reload: a new page, same browser
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    renderApp("/distill");
+    await screen.findByText("NCC 2022");
+    expect(isOpen("AS 3500")).toBe(false);
+    expect(isOpen("NCC 2022")).toBe(true);
+    localStorage.setItem("fidelity.distill.open", JSON.stringify(["gone"]));      // the remembered room was deleted
+    cleanup();
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    renderApp("/distill");
+    await screen.findByText("NCC 2022");
+    expect(isOpen("AS 3500")).toBe(true);
   });
 });
