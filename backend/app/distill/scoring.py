@@ -99,8 +99,16 @@ def parts_from_report(rep: dict) -> dict:
     if chars is not None:
         pc = rep.get("page_count") or 0
         missing = len((rep.get("pages") or {}).get("missing") or []) if isinstance(rep.get("pages"), dict) else 0
-        extra = len((rep.get("extra_text") or {}).get("pages") or []) if isinstance(rep.get("extra_text"), dict) else 0
-        penalty = (missing + extra) / pc if pc else 0.0       # whole pages lost or duplicated cost more than a missing letter
+        # text found on a page that is not in its source costs its share of the document's characters. Counted as a
+        # whole page, 64 stray characters on a 4-page leaflet cost 25 % of its text score (87.5 %, 2026-12-01)
+        extra = (rep.get("extra_text") or {}).get("pages") or [] if isinstance(rep.get("extra_text"), dict) else []
+        src = (rep.get("chars") or {}).get("source_chars") if isinstance(rep.get("chars"), dict) else None
+        extra_chars = sum(int(x[1]) for x in extra if isinstance(x, (list, tuple)) and len(x) > 1)
+        if src:
+            penalty = missing / pc if pc else 0.0
+            penalty += min(1.0, extra_chars / src)
+        else:
+            penalty = (missing + len(extra)) / pc if pc else 0.0   # whole pages lost or duplicated, as before
         parts["text"] = max(0.0, chars - penalty)
     parts["numbers"] = _num(rep.get("numbers"))
     h = rep.get("headings")

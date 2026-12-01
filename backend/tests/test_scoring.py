@@ -95,3 +95,20 @@ def test_findings_list_the_places_that_cost_accuracy():
     kinds = {(f["kind"], f["page"]) for f in c["findings"]}
     assert {("numbers", 20), ("headings", 131), ("formula", 59)} <= kinds
     assert c["number_diffs"] == 1 and c["diffs"] == 3      # a flagged formula is listed but is not a number difference
+
+
+def test_stray_text_costs_its_share_of_the_characters_not_a_whole_page():
+    """2026-12-01: 64 stray characters on a 4-page leaflet cost 25 % of its text score (87.5 %)."""
+    rep = {"page_count": 4, "chars": {"recall": 1.0, "source_chars": 8000}, "numbers": {"recall": 1.0},
+           "pages": {"missing": []}, "extra_text": {"pages": [[4, 64]], "ok": False}}
+    parts = S.parts_from_report(rep)
+    assert 0.99 < parts["text"] < 1.0
+    rep["pages"]["missing"] = [3]                                       # a page lost still costs a whole page
+    assert S.parts_from_report(rep)["text"] < 0.75
+
+
+def test_bookmarks_to_other_files_are_not_headings_of_this_one():
+    """2026-12-01: a CD menu's bookmarks (page -1) made a one-page WSA 02 file score 77.8 %."""
+    from app.distill import structure as ST
+    toc = [(1, "MAIN MENU", -1), (1, "Part 0: Glossary of terms", -1), (1, "4.1 Scope", 1), (1, "4.2 Water mains", 1)]
+    assert [e.title for e in ST.normalize_toc(toc)] == ["4.1 Scope", "4.2 Water mains"]

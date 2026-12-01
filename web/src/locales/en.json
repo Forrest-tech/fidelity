@@ -1083,7 +1083,8 @@
       "coresN_one": "{{count}} core",
       "coresN_other": "{{count}} cores",
       "coresWhy": "How many processor cores distilling may use. Lowered, a running run comes down once the files in hand are read, leaving the rest to other programs; raised, it applies from the next run.",
-      "runNowShare": "Start now, sharing the cores with the rooms running now; they give up their share once the files in hand are read."
+      "runNowShare": "Start now, sharing the cores with the rooms running now; they give up their share once the files in hand are read.",
+      "scanLowAgreement": "scan, the OCR engines agree on under 80 %: a person should look"
     },
     "corrections": {
       "title": "Correction library",
