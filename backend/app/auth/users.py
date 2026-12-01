@@ -13,7 +13,10 @@ from .. import config
 from ..orm import get_session
 from .models import OAuthAccount, Role, User
 
+# A session ends after this long WITHOUT USE: every request renews it (renew_session), so a page in use never signs
+# its person out (owner, 2026-11-30: it ran out 8 hours after sign-in, in the middle of a long run).
 SESSION_SECONDS = int(os.environ.get("FIDELITY_SESSION_SECONDS", str(8 * 3600)))
+RENEW_AFTER_SECONDS = 300            # a token younger than this is not re-issued (one new cookie per 5 minutes at most)
 
 
 def _secret() -> str:
@@ -133,3 +136,19 @@ def require_role(*roles: Role):
         return user
 
     return dep
+
+
+def renew_session(token: str) -> str | None:
+    """A fresh session token for a valid one that is more than RENEW_AFTER_SECONDS old, else None. The signature and
+    expiry are checked first: an expired or forged token is never renewed (the request was refused anyway)."""
+    import time
+    from fastapi_users.jwt import decode_jwt, generate_jwt
+    try:
+        data = decode_jwt(token, SECRET, ["fastapi-users:auth"])
+    except Exception:                                      # noqa: BLE001 - expired, forged or malformed
+        return None
+    left = float(data.get("exp", 0)) - time.time()
+    if left <= 0 or left > SESSION_SECONDS - RENEW_AFTER_SECONDS:
+        return None
+    payload = {k: v for k, v in data.items() if k != "exp"}
+    return generate_jwt(payload, SECRET, SESSION_SECONDS)

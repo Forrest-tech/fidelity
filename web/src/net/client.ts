@@ -19,6 +19,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* non-JSON error body: keep statusText */
     }
+    // a session that ran out while a page was open: say so once, so the app goes back to sign-in (and then to this
+    // page) instead of showing "Unauthorized" in every panel (owner, 2026-11-30)
+    if (res.status === 401 && !path.startsWith("/auth/") && path !== "/me") window.dispatchEvent(new Event("fidelity:signed-out"));
     throw new ApiError(res.status, detail);
   }
   if (res.status === 204) return undefined as T;

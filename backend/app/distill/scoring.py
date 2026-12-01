@@ -32,6 +32,8 @@ REASONS = {
     "resources": "The machine ran out of memory or disk space.",
     "source_changed": "The source file changed while it was being processed, so the result cannot be trusted.",
     "unsupported": "This file type is not handled yet.",
+    "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium...): it opens only in their viewer. DRM is never "
+           "broken; supply a copy without DRM.",
     "duplicate": "Same content as another file in this folder; it is distilled once.",
     "other": "Processing stopped with an error.",
 }
@@ -145,8 +147,8 @@ def classify(result: dict, error: str | None = None) -> dict:
     verdict, rep = result.get("verdict"), result.get("report") or {}
     if verdict == "SKIP":
         cls = ((result.get("triage") or {}).get("class")) or ""
-        return {"outcome": "skipped" if cls != "protected" else "unprocessable",
-                "reason": "protected" if cls == "protected" else "unsupported", "accuracy": None, "parts": {},
+        return {"outcome": "skipped" if cls not in ("protected", "drm") else "unprocessable",
+                "reason": cls if cls in ("protected", "drm") else "unsupported", "accuracy": None, "parts": {},
                 "diffs": 0, "number_diffs": 0, "findings": [],
                 "detail": ((result.get("triage") or {}).get("reason")) or ""}
     if isinstance(rep.get("source_unchanged"), dict) and rep["source_unchanged"].get("ok") is False:

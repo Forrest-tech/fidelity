@@ -28,7 +28,7 @@ function RequireAuth({ roles, children }: { roles?: Role[]; children: JSX.Elemen
   const { t } = useTranslation();
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error.message} />;
-  if (!me) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (!me) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
   if (roles && !roles.includes(me.role))
     return (
       <>

@@ -89,6 +89,9 @@ code { font-size: 0.92em; }
 .fx-a { color: var(--accent); font-weight: 600; font-size: 12px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; text-decoration: none; }
 .fx-a:hover { text-decoration: underline; }
 .fx-a:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+/* a table row that opens what it names (overview rooms): the whole row is the target */
+.fx-rowlink { cursor: pointer; }
+.fx-rowlink:hover td { background: var(--accent-soft, rgba(37, 99, 235, 0.06)); }
 
 .fx-pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500;
   white-space: nowrap; line-height: 1.5; }

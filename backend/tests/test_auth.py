@@ -120,3 +120,27 @@ def test_mutations_are_audited(users):
             return (await s.execute(select(AuditLog).where(AuditLog.target == "/api/v1/sources"))).scalars().all()
     r = _a.run(rows())
     assert r and r[-1].action == "POST 403" and r[-1].user_id is not None
+
+
+def test_a_session_in_use_is_renewed_and_an_old_or_forged_one_is_not(users, monkeypatch):
+    """Owner, 2026-11-30: the session ran out 8 hours after sign-in while the page was in use."""
+    import time
+    from fastapi_users.jwt import decode_jwt, generate_jwt
+    from app.auth import users as AU
+    c = login("admin")
+    tok = c.cookies.get("fidelity_session")
+    assert AU.renew_session(tok) is None                                  # just issued: nothing to renew yet
+    data = decode_jwt(tok, AU.SECRET, ["fastapi-users:auth"])
+    old = generate_jwt({k: v for k, v in data.items() if k != "exp"}, AU.SECRET, 3600)   # one hour left
+    c.cookies.clear()
+    c.cookies.set("fidelity_session", old)
+    r = c.get("/api/v1/me")
+    assert r.status_code == 200
+    fresh = r.cookies.get("fidelity_session")
+    assert fresh and decode_jwt(fresh, AU.SECRET, ["fastapi-users:auth"])["exp"] > time.time() + AU.SESSION_SECONDS - 60
+    assert AU.renew_session(generate_jwt(dict(data), "not-the-secret", 3600)) is None     # forged
+    expired = generate_jwt({k: v for k, v in data.items() if k != "exp"}, AU.SECRET, -10)
+    c2 = client()
+    c2.cookies.set("fidelity_session", expired)
+    r = c2.get("/api/v1/me")
+    assert r.status_code == 401 and "fidelity_session" not in r.cookies                    # never brought back

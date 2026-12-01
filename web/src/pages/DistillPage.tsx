@@ -64,7 +64,7 @@ export interface Room {
   /** pages of the files with a result */
   pages?: number;
   /** files really read (not rebuilt from the caches): their pages and reader seconds; download seconds of all files */
-  read?: { pages: number; seconds: number; reused: number; download_seconds: number };
+  read?: { pages: number; seconds: number; reused: number; download_seconds: number; download_bytes?: number };
   /** publishing (upload) runs */
   publish_runs?: { count: number; last: number | null; seconds: number };
 }
