@@ -842,3 +842,13 @@ describe("rerun feedback", () => {
     expect(await screen.findByText("Distilling 1 file again; the result shows in the list below.")).toBeInTheDocument();
   });
 });
+
+describe("collapsed room header", () => {
+  it("shows accepted, not-for-the-library and the file total", async () => {
+    api("reviewer", [room({ counts: counts({ total: 10, published: 4, skipped: 3, below: 2, finished: 10, rate: 100 }) })]);
+    renderApp("/distill");
+    expect((await screen.findAllByText("Accepted 4")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Not for the library 3")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("10 files")).length).toBeGreaterThan(0);
+  });
+});

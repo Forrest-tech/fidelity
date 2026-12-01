@@ -1104,7 +1104,9 @@
       "pictureNote": "图片，文字读不准，不入库",
       "rerunNothing": "选中的文件重跑结果也不会变（DRM 加密、不支持的格式、不是文档、图纸或图片），所以没有可重跑的。",
       "rerunStarted_one": "已开始重新蒸馏 1 个文件，结果会显示在下面的列表里。",
-      "rerunStarted_other": "已开始重新蒸馏 {{count}} 个文件，结果会显示在下面的列表里。"
+      "rerunStarted_other": "已开始重新蒸馏 {{count}} 个文件，结果会显示在下面的列表里。",
+      "filesTotal_one": "{{count}} 个文件",
+      "filesTotal_other": "{{count}} 个文件"
     },
     "corrections": {
       "title": "纠正库",

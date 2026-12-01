@@ -1104,7 +1104,9 @@
       "pictureNote": "picture, its text cannot be read reliably, not for the library",
       "rerunNothing": "A rerun would not change the selected files (DRM, a file type nobody reads, not a document, a drawing or a picture).",
       "rerunStarted_one": "Distilling 1 file again; the result shows in the list below.",
-      "rerunStarted_other": "Distilling {{count}} files again; the results show in the list below."
+      "rerunStarted_other": "Distilling {{count}} files again; the results show in the list below.",
+      "filesTotal_one": "{{count}} file",
+      "filesTotal_other": "{{count}} files"
     },
     "corrections": {
       "title": "Correction library",

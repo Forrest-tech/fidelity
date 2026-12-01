@@ -160,6 +160,9 @@ function RoomPills({ room }: { room: Room }) {
       {c.pending || c.processing ? <Pill tone="idle">{t("pages.distill.room.partial")}</Pill> : <Pill tone="ok">{t("pages.distill.room.done")}</Pill>}
       {c.below > 0 && <Pill tone="warn">{t("pages.distill.room.review", { n: c.below })}</Pill>}
       {c.unprocessable > 0 && <Pill tone="bad">{t("pages.distill.room.cannot", { n: c.unprocessable })}</Pill>}
+      {c.published > 0 && <Pill tone="ok">{t("pages.distill.state.published")} {c.published}</Pill>}
+      {c.skipped > 0 && <Pill tone="idle">{t("pages.distill.state.skipped")} {c.skipped}</Pill>}
+      <span className="fx-tiny fx-muted">{t("pages.distill.filesTotal", { count: c.total })}</span>
     </>
   );
 }
