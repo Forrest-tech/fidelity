@@ -54,14 +54,6 @@ Baseline taken 2026-12-01 at release 1.0.42 (PRs #130–#184), checked against P
 
 | ID | Behaviour | Since | Proof |
 |---|---|---|---|
-<<<<<<< HEAD
-| Q-1 | The room's threshold is about accuracy only (default 99 %). Number differences and rule checks are places to look at in Compare & review, never a reason to hold a file that meets the threshold. | 1.0.11 | `test_scoring.py`, `test_rooms.py` |
-| Q-2 | A scan's figure is the two OCR engines' agreement, not an error rate: the share of the published reading's words the other engine confirms, stamps and punctuation-only tokens left out. Agreement under 80 % is published too, with `reading: low` and a notice at the top of the file. A text PDF is still judged by its accuracy. | 1.0.5, 1.0.28, 1.0.43, 1.0.44 | `test_scan_state.py::test_a_scan_the_engines_hardly_agree_on_is_published_too`, `test_fire_findings.py::test_the_agreement_is_the_share_of_the_published_words_the_other_engine_confirms` |
-| Q-3 | Drawings (labels of one project, no clauses) and image files whose engines agree on under 50 % are distilled and **published in their own folder**, `_Drawings and pictures/<same path>.md`; a drawing's file says it holds labels and dimensions of one project, a picture's says the engines agree on only so much. They need no threshold and count as ready to accept. A PDF is never a "picture". | 1.0.35, 1.0.39, 1.0.42 | `test_rooms.py`, `test_accept.py`, `test_drawing_visual.py` |
-| Q-4 | Every file is distilled and may be published; duplicates and older editions are information only. | before 1.0.1 | `test_editions.py` |
-| Q-5 | Small documents are not marked down for a few stray characters; bookmarks to other files and export-tool bookmarks that print nothing on their page are not expected headings. | 1.0.28, 1.0.38 | `test_scoring.py`, `test_structure_as.py` |
-| Q-6 | Visible state names: Accepted, Published, Below, Pending, Unprocessable (with reason), Not for the library (was "Skipped"). | 1.0.38 | `test_rooms.py`, `distill.test.tsx` |
-=======
 | Q-1 | The room's threshold is about accuracy only (default 99 %) and changes the state without a rerun. Number differences and rule checks are places to look at, never a reason to hold a file that meets the threshold. | 1.0.11 | `test_scoring.py::test_the_threshold_is_about_accuracy_only_a_number_difference_does_not_hold_a_file`, `test_rooms.py::test_state_follows_the_threshold_without_a_rerun`, `distill.test.tsx › "names the files with places to look at"` |
 | Q-2 | A scan's figure is the two OCR engines' agreement, not an error rate: the share of the published reading's words the other engine confirms, stamps and punctuation-only tokens left out. Agreement under 80 % is published too, with `reading: low` and a notice at the top of the file. A text PDF is still judged by its accuracy. | 1.0.5, 1.0.28, 1.0.43, 1.0.44 | `test_scan_state.py::test_a_scan_the_engines_hardly_agree_on_is_published_too`, `test_fire_findings.py::test_the_agreement_is_the_share_of_the_published_words_the_other_engine_confirms` |
 | Q-3 | Drawings (labels of one project, no clauses) and image files whose engines agree on under 50 % are distilled and **published in their own folder**, `_Drawings and pictures/<same path>.md`; a drawing's file says it holds labels and dimensions of one project, a picture's says the engines agree on only so much. They need no threshold and count as ready to accept. A PDF is never a "picture". | 1.0.35, 1.0.39, 1.0.42 | `test_rooms.py::test_drawings_and_pictures_are_published_and_a_rerun_leaves_fixed_reasons_alone`, `test_accept.py::test_a_drawing_is_published_into_the_drawings_and_pictures_folder_and_looked_up_there` |
@@ -70,7 +62,6 @@ Baseline taken 2026-12-01 at release 1.0.42 (PRs #130–#184), checked against P
 | Q-6 | A text layer is checked against page images; a wrong text layer is caught. | before 1.0.1 | `test_drawing_visual.py::test_visual_check_catches_a_wrong_text_layer` |
 | Q-7 | Distilling the same source twice gives identical files; a rerun into the same output leaves nothing of the earlier run. | before 1.0.1 | `test_reproducible.py::test_distilling_the_same_source_twice_gives_identical_files`, `test_reproducible.py::test_a_rerun_into_the_same_output_leaves_no_files_from_the_earlier_run` |
 | Q-8 | Visible state names: Accepted, Published, Below, Pending, Unprocessable (with reason), Not for the library (was "Skipped"); every state and reason is explained in one place. | 1.0.38 | `distill.test.tsx › "explains every state and reason in one place"`, `distill.test.tsx › "says why a file was skipped"` |
->>>>>>> origin/main
 
 ## PUB — Review, publishing, corrections
 
@@ -134,13 +125,8 @@ Baseline taken 2026-12-01 at release 1.0.42 (PRs #130–#184), checked against P
 | 2026-11-29 | Q-1 | A number difference held a file even when its accuracy met the threshold | The threshold is about accuracy only |
 | 2026-11-30 | Q-2 | A scan judged by the 99 % accuracy threshold | Agreement of two engines is not an error rate; a fixed 99 % would let a broken scan through |
 | 2026-11-30 | OUT-2 | Large documents split into files of about 60 KB | One document, one file is faster for chat tools to find |
+| 2026-12-01 | Q-2 | Scans under 80 % waited for a person | Every file that can be distilled is published; the file says it is a poor reading |
 | 2026-12-01 | Q-3 | Drawings and pictures were distilled but not published (grey, "not for the library") | Everything that can be distilled is distilled and published; they go in a folder of their own with a notice |
 | 2026-12-01 | Q-3 | PDFs with agreement under 50 % also counted as pictures | Every document is published; only image files are pictures |
 | 2026-12-01 | PUB-4 | Every accepted document was staged first | New documents need no swap; staging made big publishes slow |
-<<<<<<< HEAD
-| 2026-12-01 | Q-3 | Drawings and pictures were distilled but not published (grey, "not for the library") | Everything that can be distilled is distilled and published; they go in a folder of their own with a notice |
-| 2026-12-01 | Q-2 | Scans under 80 % waited for a person | Every file that can be distilled is published; the file says it is a poor reading |
-| 2026-12-01 | Q-6 | State name "Skipped" | Read as "not processed"; the files were processed, just not for the library |
-=======
 | 2026-12-01 | Q-8 | State name "Skipped" | Read as "not processed"; the files were processed, just not for the library |
->>>>>>> origin/main
