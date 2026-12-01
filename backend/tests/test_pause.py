@@ -80,3 +80,15 @@ def test_tesseract_is_held_to_one_thread_when_readers_run_side_by_side(monkeypat
         assert os.environ.get("OMP_THREAD_LIMIT") == "1"
     finally:
         r.close()
+
+
+def test_rapidocr_sessions_get_a_fixed_thread_count_and_do_not_spin(monkeypatch):
+    """RapidOCR 1.2.3 ignored the thread count: every session took all cores and spun while idle (load 133 on 12
+    cores, 2026-12-01). Six readers at once: 6.3 s a page before, 2.0 s after."""
+    from rapidocr_onnxruntime import utils as RU
+    from app.distill import ocr as O
+    monkeypatch.setattr(RU, "SessionOptions", RU.SessionOptions)
+    O._limit_onnx_threads(2)
+    o = RU.SessionOptions()
+    assert o.intra_op_num_threads == 2 and o.inter_op_num_threads == 1
+    assert o.get_session_config_entry("session.intra_op.allow_spinning") == "0"
