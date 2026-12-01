@@ -5,6 +5,36 @@ Code (1,365 published, 111 below threshold, 460 cannot be processed, 467 skipped
 records of those rooms (read-only) and on the real files, downloaded through the read-only connection; the numbers are
 from this one investigation, not estimates. Scores are out of 10.
 
+## Iteration 3: everything that can be distilled is distilled and published (owner, 2026-12-01)
+
+Decided by the owner: drawings and pictures are published (in `_Drawings and pictures`, 1.0.42); `.xls`, `.csv`, `.eml`,
+`.msg` and the "Chapter N" headings are fixed (1.0.41). What is still left out although it can be distilled, and what
+each needs. Tested here means measured on the real files of the n2_Technical room.
+
+| Group (files) | What can be distilled | How | Tested | Score |
+|---|---|---|---|---|
+| PDF scans under 80 % agreement (91) | all of it: the published reading is 98 % right on pages the figure put under 80 | read at 2800 px; the noise-free agreement; **publish what is still under 80 %** with `reading: low` and a notice at the top, instead of holding it (this replaces "under 80 % waits for a person") | yes: resolution 0.52 to 0.85 on an A3 sheet; metric on ground truth | 8.5 |
+| Multi-page documents taken for drawings (about 25) | all of it | the "large format" test: long side from 1500 pt, the median of the vector counts, never over 800 characters a page | 5 files: all are documents (A3 spreads, tabloid) | 9 |
+| PDFs with an unreadable text layer (1 seen) | all of it, by OCR | a page of control characters counts as having no text; half of the sample like that: read as a scan | yes: AS 1289.5.2.1, 8 of 13 pages | 9 |
+| Revit families and projects (155 `.rfa`, 2 `.rvt`) | their metadata only: family or project name, OmniClass category, Revit version, date saved, folder it came from (the geometry is not text) | `olefile` (BSD) reads the `PartAtom` and `BasicFileInfo` streams into a short note; the picture inside (`RevitPreview`) is not read | yes: both streams read on 3 real files | 7 (small value, small cost) |
+| AutoCAD drawings (269 `.dwg`, 3 `.bak` that are DWG backups) | the text and dimensions of each sheet, like the PDF sheets (the DXF route exists) | convert DWG to DXF first. Debian 12 has no package; LibreDWG (GPL, a separate program) has to be built from its source in the image, or the ODA File Converter (free of charge, not open source, rule 10) used. **Not tested**: building it in a test container was refused by the sandbox, so I stopped; this needs the owner's decision | no | 6 until tested |
+| Recordings (9 `.mp4`, about 300 MB each) | the speech, as text with timestamps | Whisper (MIT) in the container on the CPU; the model (about 0.5 GB) is downloaded once; the lengths and the time per hour of speech are not measured | no | 7 |
+| Installer files of a CD (10) | nothing: no knowledge in them | **not distilled**: listed in the note of their folder | | 9 |
+| DRM PDFs (16) and a zero-byte PDF (1) | nothing: DRM is never broken (rule 7); the file is empty | **not distilled**: one note each, "ask for a copy without DRM" / "replace the file" | | 9 |
+
+At the end every source file is a distilled Markdown file (in the library or in `_Drawings and pictures`) or a note in
+`_Not distilled` that says why. What remains **not distilled** is about 30 files of 1,616 in the n2_Technical room (DRM,
+one empty file, installers) plus whatever the owner decides about DWG and recordings.
+
+### Order
+
+1. Merge 1.0.41 (readers, headings) and 1.0.42 (drawings and pictures), update production. **Both are waiting for the
+   macOS check of GitHub, which queues for 15 minutes or more.**
+2. One PR in `triage_pdf` and the scan reading: the drawing test, the unreadable text layer, 2800 px, the agreement
+   metric, publish under 80 % with the notice. Regression on the five files above, AS 5601, NCC.
+3. `_Not distilled` notes and the source PDF path in `cite_as`, the skill's Source line and the cross-references.
+4. Revit metadata. Then recordings, and DWG when the owner has decided on the converter.
+
 ## Iteration 2 (owner's two principles, 2026-12-01)
 
 1. **Nothing distillable is left out.** Every source file ends in exactly one of two places: a distilled Markdown file in
