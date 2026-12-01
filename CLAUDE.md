@@ -4,7 +4,9 @@
 line there, and all later work starts from it, as code starts from `main`. A bug is the system differing from a line:
 fix it, the line stays. A change the owner asks for edits its line in the same PR and moves the old wording to
 "Replaced" with the reason. A new feature adds a line. Do not re-open a baseline line unless the owner asks. CI
-(`pr-rules`) fails a PR that changes the program without editing the baseline or ticking "Baseline: unchanged".
+(`pr-rules`) fails a PR that changes the program without editing the baseline or ticking "Baseline: unchanged";
+`test_baseline.py` fails when a test a line names does not exist. Precedence: CLAUDE.md §2 > BASELINE.md >
+PRODUCT_SPEC / REQUIREMENTS_V3 / KB_PLAN / ADRs (background). Open work: HANDOFF_PLAN.md.
 
 # CLAUDE.md — how to work on Fidelity
 
@@ -29,8 +31,9 @@ knowledge base, so every file is verified (target ≥ 99 % accuracy) before it i
   roles (viewer / reviewer / admin), sign-up with approval, e-mail, backups, system health. Chinese and English UI.
 - The everyday consumer is the Grok skill built from `adapters/` (see `docs/acceptance/`).
 
-Read first: `docs/REQUIREMENTS_V3.md` (current requirements and their status), `docs/PROMPT_V3.md` (how the owner
-wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/runbook/`.
+Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md` (what is open),
+`docs/PROMPT_V3.md` (how the owner wants requirements worked out). Background when needed: `docs/REQUIREMENTS_V3.md`,
+`docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/runbook/`.
 
 ## 2. The owner's standing rules (do not ask again)
 
