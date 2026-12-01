@@ -262,6 +262,11 @@ def _skip(a, ledger, rledger, rel, content_hash, known=None) -> bool:
         return False
     if known is not None and rel not in known:
         return False
+    if e["verdict"] == "SKIP":
+        # a file that could not be read is looked at again each run: telling why is cheap (its copy is here), and a
+        # newer version may read it or name it better. AS 4070-1992 kept 'not handled' after 1.0.17 learned to say
+        # 'damaged', because its unchanged content was skipped (2026-12-01)
+        return False
     return a.dry_run or e["verdict"] not in ("PASS", "METADATA") or ledger.up_to_date(rel, content_hash, R.PIPELINE_VERSION)
 
 

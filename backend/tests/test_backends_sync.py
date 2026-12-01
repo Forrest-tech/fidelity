@@ -589,3 +589,14 @@ def test_the_documents_in_an_archive_are_distilled_next_to_it(world, capsys):
     assert "archive opened: 1 document(s) in /WSA/Content/Content/  [/WSA/Content/Content.zip]" in out
     assert "/out/src/WSA/Content/Content/Part1.md.md" in store.files
     assert "1 in 150" in store.files["/out/src/WSA/Content/Content/Part1.md.md"].decode("utf-8")
+
+
+def test_a_file_that_could_not_be_read_is_looked_at_again_and_a_good_result_is_not():
+    """2026-12-01: AS 4070-1992 kept its old reason because its unchanged content was skipped."""
+    from types import SimpleNamespace
+    from app.distill import run as R
+    a = SimpleNamespace(force=False, dry_run=True)
+    rl = SimpleNamespace(docs={"/bad.pdf": {"content_hash": "h1", "pipeline": R.PIPELINE_VERSION, "verdict": "SKIP"},
+                               "/good.pdf": {"content_hash": "h2", "pipeline": R.PIPELINE_VERSION, "verdict": "PASS"}})
+    assert SY._skip(a, None, rl, "/bad.pdf", "h1") is False
+    assert SY._skip(a, None, rl, "/good.pdf", "h2") is True
