@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Alert, Breadcrumb, Button, Divider, Empty, Input, Modal, Spin } from "antd";
+import { Alert, Breadcrumb, Button, Divider, Empty, Input, Modal, Spin, Tabs } from "antd";
 import { FolderOutlined, RightOutlined } from "@ant-design/icons";
 import { api } from "../net/client";
 
@@ -19,16 +19,70 @@ interface LinkInfo {
 }
 
 /** The server answers "code: message"; a known code is shown in the person's language. */
-const LINK_ERRORS = ["not_link", "file_link", "no_rlkey", "not_connected", "gone", "list_failed", "not_local"];
+const LINK_ERRORS = ["not_link", "file_link", "no_rlkey", "not_connected", "gone", "list_failed", "not_local", "not_shared", "drive_unsupported"];
 function linkError(t: (k: string) => string, msg: string) {
   const code = msg.split(":")[0].trim();
   return LINK_ERRORS.includes(code) ? t(`pages.distill.link.err.${code}`) : msg;
 }
 
-/** A shared link from someone else's Dropbox: checked (read-only) before it is used as the input. */
-function SharedLink({ initial, onPick }: { initial: string; onPick: (link: string) => void }) {
+interface LocalListing {
+  path: string;
+  /** the allowed folder this one is in: the path bar starts there */
+  root: string;
+  parent: string | null;
+  folders: { name: string; path: string }[];
+}
+
+/** This computer's folders, one level at a time (read-only): choosing one checks it like a pasted path. */
+function LocalBrowser({ onChoose }: { onChoose: (path: string) => void }) {
   const { t } = useTranslation();
-  const [url, setUrl] = useState(initial.startsWith("http") || initial.startsWith("/Users/") ? initial : "");
+  const [path, setPath] = useState("");
+  const list = useQuery({
+    queryKey: ["local-folders", path],
+    queryFn: () => api<LocalListing>(`/folders/local?path=${encodeURIComponent(path)}`),
+    retry: false,
+  });
+  const d = list.data;
+  return (
+    <div className="fx-stack" style={{ gap: 6 }} aria-label={t("pages.distill.link.browseLocal")}>
+      <div className="fx-row fx-wrap" style={{ gap: 6, alignItems: "center" }}>
+        <Breadcrumb
+          items={[
+            { title: <a onClick={() => setPath("")}>{t("pages.distill.thisComputer")}</a> },
+            ...(d?.root ? [{ title: <a onClick={() => setPath(d.root)}>{d.root}</a> }] : []),
+            ...(d?.path && d.root ? d.path.slice(d.root.length).split("/").filter(Boolean).map((part, i, all) => ({
+              title: <a onClick={() => setPath(d.root + "/" + all.slice(0, i + 1).join("/"))}>{part}</a>,
+            })) : []),
+          ]}
+        />
+        <span className="fx-sp" />
+        {d?.path && <Button size="small" type="primary" onClick={() => onChoose(d.path)}>{t("pages.distill.link.chooseThis")}</Button>}
+      </div>
+      {list.isLoading && <Spin size="small" />}
+      {list.isError && <Alert type="error" showIcon title={linkError(t, (list.error as Error).message)} />}
+      {d && (
+        d.folders.length ? (
+          <ul className="fx-folderlist" style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 220, overflowY: "auto" }}>
+            {d.folders.map((f) => (
+              <li key={f.path}>
+                <button type="button" className="fx-a" style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 2px", fontSize: 13 }}
+                  onClick={() => setPath(f.path)}>
+                  <FolderOutlined /> {f.name} <RightOutlined style={{ fontSize: 10 }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("pages.distill.link.noSubfolders")} />
+      )}
+    </div>
+  );
+}
+
+/** A shared link from someone else's Dropbox, or a folder of this computer: checked (read-only) before it is used as
+ * the input. A folder of this computer can also be chosen by browsing. */
+function SharedLink({ initial, onPick, local = false }: { initial: string; onPick: (link: string) => void; local?: boolean }) {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState(local ? (initial.startsWith("/") ? initial : "") : (initial.startsWith("http") ? initial : ""));
   const [asked, setAsked] = useState("");
   const check = useQuery({
     queryKey: ["shared-link", asked],
@@ -39,17 +93,18 @@ function SharedLink({ initial, onPick }: { initial: string; onPick: (link: strin
   const info = check.data;
   return (
     <div className="fx-stack" style={{ gap: 6 }}>
-      <label className="fx-tiny fx-muted" htmlFor="shared-link">{t("pages.distill.link.hint")}</label>
+      <label className="fx-tiny fx-muted" htmlFor="shared-link">{t(local ? "pages.distill.link.hintLocal" : "pages.distill.link.hint")}</label>
       <Input.Search
         id="shared-link"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onSearch={(v) => setAsked(v.trim())}
         enterButton={t("pages.distill.link.check")}
-        placeholder={t("pages.distill.link.placeholder")}
+        placeholder={t(local ? "pages.distill.link.placeholderLocal" : "pages.distill.link.placeholder")}
         loading={check.isFetching}
         allowClear
       />
+      {local && <LocalBrowser onChoose={(p) => { setUrl(p); setAsked(p); }} />}
       {check.isFetching && <div className="fx-tiny fx-muted">{t("pages.distill.link.counting")}</div>}
       {check.isError && <Alert type="error" showIcon title={linkError(t, (check.error as Error).message)} />}
       {info && !check.isFetching && (
@@ -105,6 +160,8 @@ export function DropboxFolderPicker({
   const { t } = useTranslation();
   const [path, setPath] = useState(startAt(value));
   const [newName, setNewName] = useState("");
+  // an input is a folder of this computer or a cloud folder: two tabs, opened on the one the current value is in
+  const [tab, setTab] = useState<"local" | "cloud">(value.trim().startsWith("/Users/") || value.trim().startsWith("/home/") ? "local" : "cloud");
   useEffect(() => {
     if (open) setPath(startAt(value));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -130,17 +187,32 @@ export function DropboxFolderPicker({
       destroyOnHidden
       footer={[
         <Button key="c" onClick={onClose}>{t("pages.distill.cancel")}</Button>,
-        <Button key="ok" type="primary" disabled={shown === "/" || !!problem || !list.data} onClick={() => onPick(shown)}>
-          {t("pages.distill.pickThis")}
-        </Button>,
+        // a folder of this computer is chosen in its own tab, which has its own button
+        ...(allowLink && tab === "local" ? [] : [
+          <Button key="ok" type="primary" disabled={shown === "/" || !!problem || !list.data} onClick={() => onPick(shown)}>
+            {t("pages.distill.pickThis")}
+          </Button>,
+        ]),
       ]}
     >
       {allowLink && (
+        <Tabs
+          activeKey={tab}
+          onChange={(k) => setTab(k as "local" | "cloud")}
+          items={[
+            { key: "local", label: t("pages.distill.tab.local") },
+            { key: "cloud", label: t("pages.distill.tab.cloud") },
+          ]}
+        />
+      )}
+      {allowLink && tab === "local" && <SharedLink local initial={value} onPick={onPick} />}
+      {allowLink && tab === "cloud" && (
         <>
           <SharedLink initial={value} onPick={onPick} />
           <Divider plain style={{ margin: "12px 0" }}>{t("pages.distill.link.orBrowse")}</Divider>
         </>
       )}
+      {(!allowLink || tab === "cloud") && <>
       <Breadcrumb
         style={{ marginBottom: 8 }}
         items={[
@@ -194,6 +266,7 @@ export function DropboxFolderPicker({
           />
         </div>
       )}
+      </>}
     </Modal>
   );
 }

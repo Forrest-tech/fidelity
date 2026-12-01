@@ -268,3 +268,20 @@ def test_little_free_memory_means_one_file_at_a_time(monkeypatch):
     assert capacity.points(avail=None) == 4                    # cannot tell: the machine's size
     monkeypatch.setenv("FIDELITY_CAPACITY_POINTS", "3")
     assert capacity.points(avail=int(0.5 * gb)) == 3           # an administrator's setting wins
+
+
+def test_publishing_is_not_held_back_by_a_run_that_holds_the_whole_machine(monkeypatch):
+    """Owner, 2026-12-01: 'Accept' in one room waited while another room distilled, because the run held all 12
+    points and the upload wanted one. An upload needs no capacity; a second upload to the same output still waits."""
+    monkeypatch.setattr(capacity, "points", lambda: 12)
+    monkeypatch.delenv("FIDELITY_MAX_PARALLEL", raising=False)
+    q = _fresh_queue()
+    q.submit("roomrun", json.dumps({"parallel": True, "unit_points": 1}), "queued", points=1)
+    assert q._claim()["points"] == 12                                       # a run holds the whole machine
+    q.submit("publish", json.dumps({"publish_from": "x"}), "queued", points=0, dest_key="dropbox:/Library")
+    first = q._claim()
+    assert first is not None and first["points"] == 0                       # the upload starts at once
+    q.submit("publish", json.dumps({"publish_from": "y"}), "queued", points=0, dest_key="dropbox:/Library")
+    assert q._claim() is None                                               # the same output folder: one writer
+    q.submit("publish", json.dumps({"publish_from": "z"}), "queued", points=0, dest_key="dropbox:/Other")
+    assert q._claim() is not None                                           # another output folder is free

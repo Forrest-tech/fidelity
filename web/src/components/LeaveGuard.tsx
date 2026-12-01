@@ -9,31 +9,37 @@ import { Modal } from "antd";
  *  - reload or closing the tab: the browser's own "Leave site?" question. Browsers do not let a page offer
  *    "Save" there, so a draft is also kept in this browser tab and comes back after a reload. */
 type Saver = () => Promise<unknown>;
-interface Ctx { set: (id: string, save: Saver | null) => void }
+type Discarder = () => void;
+interface Entry { save: Saver; discard?: Discarder }
+interface Ctx { set: (id: string, entry: Entry | null) => void }
 const UnsavedCtx = createContext<Ctx>({ set: () => {} });
 
-/** Report this part's unsaved state: `save` while there is something to save, null when there is none. */
-export function useUnsaved(id: string, save: Saver | null) {
+/** Report this part's unsaved state: `save` while there is something to save, null when there is none.
+ * `discard` throws the unsaved work away for good when the person chooses Discard in the leave dialog (a draft kept
+ * in the tab would otherwise come back the next time the page opens, 2026-12-01). */
+export function useUnsaved(id: string, save: Saver | null, discard?: Discarder) {
   const { set } = useContext(UnsavedCtx);
   const ref = useRef(save);
   ref.current = save;
+  const dref = useRef(discard);
+  dref.current = discard;
   const has = !!save;
   useEffect(() => {
-    set(id, has ? () => (ref.current ? ref.current() : Promise.resolve()) : null);
+    set(id, has ? { save: () => (ref.current ? ref.current() : Promise.resolve()), discard: () => dref.current?.() } : null);
     return () => set(id, null);
   }, [id, has, set]);
 }
 
 export function LeaveGuard({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const [savers, setSavers] = useState<Map<string, Saver>>(new Map());
+  const [savers, setSavers] = useState<Map<string, Entry>>(new Map());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const set = useCallback((id: string, save: Saver | null) => {
+  const set = useCallback((id: string, entry: Entry | null) => {
     setSavers((m) => {
-      if (!save && !m.has(id)) return m;
+      if (!entry && !m.has(id)) return m;
       const n = new Map(m);
-      if (save) n.set(id, save);
+      if (entry) n.set(id, entry);
       else n.delete(id);
       return n;
     });
@@ -56,6 +62,7 @@ export function LeaveGuard({ children }: { children: ReactNode }) {
   };
   const discard = () => {
     setErr(null);
+    for (const e of savers.values()) e.discard?.();         // the unsaved work is thrown away, not just left behind
     setSavers(new Map());
     blocker.proceed?.();
   };
@@ -63,7 +70,7 @@ export function LeaveGuard({ children }: { children: ReactNode }) {
     setBusy(true);
     setErr(null);
     try {
-      for (const s of savers.values()) await s();
+      for (const s of savers.values()) await s.save();
       setSavers(new Map());
       blocker.proceed?.();
     } catch (e) {

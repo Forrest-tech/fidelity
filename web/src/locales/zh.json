@@ -992,7 +992,7 @@
         }
       },
       "link": {
-        "hint": "或者粘贴别人分享的 Dropbox 链接，或这台电脑上的文件夹路径（如 /Users/你的名字/Documents/资料）。只读，对方或本机的文件都不会被改动。",
+        "hint": "粘贴网盘文件夹的分享链接（Dropbox、Google Drive），点「检查」，看能不能读到里面的文件。只读，对方的文件不会被改动。",
         "check": "检查",
         "counting": "正在读取链接里的文件（最多 12 秒）…",
         "found": "已找到：{{name}}",
@@ -1009,11 +1009,18 @@
           "not_connected": "还没有连接 Dropbox：设置 → 网盘与本机目录。",
           "gone": "Dropbox 打不开这个链接：可能已被删除、已过期或需要密码。请向对方要一个新链接。",
           "list_failed": "文件夹能打开，但读不出文件列表。请再试一次；如果一直这样，请要一个新链接。",
-          "not_local": "这个路径不能用：只能选你用户文件夹（/Users/你的名字）里存在的文件夹。"
+          "not_local": "这个路径不能用：只能选你用户文件夹（/Users/你的名字）里存在的文件夹。",
+          "not_shared": "这台电脑上的文件夹还没有共享给系统：请用启动脚本（Fidelity-Docker-启动）重新启动一次。",
+          "drive_unsupported": "这个网盘的链接暂时读不了。请先把文件夹下载到这台电脑，再在「本机」页选择它。"
         },
-        "placeholder": "https://www.dropbox.com/scl/fo/… 或 /Users/…/文件夹",
+        "placeholder": "https://www.dropbox.com/scl/fo/… 或 https://drive.google.com/drive/folders/…",
         "local": "这台电脑上的文件夹 {{path}}：系统以只读方式读取，不会改动里面的文件。",
-        "useFolder": "使用这个文件夹"
+        "useFolder": "使用这个文件夹",
+        "browseLocal": "在这台电脑上选择文件夹…",
+        "chooseThis": "选这个文件夹",
+        "noSubfolders": "这里没有子文件夹",
+        "hintLocal": "粘贴这台电脑上的文件夹路径（如 /Users/你的名字/Documents/资料），点「检查」；或在下面一层层选择。只读，里面的文件不会被改动。",
+        "placeholderLocal": "/Users/你的名字/Documents/资料"
       },
       "newFolder": {
         "label": "或者在 {{where}} 里新建一个文件夹（第一次发布结果时自动创建）",
@@ -1067,6 +1074,10 @@
       "pauseFile": "暂停 {{name}}",
       "continueFile": "继续 {{name}}",
       "thisComputer": "本机",
+      "tab": {
+        "local": "本机",
+        "cloud": "网盘"
+      },
       "coresUse": "使用",
       "coresAuto": "自动（全部 {{n}} 核）",
       "coresN_one": "{{count}} 核",
@@ -1462,7 +1473,8 @@
     "pause": "暂停",
     "continue": "继续",
     "paused": "已暂停",
-    "pausedNote": "已暂停 {{t}}：所有处理都停在原地，没有丢失任何进度。点「继续」从这里接着做。"
+    "pausedNote": "已暂停 {{t}}：所有处理都停在原地，没有丢失任何进度。点「继续」从这里接着做。",
+    "finishing": "最后核对：再看一遍输入文件夹，确认源文件在运行期间没有被改动"
   },
   "start": {
     "title": "开始使用",

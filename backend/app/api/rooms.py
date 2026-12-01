@@ -262,16 +262,32 @@ def folders(path: str = ""):
         raise HTTPException(e.status, e.message)
 
 
+@router.get("/folders/local", dependencies=[Depends(require_role(Role.reviewer))])
+def local_folders(path: str = ""):
+    """One level of this computer's folders (read-only mount) for choosing a room's input."""
+    from ..distill import local_io as LO
+    try:
+        return LO.subfolders(path)
+    except ValueError as e:
+        raise HTTPException(422, f"{'not_local' if LO.available() else 'not_shared'}: {e}") from e
+
+
 @router.get("/folders/link", dependencies=[Depends(require_role(Role.reviewer))])
 def shared_link(url: str):
     """What a Dropbox shared link from someone else's account, or a folder of this computer, holds, read before it is
     used as a room's input."""
+    from ..distill import gdrive_io as G
     from ..distill import local_io as LO
-    if LO.is_local(url) or url.strip().startswith(("/Users/", "/home/", LO.PREFIX)):
+    if url.strip().startswith(("/", LO.PREFIX)):
         try:
             return LO.inspect(url)
         except ValueError as e:
-            raise HTTPException(422, f"not_local: {e}") from e
+            raise HTTPException(422, f"{'not_local' if LO.available() else 'not_shared'}: {e}") from e
+    if G.is_gdrive(url):
+        try:
+            return L.inspect_gdrive(url)
+        except L.LiveError as e:
+            raise HTTPException(e.status, f"{e.code}: {e.message}" if e.code else e.message)
     try:
         return L.inspect_link(url)
     except L.LiveError as e:

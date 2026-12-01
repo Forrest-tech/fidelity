@@ -1119,7 +1119,10 @@ def _queue_publish(room: dict, items: list, user: str | None) -> dict:
     with open(plan, "w", encoding="utf-8") as f:
         json.dump({"items": items}, f, ensure_ascii=False)
     p = {"source_link": target(room["source"]), "dest_link": target(room["dest"]), "publish_from": plan, "room_id": room_id}
-    jid = queue.submit("dropbox_sync", json.dumps(p), "queued", room_id=room_id, priority=room["priority"], points=1,
+    # Publishing only uploads: it needs no OCR, so it takes no capacity points. With one point it waited behind a
+    # distilling run that held all 12 points since 1.0.8, so "Accept" sat in the queue for as long as that run took
+    # (owner, 2026-12-01). A second publish to the same output folder still waits (dest_key).
+    jid = queue.submit("dropbox_sync", json.dumps(p), "queued", room_id=room_id, priority=room["priority"], points=0,
                        dest_key=dest_key(room["dest"]))
     now = db.now()
     con = db.trust_rw()

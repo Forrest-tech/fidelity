@@ -671,7 +671,7 @@ function DraftRoom({ initial, restored, onSaved, onDiscard }: {
     if (!d.source.trim()) return Promise.reject(new Error(t("pages.distill.draftNeedsInput")));
     if (overlap) return Promise.reject(new Error(t("pages.distill.overlap")));
     return create.mutateAsync();
-  } : null);
+  } : null, () => keepDraft(null));
   return (
     <section className="fx-room open fx-draft" aria-label={t("pages.distill.draftTitle")}>
       <div className="fx-room-h">
@@ -885,6 +885,25 @@ function Archived({ rooms, canEdit }: { rooms: Room[]; canEdit: boolean }) {
 }
 
 // ------------------------------------------------------------------ the page
+// Which rooms are open stays as it was after a reload or a visit to another page (owner, 2026-12-01). Kept in this
+// browser only; every read and write is guarded, a blocked storage just means the default (the first room open).
+const OPEN_KEY = "fidelity.distill.open";
+function readOpen(): Set<string> | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "null");
+    return Array.isArray(v) ? new Set(v.filter((x) => typeof x === "string")) : null;
+  } catch {
+    return null;
+  }
+}
+function writeOpen(s: Set<string>) {
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...s]));
+  } catch {
+    /* private window or storage off: the state is just not kept */
+  }
+}
+
 export function DistillPage() {
   const { t } = useTranslation();
   const { me } = useAuth();
@@ -892,7 +911,10 @@ export function DistillPage() {
   const [params, setParams] = useSearchParams();
   const canEdit = me?.role === "reviewer" || me?.role === "admin";
   const [tab, setTab] = useState<"active" | "archived">("active");
-  const [open, setOpen] = useState<Set<string> | null>(null);
+  const [open, setOpen] = useState<Set<string> | null>(readOpen);
+  useEffect(() => {
+    if (open) writeOpen(open);
+  }, [open]);
   const focusRoom = params.get("room");
   const focusFile = params.get("file");
   const focusState = params.get("state");
@@ -939,7 +961,9 @@ export function DistillPage() {
     }
   }, [params.get("new")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shown = open ?? new Set(list[0] ? [list[0].id] : []);
+  // remembered ids that no room has any more (deleted, archived) fall back to the default: the first room open
+  const known = open && (open.size === 0 || list.length === 0 || list.some((r) => open.has(r.id)));
+  const shown = known && open ? open : new Set(list[0] ? [list[0].id] : []);
   const toggle = (id: string) =>
     setOpen(() => {
       const n = new Set(shown);

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { mockApi, renderApp } from "./helpers";
@@ -157,7 +157,7 @@ describe("distill page", () => {
     await u.click(screen.getByRole("button", { name: /New room/ }));
     const draft = await screen.findByRole("region", { name: "New room (not saved)" });
     await u.click(within(draft).getByRole("button", { name: /Choose a folder for Input/ }));
-    const box = await screen.findByLabelText(/Or paste a Dropbox shared link/);
+    const box = await screen.findByLabelText(/Paste a cloud folder.s share link/);
     await u.type(box, LINK + "&st=x&dl=0");
     await u.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText("Found: Australian Standards", {}, { timeout: 10_000 })).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("distill page", () => {
     await waitFor(() => expect(within(screen.getByRole("region", { name: "New room (not saved)" })).getByLabelText(/^Input/)).toHaveValue(LINK));
     await u.click(within(screen.getByRole("region", { name: "New room (not saved)" })).getByRole("button", { name: /Choose a folder for Output/ }));
     await screen.findByText("Use this folder");
-    expect(screen.queryByLabelText(/Or paste a Dropbox shared link/)).toBeNull();
+    expect(screen.queryByLabelText(/Paste a cloud folder.s share link/)).toBeNull();
   });
 
   it("says what to do with a file link, and the output picker can name a new folder", async () => {
@@ -181,7 +181,7 @@ describe("distill page", () => {
     await u.click(screen.getByRole("button", { name: /New room/ }));
     const draft = await screen.findByRole("region", { name: "New room (not saved)" });
     await u.click(within(draft).getByRole("button", { name: /Choose a folder for Input/ }));
-    await u.type(await screen.findByLabelText(/Or paste a Dropbox shared link/), "https://www.dropbox.com/scl/fi/x/a.pdf?rlkey=r");
+    await u.type(await screen.findByLabelText(/Paste a cloud folder.s share link/), "https://www.dropbox.com/scl/fi/x/a.pdf?rlkey=r");
     await u.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText(/This is a link to one file. Share the folder/, {}, { timeout: 10_000 })).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Cancel" }));
@@ -669,6 +669,79 @@ describe("pausing one file from the run panel", () => {
       const c = calls.find((x) => x.url.endsWith("/rooms/r1/park"));
       expect(JSON.parse(String(c?.init?.body))).toEqual({ rels: ["/2003/a.pdf"], on: true });
     });
+  });
+});
+
+describe("a folder of this computer", () => {
+  it("is chosen by browsing, then checked like a pasted path", async () => {
+    const calls = api("admin", [room({ source: null })], (url) => {
+      if (url.includes("/folders/local?path=%2FUsers%2Fme%2FCode")) return { body: { path: "/Users/me/Code", root: "/Users/me", parent: "/Users/me", folders: [] } };
+      if (url.includes("/folders/local?path=%2FUsers%2Fme")) return { body: { path: "/Users/me", root: "/Users/me", parent: "", folders: [{ name: "Code", path: "/Users/me/Code" }] } };
+      if (url.includes("/folders/local")) return { body: { path: "", root: "", parent: null, folders: [{ name: "/Users/me", path: "/Users/me" }] } };
+      if (url.includes("/folders/link")) return { body: { link: "/Users/me/Code", name: "Code", in_account: false, path: null, local: true, files: 3, supported: 3, size_mb: 1.2, complete: true } };
+      return undefined;
+    });
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click((await screen.findAllByRole("button", { name: /Choose a folder for Input/ }))[0]);
+    await u.click(await screen.findByRole("tab", { name: "This Mac" }));
+    await u.click(await screen.findByRole("button", { name: /\/Users\/me/ }));
+    await u.click(await screen.findByRole("button", { name: /Code/ }));
+    await u.click(await screen.findByRole("button", { name: "Choose this folder" }));
+    expect(await screen.findByText("Use this folder as the input")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/folders/link?url=%2FUsers%2Fme%2FCode"))).toBe(true);
+  });
+
+  it("has two tabs for an input, a pasted local path is checked, and a drive that cannot be read yet says what to do", async () => {
+    sessionStorage.clear();
+    api("admin", [room({ source: null })], (url) => {
+      if (url.includes("/folders/link?url=%2FUsers%2Fme%2FNope")) return { status: 422, body: { detail: "not_local: not in the folders Fidelity may read" } };
+      if (url.includes("/folders/link?url=https%3A%2F%2Fx.sharepoint.com")) return { status: 422, body: { detail: "drive_unsupported: OneDrive / SharePoint links cannot be read yet" } };
+      if (url.includes("/folders/local")) return { body: { path: "", root: "", parent: null, folders: [{ name: "/Users/me", path: "/Users/me" }] } };
+      return undefined;
+    });
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click((await screen.findAllByRole("button", { name: /Choose a folder for Input/ }))[0]);
+    expect(await screen.findByRole("tab", { name: "This Mac" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Cloud drive" })).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: "This Mac" }));
+    await u.type(await screen.findByPlaceholderText("/Users/you/Documents/Standards"), "/Users/me/Nope");
+    await u.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/This path cannot be used/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: "Cloud drive" }));
+    await u.type(await screen.findByLabelText(/Paste a cloud folder.s share link/), "https://x.sharepoint.com/personal/a/b");
+    await u.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/Download the folder to this computer and choose it on the This Mac tab/, {}, { timeout: 10_000 })).toBeInTheDocument();
+  });
+});
+
+describe("which rooms are open", () => {
+  it("stays as it was after a reload, and a remembered room that no longer exists falls back to the first one", async () => {
+    localStorage.removeItem("fidelity.distill.open");
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    const first = renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await screen.findByText("NCC 2022");
+    const isOpen = (name: string) => !!(screen.getByText(name).closest(".fx-room") as HTMLElement).classList.contains("open");
+    expect(isOpen("AS 3500")).toBe(true);                                         // the default: the first room
+    await u.click(screen.getByRole("button", { name: "Open NCC 2022" }));
+    await u.click(screen.getByRole("button", { name: "Close AS 3500" }));
+    expect(isOpen("AS 3500")).toBe(false);
+    expect(isOpen("NCC 2022")).toBe(true);
+    expect(JSON.parse(localStorage.getItem("fidelity.distill.open") ?? "[]")).toEqual(["r2"]);
+    first.unmount();                                                              // a reload: a new page, same browser
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    renderApp("/distill");
+    await screen.findByText("NCC 2022");
+    expect(isOpen("AS 3500")).toBe(false);
+    expect(isOpen("NCC 2022")).toBe(true);
+    localStorage.setItem("fidelity.distill.open", JSON.stringify(["gone"]));      // the remembered room was deleted
+    cleanup();
+    api("reviewer", [room(), room({ id: "r2", name: "NCC 2022" })]);
+    renderApp("/distill");
+    await screen.findByText("NCC 2022");
+    expect(isOpen("AS 3500")).toBe(true);
   });
 });
 

@@ -83,3 +83,56 @@ def test_a_run_reads_the_local_folder_and_never_changes_it(home, tmp_path, monke
     published = dict(store.files)
     assert SY.main(["--source-link", str(code), "--dest-link", "y", "--work", str(tmp_path / "work")]) == 0
     assert store.files == published                                         # unchanged files: skipped
+
+
+def test_the_chooser_lists_one_level_of_visible_folders_and_never_leaves_the_roots(home, tmp_path):
+    root, code = home
+    (root / "Library").mkdir()                                       # system folders are not offered
+    top = LO.subfolders("")
+    assert [f["path"] for f in top["folders"]] == [str(root.resolve())]
+    one = LO.subfolders(str(root))
+    assert [f["name"] for f in one["folders"]] == ["Documents"] and one["parent"] == ""
+    inner = LO.subfolders(str(code))
+    assert [f["name"] for f in inner["folders"]] == ["sub"] and inner["parent"] == str((code.parent).resolve())
+    with pytest.raises(ValueError):
+        LO.subfolders(str(tmp_path / "elsewhere"))
+
+
+def test_nothing_shared_is_said_plainly_not_as_a_bad_path(monkeypatch, tmp_path):
+    """2026-12-01: started without the start script, the container shared an empty folder and every path was refused
+    with a message about the home folder. The page must say that nothing is shared."""
+    monkeypatch.setenv("FIDELITY_LOCAL_ROOTS", str(tmp_path / "missing"))
+    assert not LO.available()
+    with pytest.raises(ValueError, match="no folder of this computer is shared"):
+        LO.folder("/Users/forrest/Documents")
+
+
+def test_links_of_drives_that_cannot_be_read_yet_are_named():
+    from app.distill import live as L
+    assert L.unsupported_drive("https://netorg-my.sharepoint.com/personal/a/_layouts/15/onedrive.aspx?id=x") == "OneDrive / SharePoint"
+    assert L.unsupported_drive("https://1drv.ms/f/s!abc") == "OneDrive"
+    assert L.unsupported_drive("https://www.dropbox.com/scl/fo/x/y?rlkey=k") is None
+    with pytest.raises(L.LiveError) as e:
+        L.inspect_link("https://netorg-my.sharepoint.com/personal/a/b")
+    assert e.value.code == "drive_unsupported" and "This Mac" in e.value.message
+
+
+def test_a_google_drive_link_is_checked_like_a_dropbox_link(monkeypatch):
+    from app.distill import gdrive_io as G
+    from app.distill import live as L
+
+    class Files:
+        def get(self, **kw):
+            return type("R", (), {"execute": lambda s: {"id": kw["fileId"], "name": "Standards"}})()
+
+    class Svc:
+        def files(self):
+            return Files()
+    monkeypatch.setattr(G, "service", lambda role: Svc())
+    monkeypatch.setattr(G, "snapshot", lambda svc, fid: {"/a.pdf": {"size": 1_000_000}, "/b.txt": {"size": 500_000}})
+    out = L.inspect_gdrive("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp")
+    assert out["name"] == "Standards" and out["files"] == 2 and out["supported"] >= 1 and out["size_mb"] == 1.5
+    monkeypatch.setattr(G, "service", lambda role: (_ for _ in ()).throw(RuntimeError("not connected")))
+    with pytest.raises(L.LiveError) as e:
+        L.inspect_gdrive("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp")
+    assert e.value.code == "not_connected"

@@ -157,8 +157,49 @@ def list_shared_folder(dbx, url, rel=""):
         res = dbx.files_list_folder_continue(res.cursor)
 
 
-def snapshot(dbx, url):
-    return {f["rel"]: f for f in list_shared_folder(dbx, url)}
+LIST_THREADS = int(os.environ.get("FIDELITY_LIST_THREADS", "16"))
+
+
+def _list_one(dbx, url, rel):
+    """One folder's own entries: (files, sub-folder paths). One folder is a few calls, however many files it holds."""
+    import dropbox
+    if is_path(url):
+        res = dbx.files_list_folder(path=url.rstrip("/") + rel)
+    else:
+        res = dbx.files_list_folder(path=rel, shared_link=dropbox.files.SharedLink(url=url))
+    files, folders = [], []
+    while True:
+        for e in res.entries:
+            child = f"{rel}/{e.name}"
+            if isinstance(e, dropbox.files.FolderMetadata):
+                folders.append(child)
+            elif isinstance(e, dropbox.files.FileMetadata):
+                files.append({"rel": child, "id": e.id, "rev": e.rev, "content_hash": e.content_hash,
+                              "size": e.size, "server_modified": e.server_modified.isoformat()})
+        if not res.has_more:
+            return files, folders
+        res = dbx.files_list_folder_continue(res.cursor)
+
+
+def snapshot(dbx, url, progress=None):
+    """Every file behind the link (or path), listed with several folders at a time: a shared link cannot be listed
+    recursively, so a tree of a thousand folders took 6.3 minutes one folder after the other (2026-12-01: n2_Technical,
+    1,615 files; the run looked stuck at "1154 of 1154" while it listed the input folder a second time)."""
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    out, pending = {}, set()
+    with ThreadPoolExecutor(max(1, LIST_THREADS), thread_name_prefix="list") as pool:
+        pending.add(pool.submit(_list_one, dbx, url, ""))
+        while pending:
+            done, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for fut in done:
+                files, folders = fut.result()                 # an error in one folder stops the listing, as before
+                for f in files:
+                    out[f["rel"]] = f
+                for sub in folders:
+                    pending.add(pool.submit(_list_one, dbx, url, sub))
+                if progress:
+                    progress(len(out))
+    return dict(sorted(out.items()))
 
 
 def list_tree(dbx, path):
