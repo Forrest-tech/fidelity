@@ -207,9 +207,15 @@ def read_file(lp, rel_local, out, cache, publish_protected, rel, older_edition=F
         except Exception:                                  # noqa: BLE001 - progress must never fail a file
             pass
     log(START)
+    from . import control
+    control.reading(rel)
+    control.check()
     t0 = time.time()
-    r = distill_any(lp, rel_local, out, "", cache, log=log, publish_protected=publish_protected,
-                    older_edition=older_edition)
+    try:
+        r = distill_any(lp, rel_local, out, "", cache, log=log, publish_protected=publish_protected,
+                        older_edition=older_edition)
+    finally:
+        control.reading(None)
     if isinstance(r, dict):
         r["read_seconds"] = round(time.time() - t0, 2)
         r["reused"] = seen["reused"] and not seen["ocr"]
@@ -244,6 +250,10 @@ class Readers:
                 from ..jobs import capacity
                 # (an OCR file takes 2 capacity points, so at most workers // 2 of them are read at once)
                 os.environ["FIDELITY_OCR_THREADS"] = str(max(1, capacity.cpu_count() // max(1, self.workers // 2)))
+            # Tesseract (OpenMP) takes every core per program unless told otherwise: six scans read at once ran some
+            # 70 threads on 12 cores (load 32) and a page took 41-75 s instead of about 12 s (2026-11-30). Tesseract's
+            # own advice for programs run side by side is one thread each; the readers already run side by side.
+            os.environ.setdefault("OMP_THREAD_LIMIT", "1")
             ctx = mp.get_context("spawn")
             self.q = ctx.Queue()
             kw = dict(max_workers=self.workers, mp_context=ctx, initializer=_init_worker, initargs=(self.q,))

@@ -472,3 +472,41 @@ def test_a_room_with_results_can_be_deleted_and_only_its_own_work_folder_goes(tm
     os.makedirs(shared, exist_ok=True)
     R.delete_room(r["id"])
     assert r["id"] not in [x["id"] for x in R.list_rooms()] and not os.path.exists(work) and os.path.isdir(shared)
+
+
+def test_a_file_put_aside_is_written_for_the_run_and_continuing_it_starts_a_run_when_none_goes(monkeypatch):
+    """Owner, 2026-11-30: pause one file, and continue it later."""
+    from app import db
+    from app.distill import control
+    from app.jobs import rooms as R, sync_job as S
+    r = R.create_room("P", "t")
+    con = db.trust_rw()
+    for rel in ("/long scan.pdf", "/short.pdf"):
+        R.apply_event(con, r["id"], "j1", {"t": 1.0, "type": "start", "rel": rel})
+    con.commit()
+    con.close()
+    started = []
+    monkeypatch.setattr(R, "submit_run", lambda rid, only=None, **k: started.append(only) or "job2")
+    out = R.park_files(r["id"], ["/long scan.pdf"], True)
+    assert out == {"parked": ["/long scan.pdf"], "job": None}
+    assert control.read(S.control_path(r["id"])) == {"/long scan.pdf"}
+    row = next(f for f in R._files(r["id"]) if f["rel"] == "/long scan.pdf")
+    assert R._file_out(row, R.get_room(r["id"]))["parked"] is True
+    con = db.trust_rw()
+    R.apply_event(con, r["id"], "j1", {"t": 2.0, "type": "parked", "rel": "/long scan.pdf"})
+    con.commit()
+    con.close()
+    row = next(f for f in R._files(r["id"]) if f["rel"] == "/long scan.pdf")
+    assert R.derive_state(row, R.get_room(r["id"])) == "pending"           # not shown as busy any more
+    out = R.park_files(r["id"], ["/long scan.pdf"], False)
+    assert out["parked"] == [] and started == ["long scan.pdf"] and out["job"] == "job2"
+    assert control.read(S.control_path(r["id"])) == set()
+
+
+def test_pausing_a_room_without_a_running_run_is_refused():
+    import pytest
+    from app.jobs import rooms as R
+    r = R.create_room("Q", "t")
+    with pytest.raises(R.RoomError) as e:
+        R.pause_run(r["id"])
+    assert e.value.status == 409

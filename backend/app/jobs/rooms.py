@@ -493,7 +493,7 @@ def _rows(room_id: str) -> list:
     try:
         return con.execute("SELECT rel, kind, size, activity, outcome, reason, detail, accuracy, parts, diffs, number_diffs, "
                            "confirmed, confirmed_by, confirmed_at, pages, run_id, out_dir, content_hash, single_file, n_files, "
-                           "verdict, corrections, rule_checks, findings, known, edition, read_seconds, reused, download_seconds, updated_at FROM room_file WHERE room_id=?", (room_id,)).fetchall()
+                           "verdict, corrections, rule_checks, findings, known, edition, read_seconds, reused, download_seconds, parked, updated_at FROM room_file WHERE room_id=?", (room_id,)).fetchall()
     finally:
         con.close()
 
@@ -525,7 +525,7 @@ def _file_out(r, room) -> dict:
     return {"rel": r["rel"], "name": r["rel"].rsplit("/", 1)[-1], "kind": r["kind"], "size": r["size"],
             "state": derive_state(r, room), "accuracy": r["accuracy"], "diffs": r["diffs"] or 0,
             "number_diffs": r["number_diffs"] or 0, "numbers_open": open_numbers(r), "reason": r["reason"], "detail": r["detail"], "pages": r["pages"],
-            "parts": json.loads(r["parts"]) if r["parts"] else None, "scan": is_scan(r),
+            "parts": json.loads(r["parts"]) if r["parts"] else None, "scan": is_scan(r), "parked": bool(_get(r, "parked")),
             "corrected": sum(i.get("count", 0) for i in json.loads(r["corrections"])) if r["corrections"] else 0,
             "checks": r["rule_checks"] or 0, "covered_by": _get(r, "covered_by"), "edition": _edition_out(_get(r, "edition"))}
 
@@ -648,6 +648,60 @@ def auto_resume(room_ids) -> list:
     return out
 
 
+# ------------------------------------------------------------------ pause (owner, 2026-11-30)
+def pause_run(room_id: str) -> dict:
+    """Stop the room's run where it is; continue_run lets it go on from the same place."""
+    job = active_job(room_id)
+    if not job or job["status"] != "running":
+        raise RoomError(409, "this room has no running run")
+    if not S.pause(job["id"]):
+        raise RoomError(409, "this run cannot be paused here")
+    _set_paused(job["id"], db.now())
+    return {"paused": True}
+
+
+def continue_run(room_id: str) -> dict:
+    job = active_job(room_id)
+    if not job or job["status"] != "running":
+        raise RoomError(409, "this room has no running run")
+    S.resume(job["id"])
+    _set_paused(job["id"], None)
+    return {"paused": False}
+
+
+def _set_paused(jid, at):
+    con = db.trust_rw()
+    try:
+        con.execute("UPDATE job SET paused_at=? WHERE id=?", (at, jid))
+        con.commit()
+    finally:
+        con.close()
+
+
+def park_files(room_id: str, rels: list, on: bool) -> dict:
+    """Put files aside (on) or take them up again (off). A running run reads the list within seconds: a scan stops
+    between two pages, and its pages read so far are kept. A continued file is read by the running run, or by a new
+    run of just the continued files when none is going."""
+    get_room(room_id)
+    con = db.trust_rw()
+    try:
+        for rel in rels:
+            # a file still waiting in the queue may have no row yet: make one
+            con.execute("INSERT INTO room_file(room_id, rel, parked) VALUES(?,?,?) "
+                        "ON CONFLICT(room_id, rel) DO UPDATE SET parked=excluded.parked", (room_id, rel, 1 if on else 0))
+        con.commit()
+        parked = [r["rel"] for r in con.execute("SELECT rel FROM room_file WHERE room_id=? AND parked=1", (room_id,))]
+    finally:
+        con.close()
+    from ..distill import control
+    control.write(S.control_path(room_id), parked)
+    job = None
+    if not on and not active_job(room_id):
+        only = "|".join(r.rsplit("/", 1)[-1] for r in rels)
+        job = submit_run(room_id, only=only)
+    return {"parked": parked, "job": job}
+
+
 def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False) -> str:
     from .queue import queue
     room = get_room(room_id)
@@ -731,7 +785,7 @@ def summary(room: dict) -> dict:
     job = None
     con = db.trust_rw()
     try:
-        r = con.execute("SELECT id, status, progress, message, updated_at FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
+        r = con.execute("SELECT id, status, progress, message, updated_at, paused_at FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
                         (room["id"],)).fetchone()
         if r:
             job = dict(r)
@@ -816,6 +870,8 @@ def apply_event(con, room_id: str, job_id: str, ev: dict):
         con.execute("UPDATE room_file SET activity='processing', updated_at=? WHERE room_id=? AND rel=?",
                     (now, room_id, ev["rel"]))
     elif t == "unchanged":
+        con.execute("UPDATE room_file SET activity=NULL WHERE room_id=? AND rel=?", (room_id, ev["rel"]))
+    elif t == "parked":                              # a person put the file aside: it is not being worked on
         con.execute("UPDATE room_file SET activity=NULL WHERE room_id=? AND rel=?", (room_id, ev["rel"]))
     elif t == "published":
         con.execute("UPDATE room_file SET activity=NULL, confirmed=1, confirmed_at=COALESCE(confirmed_at, ?), updated_at=? "

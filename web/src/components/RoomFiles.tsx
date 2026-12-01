@@ -32,6 +32,8 @@ export interface FileRow {
   edition?: Edition | null;
   /** read by OCR: the figure is the two engines' agreement, not an accuracy */
   scan?: boolean;
+  /** a person put the file aside: runs leave it until it is continued */
+  parked?: boolean;
 }
 
 export interface Edition {
@@ -372,6 +374,11 @@ export function RoomFiles({
       for (const k of ["rooms", "room-files", "accept-preview", "notifications"]) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
+  // one file put aside, or taken up again (owner, 2026-11-30: a long scan can wait until the others are done)
+  const park = useMutation({
+    mutationFn: (b: { rels: string[]; on: boolean }) => api(`/rooms/${roomId}/park`, json(b)),
+    onSuccess: () => { for (const k of ["rooms", "room-files", "queue"]) void qc.invalidateQueries({ queryKey: [k] }); },
+  });
   // a second published copy of an edition: taken out of the output folder (archived there, undoable)
   const [toWithdraw, setToWithdraw] = useState<FileRow | null>(null);
   const withdraw = useMutation({
@@ -397,7 +404,15 @@ export function RoomFiles({
     // retrying helps only when the cause can go away (the network, memory, a change); not a copy-protected file
     if (f.state === "unprocessable" && ["protected", "unsupported", "unreadable", "duplicate"].includes(f.reason ?? "")) return null;
     if (f.state === "unprocessable") return onRetry ? <button className="fx-a" onClick={onRetry} aria-label={t("pages.distill.retryFile", { name })}>{t("pages.distill.retry")}</button> : null;
-    if (f.state === "pending" || f.state === "processing") return null;
+    if (f.state === "pending" || f.state === "processing") {
+      if (!canEdit) return null;
+      return (
+        <button className="fx-a" disabled={park.isPending} onClick={() => park.mutate({ rels: [f.rel], on: !f.parked })}
+          aria-label={t(f.parked ? "pages.distill.continueFile" : "pages.distill.pauseFile", { name })}>
+          {f.parked ? t("run.continue") : t("run.pause")}
+        </button>
+      );
+    }
     return (
       <span style={{ whiteSpace: "nowrap" }}>
         {onFix && (
@@ -568,7 +583,8 @@ export function RoomFiles({
                   const base = (p?: string | null) => (p || "").split("/").pop() || "";
                   // a skipped file names the file that covers it: the original of a duplicate, or the unlocked copy
                   const cover = f.edition?.cover_reason || "copy";
-                  const detail = f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
+                  const detail = f.parked && (f.state === "pending" || f.state === "processing") ? t("pages.distill.parkedNote")
+                    : f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
                     : f.state === "published" && f.covered_by ? t("pages.distill.edition.alsoPublished", { name: base(f.covered_by) })
                     : f.state === "skipped" && f.reason === "duplicate" ? t("pages.distill.dupOf", { name: base((f.detail || "").replace(/^same content as /, "")) })
                     : f.state === "unprocessable" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })

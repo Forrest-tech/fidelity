@@ -1050,7 +1050,10 @@
       "scanAgreementLong": "Scanned file: {{pct}}% is how often the two OCR engines agree, not an error rate; the accuracy threshold does not apply. Only very low agreement (under 80%) needs a person.",
       "acceptWhyRunning": "Running; you can publish when it finishes.",
       "acceptWhyAllDone": "All {{count}} files are published; nothing new to publish.",
-      "acceptWhyNone": "No file has reached the threshold yet."
+      "acceptWhyNone": "No file has reached the threshold yet.",
+      "parkedNote": "paused, the other files go first",
+      "pauseFile": "Pause {{name}}",
+      "continueFile": "Continue {{name}}"
     },
     "corrections": {
       "title": "Correction library",
@@ -1437,7 +1440,11 @@
     },
     "waitRead": "Waiting to read",
     "pace": "{{s}} s a page, about {{left}} left",
-    "networkDown": "The network is down (waiting {{t}}). Files already downloaded are still being read; downloads and checks carry on by themselves when it is back, nothing has to be started again."
+    "networkDown": "The network is down (waiting {{t}}). Files already downloaded are still being read; downloads and checks carry on by themselves when it is back, nothing has to be started again.",
+    "pause": "Pause",
+    "continue": "Continue",
+    "paused": "Paused",
+    "pausedNote": "Paused {{t}}: everything stopped where it was, no progress is lost. Continue goes on from here."
   },
   "start": {
     "title": "Get started",

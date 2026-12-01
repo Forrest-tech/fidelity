@@ -438,6 +438,38 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
     dl_t0, dl_secs = {}, {}                            # when each download started, and how long it took
     dl = ThreadPoolExecutor(downloads, thread_name_prefix="download")
     up = ThreadPoolExecutor(2, thread_name_prefix="upload")
+    from . import control
+    parked = {}                        # rel -> its entry: files a person paused; taken up again when continued
+    ctl = {"at": 0.0, "resumed": False}
+    if os.name != "nt":
+        import signal
+        import threading
+        if threading.current_thread() is threading.main_thread():
+            # the whole run was paused (SIGSTOP) and continued: the stall watchdog must not count the pause
+            signal.signal(signal.SIGCONT, lambda *_: ctl.__setitem__("resumed", True))
+
+    def apply_control(force=False):
+        """Take paused files out of the run, and put continued ones back (every 2 s)."""
+        nonlocal reserved
+        if not force and time.time() - ctl["at"] < 2:
+            return
+        ctl["at"] = time.time()
+        want = control.read()
+        for q, is_ready in ((todo, False), (ready, True)):
+            for item in [x for x in q if x[0] in want]:
+                q.remove(item)
+                if is_ready:
+                    reserved -= item[1].get("size") or 0
+                park(item[0], item[1])
+        for rel in [r for r in parked if r not in want]:
+            todo.appendleft((rel, parked.pop(rel)))
+            print(f"  continued by a person: taken up again  [{rel}]", flush=True)
+
+    def park(rel, f):
+        parked[rel] = f
+        ev.emit("parked", rel=rel)
+        live.done(rel, "PARKED")
+        print(f"  paused by a person: put aside until it is continued  [{rel}]", flush=True)
     inflight = {}                      # future -> (step, rel, f, extra)
     reserved = 0                       # bytes of files downloading or waiting to be read
     window = workers + 1               # files downloaded ahead of the readers, at most
@@ -577,12 +609,18 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                 time.sleep(NET_PAUSE)
                 take_up_later()
                 continue
+            apply_control()
+            if ctl["resumed"]:                     # back from a pause: the time paused is no reader's fault
+                ctl["resumed"] = False
+                for s_, r_, *_ in inflight.values():
+                    if s_ == "read":
+                        live.file(r_, active_at=time.time())
             dispatch()
             while todo and ahead() < window:
                 start_download(*todo.popleft())
             if not inflight:
                 continue
-            finished, _ = wait(list(inflight), timeout=STALL_CHECK_EVERY, return_when=FIRST_COMPLETED)
+            finished, _ = wait(list(inflight), timeout=min(STALL_CHECK_EVERY, 2), return_when=FIRST_COMPLETED)
             stuck = [r for r in _stalled_reads(inflight, live, time.time()) if r not in stalled]
             if stuck and readers.processes:
                 stalled.update(stuck)
@@ -634,6 +672,9 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                         reserved += f.get("size") or 0
                         ready.appendleft((rel, f, lp, cost))
                         continue
+                    except control.Parked:
+                        park(rel, f)                       # the pages read so far stay in the OCR page store
+                        continue
                     except Exception as e:          # noqa: BLE001
                         failed(rel, e, "reading the file")
                         continue
@@ -680,8 +721,12 @@ def main(argv=None):
     ap.add_argument("--rollback", default=None, metavar="RUN", help="undo a published run: restore the previous versions (from Dropbox deleted files, or the old archive folder)")
     ap.add_argument("--workers", type=int, default=1, help="capacity points for reading: a text file takes 1, a scanned "
                                                             "file (OCR) 2; files are read at once while their points fit")
+    ap.add_argument("--control", default=None, help="the room's list of files a person paused (JSON, read while the run goes)")
     ap.add_argument("--live", default=None, help="keep every file's step in this JSON file while the run goes (web interface)")
     a = ap.parse_args(argv)
+    if a.control:                                  # set before the readers start: they inherit it
+        from . import control
+        os.environ[control.ENV] = a.control
     if not a.dest_link and not a.dry_run:
         ap.error("--dest-link is required unless --dry-run")
     if not a.dest_link and a.rollback:

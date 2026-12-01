@@ -631,3 +631,28 @@ describe("accept panel", () => {
     expect(screen.getByText(/output folder/i, { selector: "[role=status]" })).toBeInTheDocument();
   });
 });
+
+describe("pausing", () => {
+  it("pauses one waiting file and continues a paused one", async () => {
+    const rows = [file("/d.pdf", "pending"), file("/e.pdf", "pending", { parked: true })];
+    const calls = api("admin", [room()], (url) => (url.includes("/files") ? { body: { total: rows.length, files: rows } } : undefined));
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click(await screen.findByRole("button", { name: "Pause d.pdf" }));
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/rooms/r1/park"));
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ rels: ["/d.pdf"], on: true });
+    });
+    await u.click(screen.getByRole("button", { name: "Continue e.pdf" }));
+    await waitFor(() => expect(calls.filter((x) => x.url.endsWith("/rooms/r1/park")).length).toBe(2));
+  });
+
+  it("pauses and continues the whole run, and says it is paused", async () => {
+    const live = { v: 2, stage: "reading", started: 1, total: 4, done: 1, active: {}, queued: [] };
+    const calls = api("admin", [room({ job: { id: "j", status: "running", progress: 20, message: null, live, paused_at: 2 } })]);
+    renderApp("/distill");
+    expect(await screen.findByText(/Paused .*no progress is lost/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(calls.some((x) => x.url.endsWith("/rooms/r1/continue"))).toBe(true));
+  });
+});

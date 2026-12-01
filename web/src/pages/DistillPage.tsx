@@ -41,6 +41,8 @@ interface Job {
   position?: number;
   live?: Live;
   updated_at?: number;
+  /** a person paused the whole run then; it goes on from there when continued */
+  paused_at?: number | null;
 }
 export interface Room {
   id: string;
@@ -131,6 +133,7 @@ function RoomPills({ room }: { room: Room }) {
   const { t } = useTranslation();
   const j = room.job;
   const c = room.counts;
+  if (j?.status === "running" && j.paused_at) return <Pill tone="warn">{t("run.paused")}</Pill>;
   if (j?.status === "running") {
     const l = j.live;
     // a run that reports file by file shows its count beside this (RunBadge); one number, not two
@@ -491,9 +494,10 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
       if (r === "asked") throw new Error(t("pages.distill.switch.confirmFirst"));
     }) : null);
   const cancel = useMutation({ mutationFn: () => api(`/rooms/${room.id}/cancel`, { method: "POST" }), onSuccess: refresh });
+  const pause = useMutation({ mutationFn: (on: boolean) => api(`/rooms/${room.id}/${on ? "pause" : "continue"}`, { method: "POST" }), onSuccess: refresh });
   const isPath = (v: string) => v.trim().startsWith("/");
   const overlap = isPath(source) && isPath(dest) && (isUnder(dest, source) || isUnder(source, dest));
-  const err = (save.error || run.error || cancel.error) as Error | null;
+  const err = (save.error || run.error || cancel.error || pause.error) as Error | null;
   const j = room.job;
   const live = j?.status === "running" ? j.live : undefined;
   return (
@@ -546,7 +550,8 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
       {err && <div className="fx-errnote" role="alert">{err.message}</div>}
       {j?.status === "interrupted" && <div className="fx-warnnote">{t("pages.distill.interruptedNote")}</div>}
       {j?.status === "error" && j.message && <div className="fx-errnote">{j.message}</div>}
-      {live && <RunPanel live={live} canCancel={canEdit} onCancel={() => cancel.mutate()} />}
+      {live && <RunPanel live={live} canCancel={canEdit} onCancel={() => cancel.mutate()}
+        paused={!!j?.paused_at} pausedAt={j?.paused_at ?? undefined} onPause={canEdit ? (on: boolean) => pause.mutate(on) : undefined} />}
       {j?.status === "queued" && canEdit && (
         <div className="fx-row fx-muted fx-tiny">
           <span>{t("pages.distill.room.queued", { n: j.position ?? 1 })}</span>

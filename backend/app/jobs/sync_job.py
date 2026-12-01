@@ -51,6 +51,8 @@ def command(p: dict, events: str | None = None) -> list:
         cmd += ["--room-dir", room_dir(p["room_id"])]
     if p.get("live"):                           # the run keeps every file's step there itself
         cmd += ["--live", p["live"]]
+    if p.get("room_id"):                        # files a person paused, read while the run goes
+        cmd += ["--control", control_path(p["room_id"])]
     if (p.get("workers") or 1) > 1:
         cmd += ["--workers", str(int(p["workers"]))]
     if p.get("publish_from"):
@@ -243,9 +245,58 @@ def _kill_tree(proc):
     else:
         import signal
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+            g = os.getpgid(proc.pid)
+            os.killpg(g, signal.SIGTERM)
         except ProcessLookupError:
+            return
+        try:
+            os.killpg(g, signal.SIGCONT)                # a paused run gets the stop only once it may run again
+        except OSError:                                 # already gone (macOS answers EPERM for a group that ended)
             pass
+
+
+def control_path(room_id):
+    return os.path.join(room_dir(room_id), "control.json")
+
+
+def _group(jid):
+    """The process group of a run (the run, its readers and their Tesseract programs), or None."""
+    proc = _procs.get(jid)
+    pid = proc.pid if proc and proc.poll() is None else None
+    if pid is None:
+        from .. import db
+        con = db.trust_rw()
+        try:
+            r = con.execute("SELECT pid FROM job WHERE id=? AND status='running'", (jid,)).fetchone()
+        finally:
+            con.close()
+        pid = r["pid"] if r and r["pid"] and pid_alive(r["pid"]) else None
+    if pid is None or os.name == "nt":
+        return None
+    try:
+        return os.getpgid(pid)
+    except ProcessLookupError:
+        return None
+
+
+def pause(jid) -> bool:
+    """Stop the whole run where it is (owner, 2026-11-30): every process of it is frozen, nothing is lost; continue()
+    lets it go on from the same place. Not on Windows."""
+    import signal
+    g = _group(jid)
+    if g is None:
+        return False
+    os.killpg(g, signal.SIGSTOP)
+    return True
+
+
+def resume(jid) -> bool:
+    import signal
+    g = _group(jid)
+    if g is None:
+        return False
+    os.killpg(g, signal.SIGCONT)
+    return True
 
 
 def cancel(jid) -> bool:

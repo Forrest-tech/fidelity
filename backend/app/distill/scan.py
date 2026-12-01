@@ -154,9 +154,11 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
     done = sum(1 for p in store.pages.values() if all(k in p for k in keys))
     if done:
         log(f"  {done} page(s) already read in an earlier run: carrying on from there")
+    from . import control
     for n, img in _images(path):
         if n > max_pages:
             break
+        control.check()                    # paused by a person: stop between two pages (the pages read are kept)
         have = store.get(n)
         if not all(k in have for k in keys):
             log(f"  OCR page {n}/{min(total, max_pages) if total else '?'}")
