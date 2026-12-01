@@ -77,6 +77,15 @@ def queue_state():
     return R.queue_view()
 
 
+class CapacityIn(BaseModel):
+    points: int | None = None          # None: automatic
+
+
+@router.put("/queue/capacity")
+def set_capacity(body: CapacityIn):
+    return _guard(R.set_capacity, body.points)
+
+
 @router.get("/rooms/{room_id}")
 def room(room_id: str):
     return R.summary(_guard(R.get_room, room_id))

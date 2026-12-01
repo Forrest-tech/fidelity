@@ -1066,7 +1066,12 @@
       "parkedNote": "已暂停，其他文件先做",
       "pauseFile": "暂停 {{name}}",
       "continueFile": "继续 {{name}}",
-      "thisComputer": "本机"
+      "thisComputer": "本机",
+      "coresUse": "使用",
+      "coresAuto": "自动（全部 {{n}} 核）",
+      "coresN_one": "{{count}} 核",
+      "coresN_other": "{{count}} 核",
+      "coresWhy": "蒸馏最多用几个处理器核。调低后，正在运行的任务会在读完手上的文件后降下来，把其余的核留给其他软件；调高从下一次运行开始生效。"
     },
     "corrections": {
       "title": "纠正库",

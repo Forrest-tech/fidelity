@@ -78,6 +78,8 @@ interface QueueView {
   machine?: { cpus: number; memory_gb: number; free_gb: number; arch: string; emulated: boolean; points: number; commit?: string };
   running: { job: string; room: string; name: string; points: number }[];
   queued: { job: string; room: string; name: string; position: number; points: number; priority: number }[];
+  /** the cores a person chose for distilling, or null for automatic */
+  chosen?: number | null;
 }
 interface Preview {
   ok: number;
@@ -168,6 +170,8 @@ function QueueCard({ q, canEdit, rooms }: { q: QueueView; canEdit: boolean; room
   };
   const prio = useMutation({ mutationFn: (p: { room: string; priority: number }) => api(`/rooms/${p.room}`, { ...json({ priority: p.priority }), method: "PATCH" }), onSuccess: refresh });
   const front = useMutation({ mutationFn: (room: string) => api(`/rooms/${room}/front`, { method: "POST" }), onSuccess: refresh });
+  // how many cores distilling may use (owner, 2026-12-01: leave some for other programs on the Mac)
+  const cores = useMutation({ mutationFn: (points: number | null) => api(`/queue/capacity`, { ...json({ points }), method: "PUT" }), onSuccess: refresh });
   const full = q.used >= q.capacity;
   const byRoom = Object.fromEntries(rooms.map((r) => [r.id, r]));
   return (
@@ -187,6 +191,18 @@ function QueueCard({ q, canEdit, rooms }: { q: QueueView; canEdit: boolean; room
         </span>
         {q.machine && <span className="fx-tiny fx-muted" title={t("pages.distill.machineWhy")}>{t("pages.distill.machine", { cpus: q.machine.cpus, mem: q.machine.memory_gb })}{q.machine.commit ? ` · ${t("pages.distill.codeVersion", { v: q.machine.commit })}` : ""}</span>}
         <span className="fx-sp" />
+        {canEdit && q.machine?.cpus ? (
+          <label className="fx-row fx-tiny" style={{ gap: 6 }} title={t("pages.distill.coresWhy")}>
+            <span>{t("pages.distill.coresUse")}</span>
+            <select id="cores" className="fx-field sm" style={{ width: "auto", height: 26 }} value={q.chosen ?? ""} disabled={cores.isPending}
+              onChange={(e) => cores.mutate(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">{t("pages.distill.coresAuto", { n: q.machine.cpus })}</option>
+              {Array.from({ length: q.machine.cpus }, (_, i) => q.machine!.cpus - i).map((n) => (
+                <option key={n} value={n}>{t("pages.distill.coresN", { count: n })}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <button className="fx-a" onClick={() => setOpen(true)}>{t("pages.distill.manageQueue")}</button>
       </div>
       {q.machine?.emulated && <div className="fx-warnnote" role="alert" style={{ marginTop: 8 }}>{t("pages.distill.emulated")}</div>}

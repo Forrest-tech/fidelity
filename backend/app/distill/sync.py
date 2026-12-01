@@ -449,11 +449,14 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
             signal.signal(signal.SIGCONT, lambda *_: ctl.__setitem__("resumed", True))
 
     def apply_control(force=False):
-        """Take paused files out of the run, and put continued ones back (every 2 s)."""
-        nonlocal reserved
+        """Take paused files out of the run, put continued ones back, follow a lowered core count (every 2 s)."""
+        nonlocal reserved, budget
         if not force and time.time() - ctl["at"] < 2:
             return
         ctl["at"] = time.time()
+        pts = control.points()
+        if pts:                             # a person lowered the cores: no new reads until the run is under them
+            budget = max(1, min(workers, pts))
         want = control.read()
         for q, is_ready in ((todo, False), (ready, True)):
             for item in [x for x in q if x[0] in want]:
