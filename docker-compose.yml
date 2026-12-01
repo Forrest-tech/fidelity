@@ -24,6 +24,11 @@ services:
       - fidelity-appdata:/app/backend/data   # sign-in secret, job database (when not on PostgreSQL)
       # a copy of every daily backup outside Docker, in a normal folder of this computer (FIDELITY_BACKUP_COPY_DIR)
       - ${FIDELITY_BACKUP_HOST_DIR:-./backups}:/backup-copies
+      # folders of this computer as a room's input: the home folder, READ-ONLY, at the same path, so a path typed on
+      # the page (/Users/<name>/Documents/...) is the same inside the container and nothing can be written there
+      - ${FIDELITY_LOCAL_HOST_DIR:-./local-input}:${FIDELITY_LOCAL_HOST_DIR:-/local-input}:ro
+    environment:
+      FIDELITY_LOCAL_ROOTS: ${FIDELITY_LOCAL_HOST_DIR:-/local-input}
 volumes:
   fidelity-data:
   fidelity-appdata:

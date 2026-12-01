@@ -255,7 +255,14 @@ def folders(path: str = ""):
 
 @router.get("/folders/link", dependencies=[Depends(require_role(Role.reviewer))])
 def shared_link(url: str):
-    """What a Dropbox shared link from someone else's account holds, read before it is used as a room's input."""
+    """What a Dropbox shared link from someone else's account, or a folder of this computer, holds, read before it is
+    used as a room's input."""
+    from ..distill import local_io as LO
+    if LO.is_local(url) or url.strip().startswith(("/Users/", "/home/", LO.PREFIX)):
+        try:
+            return LO.inspect(url)
+        except ValueError as e:
+            raise HTTPException(422, f"not_local: {e}") from e
     try:
         return L.inspect_link(url)
     except L.LiveError as e:

@@ -13,7 +13,8 @@ scans, Office files and e-mails) into Markdown that AI chat tools (Grok first; C
 answer technical questions with **exact clause and page citations**. The distilled files are the company's trusted
 knowledge base, so every file is verified (target ≥ 99 % accuracy) before it is published.
 
-- Input: Dropbox folders or shared links (also someone else's shared link). Output: the company library
+- Input: Dropbox folders or shared links (also someone else's shared link), Google Drive folders, or a folder of
+  the Mac itself (`/Users/<name>/...`, mounted read-only into Docker; owner, 2026-12-01). Output: the company library
   `/Library_Installation/Md_Library` in Dropbox. Output files follow the library conventions (front matter,
   `<!-- unit: p0002 | src: p.2 | … -->` page markers, large documents split into chapter files whose names start
   with the document name). No helper files in the output.

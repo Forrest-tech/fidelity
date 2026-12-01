@@ -44,9 +44,17 @@ def clean_location(v: str, what: str) -> dict:
     v = (v or "").strip()
     if not v:
         raise RoomError(422, f"the {what} is empty")
+    from ..distill import local_io as LO
+    if LO.is_local(v):                       # a folder of this computer: input only, read through a read-only mount
+        if what not in ("source", "input"):
+            raise RoomError(422, "the output must be a cloud folder (Dropbox or Google Drive), not a folder of this computer")
+        try:
+            return {"kind": "local", "link": LO.folder(v)}
+        except ValueError as e:
+            raise RoomError(422, str(e)) from e
     if not (S.LINK_RE.match(v) or S.PATH_RE.match(v) or G.is_gdrive(v)) or ".." in v.split("/"):
-        raise RoomError(422, f"the {what} must be a Dropbox folder path (/Folder/Sub), a Dropbox shared link or a "
-                             "Google Drive folder link")
+        raise RoomError(422, f"the {what} must be a Dropbox folder path (/Folder/Sub), a Dropbox shared link, a "
+                             "Google Drive folder link or a folder of this computer")
     return {"kind": "gdrive" if G.is_gdrive(v) else "dropbox", "link": v}
 
 
@@ -286,6 +294,9 @@ def _check_overlap(fields: dict, room: dict):
     dst = fields["dest"] if "dest" in fields else (room["dest"] or {}).get("link")
     src = src if isinstance(src, str) else (src or {}).get("link")
     dst = dst if isinstance(dst, str) else (dst or {}).get("link")
+    from ..distill import local_io as LO
+    if src and LO.is_local(src):
+        return                                  # a folder of this computer and a cloud folder never overlap
     if src and dst and src.strip().startswith("/") and dst.strip().startswith("/"):
         if D.is_under(dst, src) or D.is_under(src, dst):
             raise RoomError(422, "the output folder must be outside the input folder")
