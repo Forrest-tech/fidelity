@@ -1436,7 +1436,8 @@
       "ready": "Downloaded · waiting to read"
     },
     "waitRead": "Waiting to read",
-    "pace": "{{s}} s a page, about {{left}} left"
+    "pace": "{{s}} s a page, about {{left}} left",
+    "networkDown": "The network is down (waiting {{t}}). Files already downloaded are still being read; downloads and checks carry on by themselves when it is back, nothing has to be started again."
   },
   "start": {
     "title": "Get started",

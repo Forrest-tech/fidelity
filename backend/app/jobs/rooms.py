@@ -747,7 +747,8 @@ def summary(room: dict) -> dict:
             with open(S.live_path(job["id"]), encoding="utf-8") as f:
                 live = json.load(f)
             job["live"] = {k: live.get(k) for k in ("file", "stage", "page", "pages", "index", "total", "started", "updated",
-                                                     "scan", "v", "workers", "done", "skipped", "active", "queued", "counts")}
+                                                     "scan", "v", "workers", "done", "skipped", "active", "queued", "counts",
+                                                     "network_down_since")}
         except (OSError, ValueError):
             pass
     rows = _files(room["id"])
