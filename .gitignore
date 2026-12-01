@@ -63,3 +63,6 @@ deploy/docker/fidelity.env
 # Docker backup copies when FIDELITY_BACKUP_HOST_DIR is not set
 backups/
 local-input/
+
+# a symlink to a shared node_modules (git worktrees) is not matched by "node_modules/"
+/web/node_modules
