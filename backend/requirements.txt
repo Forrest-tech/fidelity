@@ -82,3 +82,4 @@ cryptography>=42
 httpx-oauth==0.17.0
 altcha==2.5.0
 limits==5.8.0
+xlrd==2.0.1                # old Excel (.xls) files; BSD-3-Clause

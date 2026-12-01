@@ -146,8 +146,12 @@ def raw_xlsx(path: str) -> str:
         date_styles = _date_styles(z)
         for n in sorted(x for x in names if re.match(r"xl/worksheets/sheet\d+\.xml$", x)):
             sx = z.read(n).decode("utf-8", "replace")
-            for c in re.finditer(r"<c\b([^>]*)>(.*?)</c>", sx, re.S):
+            # a cell is `<c .../>` (empty) or `<c ...>...</c>`: taking `<c .../>` for an opening tag swallowed the next
+            # cell, whose shared-string index was then read as a number (Gap Analysis.xlsx, 2026-12-01: 732 of 760 cells)
+            for c in re.finditer(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", sx, re.S):
                 attrs, body = c.group(1), c.group(2)
+                if body is None:
+                    continue
                 v = re.search(r"<v>(.*?)</v>", body, re.S)
                 if 't="s"' in attrs and v:
                     out.append(shared[int(v.group(1))])
@@ -158,6 +162,8 @@ def raw_xlsx(path: str) -> str:
                     sm = re.search(r'\bs="(\d+)"', attrs)
                     if sm and int(sm.group(1)) in date_styles:
                         val = _excel_date(val)
+                    elif re.fullmatch(r"-?\d+\.\d{11,}", val):
+                        val = repr(float(val))        # 1.0309999999999999 is 1.031: the table shows the short form
                     out.append(val)
     return "\n".join(out)
 
@@ -325,6 +331,13 @@ def raw_doc(path: str) -> str:
     return r.stdout.decode("utf-8", "replace")
 
 
+def _safe_name(name, default="attachment") -> str:
+    """A file name an attachment can be saved under: no NUL or other control characters (an Outlook long name can end
+    in one: "embedded null byte" failed a whole e-mail, 2026-12-01), no path separators."""
+    n = re.sub(r"[\x00-\x1f\x7f]", "", str(name or "")).replace("/", "_").replace("\\", "_").strip(" .")
+    return (n or default)[:120]
+
+
 # ------------------------------------------------------------------ Outlook .msg (recursive)
 def extract_msg(path: str, depth=0) -> list:
     import extract_msg as em
@@ -340,7 +353,7 @@ def extract_msg(path: str, depth=0) -> list:
         import tempfile
         with tempfile.TemporaryDirectory() as td:
             for a in m.attachments:
-                name = getattr(a, "longFilename", None) or getattr(a, "shortFilename", None) or "attachment"
+                name = _safe_name(getattr(a, "longFilename", None) or getattr(a, "shortFilename", None))
                 data = getattr(a, "data", None)
                 if not isinstance(data, (bytes, bytearray)):
                     units.append(Unit(f'attachment "{name}"', "*(embedded item not extracted)*", ["attachment_not_extracted"]))
@@ -371,7 +384,7 @@ def raw_msg(path: str) -> str:
         with tempfile.TemporaryDirectory() as td:
             for a in m.attachments:
                 data = getattr(a, "data", None)
-                name = getattr(a, "longFilename", None) or "attachment"
+                name = _safe_name(getattr(a, "longFilename", None) or getattr(a, "shortFilename", None))
                 parts.append(name)
                 if isinstance(data, (bytes, bytearray)):
                     ap = os.path.join(td, os.path.basename(name))
@@ -383,6 +396,153 @@ def raw_msg(path: str) -> str:
         return "\n".join(parts)
     finally:
         m.close()
+
+
+# ------------------------------------------------------------------ plain-text e-mail (.eml)
+def _eml_message(path: str):
+    import email
+    from email import policy
+    with open(path, "rb") as f:
+        return email.message_from_binary_file(f, policy=policy.default)
+
+
+def _eml_body(m) -> str:
+    part = m.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return ""
+    text = part.get_content()
+    if part.get_content_type() == "text/html":
+        text = _html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)))
+    return text.strip()
+
+
+def extract_eml(path: str, depth=0) -> list:
+    m = _eml_message(path)
+    head = [f"**{label}:** {str(m[h]).strip()}" for label, h in (("Subject", "subject"), ("From", "from"), ("To", "to"),
+                                                                ("Cc", "cc"), ("Date", "date")) if m[h]]
+    units = [Unit("message", "\n\n".join(head + ["", _eml_body(m)]).strip())]
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        for a in m.iter_attachments():
+            name = _safe_name(a.get_filename())
+            data = a.get_payload(decode=True)
+            if not isinstance(data, (bytes, bytearray)):
+                units.append(Unit(f'attachment "{name}"', "*(embedded item not extracted)*", ["attachment_not_extracted"]))
+                continue
+            ap = os.path.join(td, name)
+            with open(ap, "wb") as f:
+                f.write(data)
+            sub = extract_any(ap, depth + 1) if depth < 3 else None
+            if sub is None:
+                units.append(Unit(f'attachment "{name}"', "*(format not handled yet: listed, not distilled)*", ["unsupported_attachment"]))
+            for u in sub or []:
+                units.append(Unit(f'attachment "{name}" {u.src}', u.text, u.flags))
+    return units
+
+
+def raw_eml(path: str) -> str:
+    import tempfile
+    m = _eml_message(path)
+    parts = [str(m[h] or "") for h in ("subject", "from", "to", "cc", "date")] + [_eml_body(m)]
+    with tempfile.TemporaryDirectory() as td:
+        for a in m.iter_attachments():
+            name = _safe_name(a.get_filename())
+            parts.append(name)
+            data = a.get_payload(decode=True)
+            if isinstance(data, (bytes, bytearray)):
+                ap = os.path.join(td, name)
+                with open(ap, "wb") as f:
+                    f.write(data)
+                r = raw_any(ap)
+                if r:
+                    parts.append(r)
+    return "\n".join(parts)
+
+
+# ------------------------------------------------------------------ tables: .csv and old Excel (.xls)
+CSV_ROWS_PER_UNIT = 1000
+
+
+def _csv_rows(path: str) -> list:
+    import csv
+    raw = open(path, "rb").read()
+    text = None
+    for enc in ("utf-8-sig", "utf-16", "cp1252"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeError:
+            continue
+    text = (text if text is not None else raw.decode("latin-1")).replace("\x00", "")
+    try:
+        dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    return [row for row in csv.reader(text.splitlines(), dialect)]
+
+
+def extract_csv(path: str) -> list:
+    rows = _csv_rows(path)
+    if not rows:
+        return [Unit("table", "*(empty file)*", ["empty"])]
+    head, body = rows[0], rows[1:]
+    units = []
+    for i in range(0, max(1, len(body)), CSV_ROWS_PER_UNIT):
+        chunk = body[i:i + CSV_ROWS_PER_UNIT]
+        label = "table" if len(body) <= CSV_ROWS_PER_UNIT else f"rows {i + 1}-{i + len(chunk)}"
+        units.append(Unit(label, md_table([head] + chunk)))
+    return units
+
+
+def raw_csv(path: str) -> str:
+    return "\n".join(c for row in _csv_rows(path) for c in row)
+
+
+def _xls_value(cell, datemode) -> str:
+    import xlrd
+    if cell.ctype == xlrd.XL_CELL_DATE:
+        try:
+            return xlrd.xldate_as_datetime(cell.value, datemode).strftime("%Y-%m-%d %H:%M:%S").replace(" 00:00:00", "")
+        except Exception:
+            return str(cell.value)
+    if cell.ctype == xlrd.XL_CELL_NUMBER:
+        v = cell.value
+        return str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(float(v))
+    if cell.ctype == xlrd.XL_CELL_BOOLEAN:
+        return "TRUE" if cell.value else "FALSE"
+    if cell.ctype == xlrd.XL_CELL_ERROR:
+        return ""
+    return str(cell.value)
+
+
+def extract_xls(path: str) -> list:
+    import xlrd
+    wb = xlrd.open_workbook(path, on_demand=True)
+    units = []
+    try:
+        for ws in wb.sheets():
+            rows = [[_xls_value(ws.cell(r, c), wb.datemode) for c in range(ws.ncols)] for r in range(ws.nrows)]
+            t = md_table(rows)
+            units.append(Unit(f'sheet "{ws.name}"', t if t else "*(empty sheet)*", [] if t else ["empty"]))
+    finally:
+        wb.release_resources()
+    return units
+
+
+def raw_xls(path: str) -> str:
+    import xlrd
+    wb = xlrd.open_workbook(path, on_demand=True)
+    out = []
+    try:
+        for ws in wb.sheets():
+            for r in range(ws.nrows):
+                for c in range(ws.ncols):
+                    v = _xls_value(ws.cell(r, c), wb.datemode)
+                    if v != "":
+                        out.append(v)
+    finally:
+        wb.release_resources()
+    return "\n".join(out)
 
 
 # ------------------------------------------------------------------ PDF attachments (simple text route)
@@ -413,6 +573,10 @@ EXTRACTORS = {
     ".txt": (extract_md, raw_md),
     ".doc": (extract_doc, raw_doc),
     ".msg": (extract_msg, raw_msg),
+    ".eml": (extract_eml, raw_eml),
+    ".csv": (extract_csv, raw_csv),
+    ".xls": (extract_xls, raw_xls),
+    ".log": (extract_md, raw_md),
 }
 ATTACHMENT_ONLY = {".pdf": (extract_pdf_text, raw_pdf_text)}
 
@@ -426,7 +590,7 @@ def extract_any(path, depth=0):
     fn = (EXTRACTORS.get(ext) or ATTACHMENT_ONLY.get(ext) or (None, None))[0]
     if fn is None:
         return None
-    return fn(path, depth) if fn is extract_msg else fn(path)
+    return fn(path, depth) if fn in (extract_msg, extract_eml) else fn(path)
 
 
 def raw_any(path) -> str:
