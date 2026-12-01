@@ -51,7 +51,8 @@ class FakeSource:
     def download(self, rel, entry, lp):
         import os
         os.makedirs(os.path.dirname(lp), exist_ok=True)
-        open(lp, "w", encoding="utf-8").write(self.docs[rel])
+        v = self.docs[rel]
+        open(lp, "wb").write(v if isinstance(v, bytes) else v.encode("utf-8"))
 
     def local_matches(self, lp, entry):
         return False
@@ -569,4 +570,22 @@ def test_programs_in_the_input_are_listed_as_not_documents(world, capsys):
     assert run() == 0
     out = capsys.readouterr().out
     assert "skip (not a document: program): /WSA/setup.exe" in out
-    assert "skip (format not handled yet): /WSA/Content.7z" in out
+    assert "skip (archive not opened: the archive is damaged" in out and "/WSA/Content.7z" in out
+
+
+
+def test_the_documents_in_an_archive_are_distilled_next_to_it(world, capsys):
+    """2026-12-01: WSA 02-2002's code parts were inside Content/Content.7z and missing from the library."""
+    import io
+    import zipfile
+    src, store, run = world
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("Part1.md", "# Part 1\n\nGravity sewers: minimum grade 1 in 150.\n")
+        z.writestr("setup.exe", "MZ")
+    src.docs["/WSA/Content/Content.zip"] = buf.getvalue()
+    assert run() == 0
+    out = capsys.readouterr().out
+    assert "archive opened: 1 document(s) in /WSA/Content/Content/  [/WSA/Content/Content.zip]" in out
+    assert "/out/src/WSA/Content/Content/Part1.md.md" in store.files
+    assert "1 in 150" in store.files["/out/src/WSA/Content/Content/Part1.md.md"].decode("utf-8")
