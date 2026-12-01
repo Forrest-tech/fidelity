@@ -5,6 +5,78 @@ Code (1,365 published, 111 below threshold, 460 cannot be processed, 467 skipped
 records of those rooms (read-only) and on the real files, downloaded through the read-only connection; the numbers are
 from this one investigation, not estimates. Scores are out of 10.
 
+## Iteration 2 (owner's two principles, 2026-12-01)
+
+1. **Nothing distillable is left out.** Every source file ends in exactly one of two places: a distilled Markdown file in
+   the library, or a "not distilled" note that says why. Nothing is only counted as a problem and forgotten.
+2. **Citations name the source PDF, not the Markdown file.** The user opens the source to check; the path to give is the
+   PDF's (`NCC 2025 Volume One.pdf`), never one that ends in `.md`.
+
+### New finding: the reading size is a root cause for large pages
+
+`ocr.MAX_SIDE = 1400` shrinks every page to 1400 px on its long side. For an A4 page that is about 120 dpi; for an A3
+landscape product sheet (1192 x 842 pt) about 85 dpi, too small for the small print. Tested on the real files that are
+still under 80 % (RapidOCR and Tesseract agreement):
+
+| page | 1400 px | 2000 px | 2800 px |
+|---|---|---|---|
+| Jemena Enclosure (A3 sheet) | 0.52 | 0.77 | **0.85** |
+| Aglass Grease Arrestors, page 2 (A4) | 0.70 | 0.94 | **0.93** |
+| Aglass Grease Arrestors, page 1 (A4) | 0.33 | 0.41 | **0.51** |
+| AS 3500 gutter selection box | 0.28 | 0.50 | 0.32 |
+
+On 12 A4 pages with ground truth (AS/NZS 5601.1) a larger size loses nothing: the published reading's word precision
+is 99.6 / 99.6 / 99.4 % and recall 98.4 / 98.4 / 98.3 % at 1400 / 2000 / 2800 px; RapidOCR takes 0.5 / 0.7 / 0.9 s a
+page. The 1400 cap came from a 4 GB machine; this one has 27 GB. **Solution (score 8.5):** read at 2800 px on the long
+side. It costs about 0.4 s a page more for RapidOCR (Tesseract too); the cache key names the size, so the 91
+below-threshold scans are read again by "Rerun problem files" and nothing that was accepted is read again.
+
+### Who goes where
+
+| Group | Today | Iteration 2 | Score |
+|---|---|---|---|
+| Text, scans, Office, e-mail that read well | published | unchanged | — |
+| Scans under 80 % | "below", waiting | read at 2800 px, scored by the new metric (section 2); what is still under 80 % is distilled and **published** with a front-matter flag `reading: low` and a line at the top of the file saying so, not held back (rule 8: every file is published) | 8.5 |
+| Drawings (one-page project sheets) and pictures | distilled, not published | distilled and published in a folder of their own, `_Drawings and pictures/<same path>.md`, with a notice "labels and dimensions of one project, not requirements"; the Grok skill reads that folder only when asked about a drawing. **This reverses the exception to rule 8 of 2026-12-01: the owner decides** | 8 (6 if kept unpublished, 4 if mixed in with the standards) |
+| Multi-page documents taken for drawings (about 25) | grey | read as documents (section 5) | 9 |
+| `.xls`, `.csv`, `.msg` with a null byte, `.log`, `.bak`, `.eml` | cannot be processed | read | 9 |
+| Recordings (9 `.mp4`) | grey | transcribed with Whisper (MIT licence, runs in the container on the CPU), published as text with the timestamps; length of the 9 videos is not known yet, so this goes last | 7 |
+| CAD and BIM (269 `.dwg`, 153 `.rfa`, 2 `.rvt`) | cannot be processed | **not distilled**: note per folder (see below). `.dwg` could be converted to `.dxf` (LibreDWG, GPL, a separate program) and read by the existing DXF route, but the same projects' PDF sheets are already distilled; not worth a new component. Not tested | 8 |
+| Programs and installers (10) | grey | **not distilled**: listed in the note of their folder | 9 |
+| DRM PDFs (16), damaged (1) | cannot be processed | **not distilled**: one note each | 9 |
+
+### The "not distilled" notes
+
+For a file that cannot be distilled the output holds a small Markdown note at the same path, in
+`_Not distilled/<same path>.md`, so a search by the document's name still finds it and the AI can say "this document
+exists but is not readable here". It has the front matter `status: not_distilled`, `reason` (a code), the source path,
+size and pages, and in the text: what it is, why it was not read in one plain sentence, and what to do (for DRM: "ask
+the publisher for a copy without DRM"; for a damaged file: "the file in the input folder is empty; replace it"; for
+CAD: "product model of the manufacturer; the drawing sheets of this project are in `_Drawings and pictures`"). Files of
+one family in one folder (CAD, programs) get **one** note per folder with a table, not one note each (424 CAD files
+would otherwise be 424 notes). Score 9. The alternatives: one list per room outside the library (6: nobody searches
+it), or no note (3: the gap is invisible). This is the one place where the library has files that are not distilled
+text, which CLAUDE.md rule "no helper files in the output" has to allow explicitly.
+
+### Citing the source PDF
+
+Where the Markdown names its source today (`run.py`, `office.py`, `scan.py`, `drawing.py`):
+
+* front matter already has `source_filename` and `source_relative_path` (for example `2025/NCC 2025 Volume One.pdf`):
+  the PDF's path below the library folder, without `.md`. Correct.
+* `cite_as` does not use it: it reads "NCC 2025 Volume One, <clause ID>, p.<N> …". **Change:** `cite_as:
+  "<source_relative_path>, <clause ID>, p.<N>"` (and the same for scans and Office files).
+* the Grok skill (`adapters/template.md.j2`, the six-line answer block) says `Source: <file path>, <clause>, <page>`:
+  the AI fills in the path of the `.md` it opened. **Change:** `Source: <source_relative_path from the file's front
+  matter — the PDF the user can find and open>, <clause>, p.<N>` and "never write a name ending in .md in an answer or
+  in the chat log"; the chat log lists the same source paths.
+* the "Cross-references" at the end of a file name other **Markdown** files (so the AI can open them); they stay, but
+  carry the source path and page in words: `- 5.4.3 → <source_relative_path>, p.<N>` (the AI derives the file from the
+  path: it is the same name plus `.md`, or the folder of the split document). This is what keeps `.md` out of what the
+  user reads. Score 9.
+* split documents (over 3 MB): every chapter file has the same `source_relative_path`, the PDF of the whole document;
+  the page in the unit marker is the page of that PDF. Already so.
+
 ## Summary
 
 | Group | Files | Root cause | Solution | Score |
