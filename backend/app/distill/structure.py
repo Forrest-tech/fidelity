@@ -50,7 +50,9 @@ class TocEntry:
 
 
 def normalize_toc(toc):
-    entries = [TocEntry(lv, display_title(t), p, i) for i, (lv, t, p) in enumerate(toc) if display_title(t)]
+    # a bookmark that points to no page of this document (a CD menu's links to other files: "MAIN MENU", "Part 0:
+    # Glossary ...", page -1) is no heading of it; counted, a one-page WSA 02 file scored 77.8 % (2026-12-01)
+    entries = [TocEntry(lv, display_title(t), p, i) for i, (lv, t, p) in enumerate(toc) if display_title(t) and p and p >= 1]
     # drop wrapper levels that hold a single entry (e.g. a document-title bookmark)
     while entries:
         top = min(e.level for e in entries)

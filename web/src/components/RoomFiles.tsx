@@ -593,6 +593,8 @@ export function RoomFiles({
                     // why a file is below, in words: the threshold alone, or number differences the threshold cannot release
                     // accuracy already high enough: what holds it are places to confirm (number differences or checks
                     // of correction rules), whatever the threshold; said so even when the server sends no count
+                    // a scan is held by the engines' agreement (under 80 %), never by the accuracy threshold
+                    : f.state === "below" && f.scan ? t("pages.distill.scanLowAgreement")
                     : f.state === "below" && threshold != null && f.accuracy != null && f.accuracy >= threshold
                       ? t("pages.distill.numbersHold", { count: f.numbers_open || f.number_diffs || f.diffs || 1 })
                     : f.state === "below" && threshold != null && f.accuracy != null && f.accuracy < threshold
