@@ -12,8 +12,8 @@ import time
 from . import run as R
 from .structure import UNIT_CLOSE, unit_open
 
-NOTICE = ("> **Drawing.** Only the text on this drawing is reproduced here. Dimensions, positions and other "
-          "spatial relationships must be read from the original sheet.")
+NOTICE = ("> **Drawing.** Only the text on this drawing is reproduced here: labels and dimensions of one project, not "
+          "requirements. Dimensions, positions and other spatial relationships must be read from the original sheet.")
 
 FIELDS = {
     "drawing_number": r"(?:drawing|dwg)\.?\s*(?:no|number|#)\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-/._]{1,30})",

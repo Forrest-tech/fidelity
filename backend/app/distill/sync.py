@@ -313,7 +313,7 @@ def _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live
     live.set(stage="running", total=len(items), queued=[it["rel"] for it in items])
 
     def send(it):
-        rel, key = it["rel"], AC.live_key(it["out_dir"], src.name)
+        rel, key = it["rel"], AC.live_key(it["out_dir"], src.name, it.get("folder", ""))
         live.file(rel, stage="uploading")
         # The walk and the relative paths both use the long (\\?\) form: mixing it with the plain form failed every
         # multi-file document on Windows ("path is on mount '\\?\C:', start on mount 'C:'"), so nothing was sent.
@@ -367,7 +367,7 @@ def _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live
         report["published_run"] = stamp
         print(f"\npromoted {len(pending)} document(s); undo with: python -m app.distill.sync --rollback {stamp}", flush=True)
     for it in withdraw:                            # second copies of an edition: out of the live folder, archived
-        key = AC.live_key(it["out_dir"], src.name)
+        key = AC.live_key(it["out_dir"], src.name, it.get("folder", ""))
         alt = [key[:-len(".pdf.md")]] if key.endswith(".pdf.md") else [key + ".pdf.md"]
         try:
             moved = _retry(lambda: pub.withdraw(key, alt), "withdraw")

@@ -64,7 +64,10 @@ def accept_markdown(text: str, who: str, when: str, accuracy, forced: bool, edit
     return "---\n" + "\n".join(out) + "\n---\n" + body
 
 
-def live_key(out_dir: str, top: str | None = None) -> str:
+DRAWINGS_FOLDER = "_Drawings and pictures"
+
+
+def live_key(out_dir: str, top: str | None = None, folder: str = "") -> str:
     """Where a document belongs in the output folder: its output path without the local `_pending` marker.
 
     `top` is the source folder's name as the person sees it ("AS 3500"). Results distilled before the name kept
@@ -76,4 +79,5 @@ def live_key(out_dir: str, top: str | None = None) -> str:
         head, sep, rest = k.partition("/")
         if head.lower() == top.lower():
             k = top + sep + rest
-    return k
+    # drawings and pictures are published too (owner, 2026-12-01), in a folder of their own with the same sub-path
+    return f"{folder.strip('/')}/{k}" if folder else k

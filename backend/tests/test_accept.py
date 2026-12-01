@@ -362,7 +362,7 @@ def test_a_published_file_can_be_withdrawn_to_the_archive():
     con.close()
     out = R.withdraw(room["id"], ["/2021/SS/AS-NZS_3500.1-2021 Printed.pdf"])
     plan = json.load(open(json.loads(queue.get(out["job"])["rel"])["publish_from"], encoding="utf-8"))
-    assert plan["items"] == [{"rel": "/2021/SS/AS-NZS_3500.1-2021 Printed.pdf", "out_dir": plan["items"][0]["out_dir"],
+    assert plan["items"] == [{"rel": "/2021/SS/AS-NZS_3500.1-2021 Printed.pdf", "folder": "", "out_dir": plan["items"][0]["out_dir"],
                               "content_hash": "h/2021/SS/AS-NZS_3500.1-2021 Printed.pdf", "withdraw": True}]
     con = db.trust_rw()
     R.apply_event(con, room["id"], out["job"], {"type": "withdrawn", "rel": "/2021/SS/AS-NZS_3500.1-2021 Printed.pdf", "t": 2.0})
@@ -389,3 +389,41 @@ def test_without_flagged_places_accept_all_needs_no_extra_step():
     room = _room()
     assert R.accept_preview(R.get_room(room["id"]))["flagged"]["files"] == 0
     assert R.accept(room["id"], "wang", all_ok=True)["count"] == 1
+
+
+def test_a_drawing_is_published_into_the_drawings_and_pictures_folder_and_looked_up_there(tmp_path):
+    """Owner, 2026-12-01: drawings and pictures are published, in a folder of their own with the same sub-path."""
+    from app.distill import accept as AC
+    assert AC.live_key("_pending/n2_Technical/Seismic/Detail 4.pdf.md", None, AC.DRAWINGS_FOLDER) == \
+        "_Drawings and pictures/n2_Technical/Seismic/Detail 4.pdf.md"
+    assert AC.live_key("n2_Technical/Seismic/Detail 4.pdf.md", "N2_Technical", AC.DRAWINGS_FOLDER) == \
+        "_Drawings and pictures/N2_Technical/Seismic/Detail 4.pdf.md"
+    assert AC.live_key("_pending/AS 3500/x.pdf.md") == "AS 3500/x.pdf.md"             # others are where they were
+    room = _room()
+    con = db.trust_rw()
+    R.apply_event(con, room["id"], "j0", {"t": 1.0, "type": "file", "rel": "/Sheet 1.pdf", "kind": "pdf", "outcome": "result",
+                                          "accuracy": None, "diffs": 0, "number_diffs": 0, "pages": 1,
+                                          "parts": {"text": None, "numbers": None, "headings": None, "tables": None},
+                                          "out_dir": "_pending/as 3500/Sheet 1.pdf.md", "content_hash": "h1"})
+    con.commit()
+    con.close()
+    rows = {r["rel"]: r for r in R._files(room["id"])}
+    assert R.derive_state(rows["/Sheet 1.pdf"], R.get_room(room["id"])) == "ok"
+    out = R.accept(room["id"], "wang", rels=["/Sheet 1.pdf"])
+    plan = json.load(open(json.loads(queue.get(out["job"])["rel"])["publish_from"], encoding="utf-8"))
+    assert plan["items"][0]["folder"] == "_Drawings and pictures"
+
+
+def test_an_item_with_a_folder_is_published_inside_that_folder_and_rolled_back_from_there(world, tmp_path):
+    """The folder the room names for drawings and pictures reaches the output key: the file lands in
+    "_Drawings and pictures/<its own path>", the others stay where they were."""
+    _, store, run = world
+    room, files = _distill(run, tmp_path)
+    plan, _ = _plan(tmp_path, files, **{"/Guide.md": {"folder": "_Drawings and pictures"}})
+    ev = str(tmp_path / "p.jsonl")
+    assert run("--room-dir", room, "--publish-from", plan, "--events", ev) == 0
+    live = {k for k in store.files if k.startswith("/out/")}
+    assert live == {"/out/_Drawings and pictures/src/Guide.md.md", "/out/src/Note.md.md"}
+    stamp = next(e["run"] for e in _events(ev) if e["type"] == "published")
+    run("--rollback", stamp)
+    assert not any(k.startswith("/out/") for k in store.files)
