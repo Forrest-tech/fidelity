@@ -8,6 +8,8 @@ agent have worked out and shipped is one line here, and later work starts from i
   The old wording goes to "Replaced" at the bottom, with the date and the owner's reason.
 - **A new feature** adds a line with the next free ID in its section.
 - A line is never removed silently, and never re-opened unless the owner asks.
+- Adding or renaming a test in a line's Proof, or a clearer wording that keeps the behaviour, is not a change: tick
+  "Baseline: unchanged" or edit the line, nothing goes to "Replaced".
 
 **Which document wins.** This file wins over `docs/PRODUCT_SPEC.md`, `docs/REQUIREMENTS_V3.md`, `docs/KB_PLAN.md`
 and the ADRs: they are background (why, history, plans). A requirement there that is not a line here is either not

@@ -144,16 +144,9 @@ Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
-## 6. Open items (2026-11-29)
+## 6. Open items
 
-- Verify on the owner's Mac after updating: OCR speed per page, several files read at once, the emulation warning.
-- Done 2026-11-29: both Dropbox redirect URIs (`http://127.0.0.1:8000/…/storage/dropbox/callback` and the
-  `localhost` one) are registered on the app `fidelity-distill-forrest`. The connect page should still name the URI to
-  register (as the Google one does) — open UI item.
-- A few server error messages are still English only.
-- GitGuardian: an old commit holds the former fixed e2e test password (a throw-away test database); the owner closes
-  the incident as a test credential.
-- Remaining P1/P2 items: see `docs/REQUIREMENTS_V3.md`.
+Open work is kept in one place only: `docs/HANDOFF_PLAN.md` (section "Open items"). Not here.
 
 ## 7. Release number (owner, 2026-11-30)
 
