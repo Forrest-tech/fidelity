@@ -247,8 +247,11 @@ def _kill_tree(proc):
         try:
             g = os.getpgid(proc.pid)
             os.killpg(g, signal.SIGTERM)
-            os.killpg(g, signal.SIGCONT)                # a paused run gets the stop only once it may run again
         except ProcessLookupError:
+            return
+        try:
+            os.killpg(g, signal.SIGCONT)                # a paused run gets the stop only once it may run again
+        except OSError:                                 # already gone (macOS answers EPERM for a group that ended)
             pass
 
 
