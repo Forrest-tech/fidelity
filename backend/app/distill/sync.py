@@ -132,20 +132,43 @@ def _network_reachable() -> bool:
         return False
 
 
+_NET_WATCH = None          # LiveState.network of the current run: the page shows that the run waits for the network
+
+
 def _wait_for_network(what) -> bool:
     """Wait until Dropbox can be reached again; False when it stays unreachable for NET_PATIENCE seconds."""
     if NET_PATIENCE <= 0:
         return False
     print(f"  the network is down; waiting for it to come back (up to {NET_PATIENCE // 60} min)  [{what}]", flush=True)
-    waited, delay = 0, 15
-    while waited < NET_PATIENCE:
-        time.sleep(delay)
-        waited += delay
-        if _network_reachable():
-            print(f"  the network is back after {waited // 60} min {waited % 60} s; carrying on  [{what}]", flush=True)
-            return True
-        delay = min(delay * 2, 120)
-    return False
+    if _NET_WATCH:
+        _NET_WATCH(True)
+    try:
+        waited, delay = 0, 15
+        while waited < NET_PATIENCE:
+            time.sleep(delay)
+            waited += delay
+            if _network_reachable():
+                print(f"  the network is back after {waited // 60} min {waited % 60} s; carrying on  [{what}]", flush=True)
+                return True
+            delay = min(delay * 2, 120)
+        return False
+    finally:
+        if _NET_WATCH:
+            _NET_WATCH(False)
+
+
+def _try_quickly(fn, what, pauses=(2, 5)):
+    """A network call made in the run's main loop: tried a few times quickly, never waiting for the network there. The
+    main loop hands downloaded files to the readers, and reading needs no network: when a source re-check waited 17
+    minutes for the network in this loop, every reader sat idle and finished files looked stuck (2026-11-30)."""
+    for n, pause in enumerate((*pauses, None)):
+        try:
+            return fn()
+        except Exception as e:
+            if pause is None or not _transient(e):
+                raise
+            print(f"  network error, trying again in {pause} s {what}: {type(e).__name__}: {str(e)[:120]}", flush=True)
+            time.sleep(pause)
 
 
 def _retry(fn, what):
@@ -496,7 +519,8 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
         print(f"  verification: {r['verdict']}  files={r['files']}  [{rel}]", flush=True)
         live.file(rel, stage="checking")
         try:
-            now = _retry(lambda: src.identity(rel, f), "re-check")
+            # offline: put the check off to the end of the run (where it waits for the network) and keep reading
+            now = (_retry if rel in second else _try_quickly)(lambda: src.identity(rel, f), "re-check")
         except Exception as e:                      # noqa: BLE001
             results.pop()
             if _transient(e) and rel not in second:    # the reading is done: only the re-check is repeated later
@@ -681,6 +705,8 @@ def main(argv=None):
     # Dropbox takes several downloads at once; the Google Drive client is not safe to share between threads
     downloads = min(3, workers + 1) if src.provider == "dropbox" else 1
     live = P.LiveState(a.live, workers)
+    global _NET_WATCH
+    _NET_WATCH = live.network
     if a.publish_from:
         try:
             return _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live)

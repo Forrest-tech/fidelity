@@ -15,6 +15,8 @@ export interface ActiveFile {
 }
 export interface RunLive {
   v?: number;
+  /** the run waits for the network since then (downloads and source checks); reading goes on */
+  network_down_since?: number;
   stage?: string;
   started?: number;
   updated?: number;
@@ -152,6 +154,11 @@ export function RunPanel({ live, onCancel, canCancel }: { live: RunLive; onCance
         <span className="fx-sp" />
         {canCancel && onCancel && <button className="fx-a" onClick={onCancel}>{t("pages.distill.cancelRun")}</button>}
       </div>
+      {live.network_down_since ? (
+        <div className="fx-errnote" role="status" style={{ marginTop: 8 }}>
+          {t("run.networkDown", { t: clock(now - live.network_down_since) })}
+        </div>
+      ) : null}
       <div className={`fx-bar fx-bar-run${listing ? " indet" : ""}`} role="progressbar" aria-label={t("run.title")}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={listing ? undefined : Math.round(pct)} style={{ width: "100%", height: 8, marginTop: 8 }}>
         <i style={{ width: listing ? "35%" : `${Math.max(2, pct)}%` }} />

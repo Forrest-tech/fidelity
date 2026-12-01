@@ -473,3 +473,42 @@ def test_two_files_with_the_same_content_are_both_distilled_and_published(world)
     assert run() == 0
     assert "/out/src/Guide.md.md" in store.files and "/out/src/copy/Guide again.md.md" in store.files
     assert b"12 mm board" in store.files["/out/src/copy/Guide again.md.md"]
+
+
+def test_an_offline_source_check_is_put_off_and_reading_goes_on(world, monkeypatch, capsys):
+    """2026-11-30: offline for 17 minutes, the re-check of a finished file waited for the network inside the run's main
+    loop, so every reader sat idle. Now the check is tried quickly, put off to the end of the run, and the other
+    files are read meanwhile; at the end it is checked again and the file is published."""
+    import requests
+    src, store, run = world
+    monkeypatch.setattr(SY, "NET_PAUSE", 0)
+    monkeypatch.setattr(SY.time, "sleep", lambda s: None)
+    waited = []
+    monkeypatch.setattr(SY, "_wait_for_network", lambda what: waited.append(what) or True)
+    real, calls = src.identity, {"n": 0}
+
+    def offline(rel, entry):
+        if rel == "/Guide.md":
+            calls["n"] += 1
+            if calls["n"] <= 3:                                    # the quick tries all fail
+                raise requests.exceptions.ConnectionError("Network is unreachable")
+        return real(rel, entry)
+    src.identity = offline
+    assert run() == 0
+    out = capsys.readouterr().out
+    assert "will re-check again at the end of the run" in out
+    assert waited == []                                            # the main loop never waited for the network
+    assert out.index("[/Note.md]") < out.rindex("[/Guide.md]")     # the other file went on meanwhile
+    assert "/out/src/Guide.md.md" in store.files and "/out/src/Note.md.md" in store.files
+
+
+def test_the_live_state_says_while_the_run_waits_for_the_network(tmp_path):
+    from app.distill import pipeline as P
+    live = P.LiveState(str(tmp_path / "live.json"), 2)
+    live.network(True)
+    assert live.s["network_down_since"] > 0
+    first = live.s["network_down_since"]
+    live.network(True)
+    assert live.s["network_down_since"] == first                    # the first moment is kept
+    live.network(False)
+    assert "network_down_since" not in live.s

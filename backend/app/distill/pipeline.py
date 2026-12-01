@@ -75,6 +75,16 @@ class LiveState:
             a.update(kw)
             self._touch()
 
+    def network(self, down: bool):
+        """The run waits for the network (a download or a source check): the page says so instead of showing files
+        that look busy (2026-11-30: 17 minutes offline showed "page 215 of 215, about 1 min left")."""
+        with self._lock:
+            if down:
+                self.s.setdefault("network_down_since", self.now())
+            else:
+                self.s.pop("network_down_since", None)
+            self._touch()
+
     def done(self, rel: str, verdict: str | None = None):
         with self._lock:
             self.s["active"].pop(rel, None)
