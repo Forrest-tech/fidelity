@@ -879,7 +879,7 @@
         "acceptOneConfirm": "Accept this file although it is below the threshold? It is published to the output folder."
       },
       "deleteTitle": "Delete the room “{{name}}”?",
-      "deleteBody": "The room, its file list and its run history are removed. Files in the input and output folders are not touched. This cannot be undone.",
+      "deleteBody": "This deletes the room, its file list and its distilled results on this machine. Nothing in the input or output folder is touched: files already published stay in the output folder. This cannot be undone.",
       "draftNeedsInput": "Choose the input folder to save the room.",
       "draftTitle": "New room (not saved)",
       "draftNamePh": "Room name (optional)",
