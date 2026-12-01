@@ -61,6 +61,7 @@ def save_state(work, state):
 # "UNEXPECTED_EOF_WHILE_READING"), sometimes for a minute or two. Wait up to about 3.5 minutes before giving up.
 _BACKOFF = (2, 5, 15, 30, 60, 90)
 NET_PAUSE = 120                   # seconds to wait before files a dropped connection stopped are tried once more
+NET_PROBE_EVERY = 60              # while files wait for the network, look this often whether it is back
 # A multi-GB run takes hours, and the connection can be down for much longer than 3.5 minutes (router restart, the
 # provider, Wi-Fi after a reboot). A file must not fail for that: when the schedule above is used up on a network
 # error, the request waits until the network is back (probing every 15 s, then every 2 min at most) and starts its
@@ -547,8 +548,26 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
         report["documents"].append(doc)
         live.done(rel, r["verdict"])
 
+    last_probe = time.time()
+
+    def take_up_later():
+        again, later[:] = list(later), []
+        for item in again:
+            if item[0] == "download":
+                todo.append((item[1], item[2]))
+            else:
+                after_read(item[1], item[2], item[3])
+
     try:
         while todo or inflight or ready or later:
+            # files put off by a dropped connection are taken up as soon as the network is back, not only at the end
+            # of the run (owner, 2026-11-30: a 7-hour run would leave them waiting for hours)
+            if later and (todo or inflight or ready) and time.time() - last_probe >= NET_PROBE_EVERY:
+                last_probe = time.time()
+                if _network_reachable():
+                    print(f"\n  the network is back: taking up {len(later)} file(s) put off while it was down", flush=True)
+                    take_up_later()
+                    continue
             if later and not (todo or inflight or ready):
                 # 2026-11-26, the Mac in Docker: Dropbox could not be reached for a few minutes mid-run and two files
                 # failed as "network dropped" although the rest of the run was fine. Give the connection time, then
@@ -556,12 +575,7 @@ def _pipeline(a, plan, src, src_name, out, cache, rledger, ledger, ev, live, wor
                 print(f"\n{len(later)} file(s) stopped by a dropped connection; waiting {NET_PAUSE} s, then trying "
                       "them once more", flush=True)
                 time.sleep(NET_PAUSE)
-                again, later[:] = list(later), []
-                for item in again:
-                    if item[0] == "download":
-                        todo.append((item[1], item[2]))
-                    else:
-                        after_read(item[1], item[2], item[3])
+                take_up_later()
                 continue
             dispatch()
             while todo and ahead() < window:

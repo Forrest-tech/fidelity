@@ -512,3 +512,34 @@ def test_the_live_state_says_while_the_run_waits_for_the_network(tmp_path):
     assert live.s["network_down_since"] == first                    # the first moment is kept
     live.network(False)
     assert "network_down_since" not in live.s
+
+
+def test_files_put_off_are_taken_up_as_soon_as_the_network_is_back(world, monkeypatch, capsys):
+    """Owner, 2026-11-30: a file put off while offline must not wait for the end of a 7-hour run. Here the other
+    file's download is held until the put-off file has been checked again, so that happens mid-run or never."""
+    import threading
+    import requests
+    src, store, run = world
+    monkeypatch.setattr(SY, "NET_PROBE_EVERY", 0)
+    monkeypatch.setattr(SY, "_network_reachable", lambda: True)
+    monkeypatch.setattr(SY, "_try_quickly", lambda fn, what: fn())          # no pauses in the test
+    rechecked = threading.Event()
+    real_identity, real_download, calls = src.identity, src.download, {"n": 0}
+
+    def identity(rel, entry):
+        if rel == "/Guide.md":
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise requests.exceptions.ConnectionError("Network is unreachable")
+            rechecked.set()
+        return real_identity(rel, entry)
+
+    def download(rel, entry, lp):
+        if rel == "/Note.md":
+            assert rechecked.wait(20), "the put-off file was not taken up while the run went on"
+        real_download(rel, entry, lp)
+    src.identity, src.download = identity, download
+    assert run() == 0
+    out = capsys.readouterr().out
+    assert "the network is back: taking up 1 file(s)" in out and "trying them once more" not in out
+    assert "/out/src/Guide.md.md" in store.files and "/out/src/Note.md.md" in store.files
