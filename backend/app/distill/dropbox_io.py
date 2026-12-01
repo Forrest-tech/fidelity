@@ -334,8 +334,12 @@ class SafeWriter:
             st = check(job)
             if st.is_complete():
                 return st.get_complete().entries
-            if st.is_failed():
+            # only a delete batch's status has is_failed / is_other; a move batch's has in_progress and complete
+            # (calling is_failed on it failed a real publish, 2026-12-01)
+            if getattr(st, "is_failed", None) and st.is_failed():
                 raise RuntimeError(f"Dropbox batch failed: {st.get_failed()}")
+            if getattr(st, "is_other", None) and st.is_other():
+                raise RuntimeError("Dropbox batch ended in an unknown state")
             _t.sleep(delay)
             delay = min(delay * 1.5, 5)
 
