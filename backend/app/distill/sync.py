@@ -871,6 +871,7 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     if gone:   # renames/deletions wait for administrator confirmation; published files stay untouched
         report["removed_sources"] = gone
         print(f"{len(gone)} previously distilled source(s) no longer present; published files left untouched: {gone[:5]}", flush=True)
+    live.set(stage="finishing")            # the page says what is going on: the input folder is listed once more
     after = _retry(src.snapshot, "final source check")
     diffs = D.compare_snapshots(before, after)
     report["source_unchanged"] = not diffs
