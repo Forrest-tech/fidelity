@@ -744,3 +744,19 @@ describe("which rooms are open", () => {
     expect(isOpen("AS 3500")).toBe(true);
   });
 });
+
+describe("cores for distilling", () => {
+  it("lets a person choose how many cores distilling uses", async () => {
+    const calls = api("admin", [room()], (url) => (url.includes("/queue") && !url.includes("capacity")
+      ? { body: { capacity: 12, used: 12, running: [], queued: [], chosen: null,
+          machine: { cpus: 12, memory_gb: 27, free_gb: 20, arch: "arm64", emulated: false, points: 12 } } } : undefined));
+    renderApp("/distill");
+    const pick = await screen.findByRole("combobox", { name: /Use/ });
+    await userEvent.setup().selectOptions(pick, "8");
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/queue/capacity"));
+      expect(c?.init?.method).toBe("PUT");
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ points: 8 });
+    });
+  });
+});

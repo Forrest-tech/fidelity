@@ -249,7 +249,11 @@ class Readers:
             if not os.environ.get("FIDELITY_OCR_THREADS"):
                 from ..jobs import capacity
                 # (an OCR file takes 2 capacity points, so at most workers // 2 of them are read at once)
-                os.environ["FIDELITY_OCR_THREADS"] = str(max(1, capacity.cpu_count() // max(1, self.workers // 2)))
+                # three threads per OCR reader: with six scans read at once, measured on real pages (2026-12-01) 3
+                # threads took 3.27 s a page, 2 took 3.87, 1 took 4.6, 4 no better than 3. The two engines take turns
+                # on a page, so a few more threads than cores keeps the cores busy. Counted from the cores this run
+                # was given, not the machine's, so a person who leaves cores for other programs gets that.
+                os.environ["FIDELITY_OCR_THREADS"] = str(max(1, min(capacity.cpu_count(), (3 * self.workers) // (2 * max(1, self.workers // 2)))))
             # Tesseract (OpenMP) takes every core per program unless told otherwise: six scans read at once ran some
             # 70 threads on 12 cores (load 32) and a page took 41-75 s instead of about 12 s (2026-11-30). Tesseract's
             # own advice for programs run side by side is one thread each; the readers already run side by side.

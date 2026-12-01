@@ -116,6 +116,35 @@ def auto_points(mem_bytes: int | None = None, cpus: int | None = None) -> int:
     return max(1, min(int(round(mem / 2)), max(1, cpu // 2) * 2))
 
 
+def _setting_path() -> str:
+    from .. import config
+    return os.path.join(config.DATA_DIR, "capacity.json")
+
+
+def chosen() -> int | None:
+    """The number of cores a person chose for distilling (owner, 2026-12-01: other programs on the Mac were slow
+    while a run took all 12), or None for automatic."""
+    import json
+    try:
+        with open(_setting_path(), encoding="utf-8") as f:
+            v = json.load(f).get("points")
+        return int(v) if v else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def choose(n: int | None) -> int | None:
+    """Keep a person's choice (1 .. the machine's cores), or None to go back to automatic."""
+    import json
+    if n is not None:
+        n = max(1, min(int(n), cpu_count()))
+    p = _setting_path()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump({"points": n}, f)
+    return n
+
+
 def points(avail: int | None = -1) -> int:
     """The machine's capacity. Worked out from its size, and also from the memory free right now: on the 4 GB
     machine this runs on, other programs often leave under 1 GB, and two readers then swapped so hard that OCR went
@@ -124,6 +153,9 @@ def points(avail: int | None = -1) -> int:
     if v.isdigit() and int(v) > 0:
         return int(v)
     p = auto_points()
+    c = chosen()
+    if c:
+        p = max(1, min(c, cpu_count()))       # a person's choice, never more than the machine has
     free = available_memory_bytes() if avail == -1 else avail
     if free is not None:
         p = min(p, max(1, int(free // FREE_PER_POINT)))

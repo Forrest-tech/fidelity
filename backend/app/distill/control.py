@@ -34,12 +34,33 @@ def read(p: str | None = None) -> set:
         return set()
 
 
-def write(p: str, parked) -> None:
+def _load(p: str) -> dict:
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write(p: str, parked=None, points=None) -> None:
+    """Change what is given (the paused files, the cores the run may use) and keep the rest."""
+    d = _load(p)
+    if parked is not None:
+        d["parked"] = sorted(parked)
+    if points is not None:
+        d["points"] = int(points)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"parked": sorted(parked)}, f)
+        json.dump(d, f)
     os.replace(tmp, p)                                       # a reader never sees half a file
+
+
+def points(p: str | None = None) -> int | None:
+    """How many cores a person lets the running run use now, or None (it keeps what it was given)."""
+    v = _load(p or path() or "").get("points")
+    return int(v) if isinstance(v, (int, float)) and v > 0 else None
 
 
 def reading(rel: str | None) -> None:

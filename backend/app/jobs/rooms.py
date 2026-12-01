@@ -612,7 +612,7 @@ def queue_view() -> dict:
         con.close()
     cap = capacity.points()
     used = sum((r["points"] or 0) for r in running)
-    return {"capacity": cap, "used": used, "machine": capacity.machine(),
+    return {"capacity": cap, "used": used, "machine": capacity.machine(), "chosen": capacity.chosen(),
             "running": [{"job": r["id"], "room": r["room_id"], "name": names.get(r["room_id"], ""), "points": r["points"] or 0,
                          "progress": r["progress"], "message": r["message"]} for r in running],
             "queued": [{"job": r["id"], "room": r["room_id"], "name": names.get(r["room_id"], ""), "position": i + 1,
@@ -659,6 +659,28 @@ def auto_resume(room_ids) -> list:
         except RoomError as e:
             print("[startup] room %s not resumed: %s" % (rid, e))
     return out
+
+
+# ------------------------------------------------------------------ cores for distilling (owner, 2026-12-01)
+def set_capacity(n: int | None) -> dict:
+    """The cores distilling may use. A running run follows at once: it starts no new file until it is under the new
+    number (files being read are finished). Raising it takes effect for the next run (its readers are made at the
+    start). None goes back to automatic."""
+    n = capacity.choose(n)
+    pts = capacity.points()
+    con = db.trust_rw()
+    try:
+        running = [dict(r) for r in con.execute("SELECT id, room_id, points FROM job WHERE status='running' AND room_id IS NOT NULL")]
+        for j in running:
+            if (j["points"] or 0) > pts:
+                con.execute("UPDATE job SET points=? WHERE id=?", (pts, j["id"]))
+        con.commit()
+    finally:
+        con.close()
+    from ..distill import control
+    for j in running:
+        control.write(S.control_path(j["room_id"]), points=min(pts, j["points"] or pts))
+    return queue_view()
 
 
 # ------------------------------------------------------------------ pause (owner, 2026-11-30)
