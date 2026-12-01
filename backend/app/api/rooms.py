@@ -253,6 +253,16 @@ def folders(path: str = ""):
         raise HTTPException(e.status, e.message)
 
 
+@router.get("/folders/local", dependencies=[Depends(require_role(Role.reviewer))])
+def local_folders(path: str = ""):
+    """One level of this computer's folders (read-only mount) for choosing a room's input."""
+    from ..distill import local_io as LO
+    try:
+        return LO.subfolders(path)
+    except ValueError as e:
+        raise HTTPException(422, f"not_local: {e}") from e
+
+
 @router.get("/folders/link", dependencies=[Depends(require_role(Role.reviewer))])
 def shared_link(url: str):
     """What a Dropbox shared link from someone else's account, or a folder of this computer, holds, read before it is

@@ -1013,7 +1013,10 @@
         },
         "placeholder": "https://www.dropbox.com/scl/fo/… 或 /Users/…/文件夹",
         "local": "这台电脑上的文件夹 {{path}}：系统以只读方式读取，不会改动里面的文件。",
-        "useFolder": "使用这个文件夹"
+        "useFolder": "使用这个文件夹",
+        "browseLocal": "在这台电脑上选择文件夹…",
+        "chooseThis": "选这个文件夹",
+        "noSubfolders": "这里没有子文件夹"
       },
       "newFolder": {
         "label": "或者在 {{where}} 里新建一个文件夹（第一次发布结果时自动创建）",

@@ -83,3 +83,16 @@ def test_a_run_reads_the_local_folder_and_never_changes_it(home, tmp_path, monke
     published = dict(store.files)
     assert SY.main(["--source-link", str(code), "--dest-link", "y", "--work", str(tmp_path / "work")]) == 0
     assert store.files == published                                         # unchanged files: skipped
+
+
+def test_the_chooser_lists_one_level_of_visible_folders_and_never_leaves_the_roots(home, tmp_path):
+    root, code = home
+    (root / "Library").mkdir()                                       # system folders are not offered
+    top = LO.subfolders("")
+    assert [f["path"] for f in top["folders"]] == [str(root.resolve())]
+    one = LO.subfolders(str(root))
+    assert [f["name"] for f in one["folders"]] == ["Documents"] and one["parent"] == ""
+    inner = LO.subfolders(str(code))
+    assert [f["name"] for f in inner["folders"]] == ["sub"] and inner["parent"] == str((code.parent).resolve())
+    with pytest.raises(ValueError):
+        LO.subfolders(str(tmp_path / "elsewhere"))

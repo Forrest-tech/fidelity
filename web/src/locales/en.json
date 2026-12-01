@@ -1013,7 +1013,10 @@
         },
         "placeholder": "https://www.dropbox.com/scl/fo/… or /Users/…/folder",
         "local": "A folder of this computer, {{path}}: read only, nothing in it is changed.",
-        "useFolder": "Use this folder as the input"
+        "useFolder": "Use this folder as the input",
+        "browseLocal": "Choose a folder on this computer…",
+        "chooseThis": "Choose this folder",
+        "noSubfolders": "No folders here"
       },
       "newFolder": {
         "label": "Or a new folder inside {{where}} (made when results are first published)",
