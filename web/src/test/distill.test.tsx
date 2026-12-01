@@ -813,3 +813,14 @@ describe("filtering by state", () => {
     expect(within(chips).getByRole("button", { name: /^Accepted 1/ })).toBeInTheDocument();
   });
 });
+
+describe("a Dropbox batch", () => {
+  it("says what Dropbox is doing, for how long and about how long it still takes", async () => {
+    const now = Date.now() / 1000;
+    const live = { v: 2, stage: "publishing", started: now - 900, total: 466, done: 466, active: {}, queued: [],
+      promoting: [0, 466], batch: { what: "moving", count: 466, since: now - 120 } };
+    api("admin", [room({ job: { id: "j", status: "running", progress: 90, message: null, live } })]);
+    renderApp("/distill");
+    expect(await screen.findByText(/Dropbox is moving 466 files in one batch.*2:00 so far.*this is not stuck/)).toBeInTheDocument();
+  });
+});

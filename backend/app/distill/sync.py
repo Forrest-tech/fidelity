@@ -274,9 +274,17 @@ def _promote_progress(live, on_doc=None):
     """Moving staged documents into the library takes a while for hundreds of them: the page and the log say how far
     it is (it stood at '603 of 603 done' for half an hour, 2026-12-01), and each document is marked published as soon
     as it is in (owner, 2026-12-01: not all of them at the end)."""
-    def step(n, total, key=None):
+    def step(n, total, key=None, batch=None):
+        if batch is not None:
+            # Dropbox works a batch through on its own, one file after another (about 1-2 a second), and says
+            # nothing until it is done: the page shows what it waits for, since when, and about how long
+            what, count = batch
+            if live is not None:
+                live.set(batch={"what": what, "count": count, "since": time.time()})
+            print(f"  Dropbox is {what} {count} file(s) in one batch (about 1-2 a second)", flush=True)
+            return
         if live is not None:
-            live.set(promoting=[n, total])
+            live.set(promoting=[n, total], batch=None)
         if n == 1 or n % 25 == 0 or n == total:
             print(f"  moving into the library {n}/{total}", flush=True)
         if on_doc and key is not None:

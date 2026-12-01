@@ -206,9 +206,13 @@ class Publisher:
                     old_paths.append(self._live(old))
         self._save()                                             # the way back is on disk before anything goes
         if old_paths:
+            if progress:
+                progress(0, len(todo), None, ("deleting", len(old_paths)))
             for p in self.s.delete_many(old_paths):
                 self._retry(lambda p=p: self.s.delete(p), done=lambda p=p: not self.s.list(p))
         pairs = [(self._staged(k), self._live(k)) for k in todo]
+        if progress:
+            progress(0, len(todo), None, ("moving", len(pairs)))
         failed = set(self.s.move_many(pairs))
         done = 0
         for key, pair in zip(todo, pairs):

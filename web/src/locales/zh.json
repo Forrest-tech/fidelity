@@ -1494,7 +1494,9 @@
     "paused": "已暂停",
     "pausedNote": "已暂停 {{t}}：所有处理都停在原地，没有丢失任何进度。点「继续」从这里接着做。",
     "finishing": "最后核对：再看一遍输入文件夹，确认源文件在运行期间没有被改动",
-    "promoting": "正在移入资料库 {{n}} / {{of}}"
+    "promoting": "正在移入资料库 {{n}} / {{of}}",
+    "batchDeleting": "Dropbox 正在批量删除 {{count}} 个旧版本（放进它的「已删除文件」，可以撤销），通常每秒 1–2 个。已用 {{spent}}，预计还需约 {{left}}。",
+    "batchMoving": "Dropbox 正在批量移入 {{count}} 个文件，通常每秒 1–2 个。已用 {{spent}}，预计还需约 {{left}}。Dropbox 做完之前不报中间进度，没有卡住。"
   },
   "start": {
     "title": "开始使用",

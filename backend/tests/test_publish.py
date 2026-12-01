@@ -309,7 +309,7 @@ def test_promoting_many_documents_lists_the_folders_once_and_says_how_far_it_is(
     real = st.list
     st.list = lambda path: calls.append(path) or real(path)
     seen = []
-    pub.promote(progress=lambda n, total, key=None: seen.append((n, total)))
+    pub.promote(progress=lambda n, total, key=None, batch=None: batch is None and seen.append((n, total)))
     assert st.files["/kb/2025/D7.pdf.md"] == b"doc 7" and st.files["/kb/2025/Old.pdf.md"] == b"new"
     assert seen[0] == (1, 31) and seen[-1] == (31, 31)
     per_doc = [p for p in calls if p not in ("/staging/r1", "/kb")]
@@ -361,7 +361,7 @@ def test_promote_uses_batches_keeps_the_way_back_and_does_a_failed_one_alone(tmp
     pub.stage("2025/Old.pdf.md", {"": b"new"})
     st.fail = {"/staging/r1/2025/D3.pdf.md"}                            # Dropbox refused this one in the batch
     seen = []
-    pub.promote(progress=lambda n, total, key=None: seen.append((n, total)))
+    pub.promote(progress=lambda n, total, key=None, batch=None: batch is None and seen.append((n, total)))
     assert st.batches == [("delete", 1), ("move", 21)]
     assert st.files["/kb/2025/D3.pdf.md"] == b"doc 3" and st.files["/kb/2025/Old.pdf.md"] == b"new"
     assert all(d["state"] == "promoted" for d in pub.docs.values())
@@ -379,3 +379,14 @@ def test_each_document_is_reported_as_soon_as_it_is_in(tmp_path):
     order = []
     pub.promote(progress=SY._promote_progress(None, lambda k: order.append((k, k.replace("2025/", "/kb/2025/") in st.files))))
     assert [k for k, _ in order] == ["2025/D0.pdf.md", "2025/D1.pdf.md", "2025/D2.pdf.md"]
+
+
+def test_a_batch_is_announced_before_dropbox_works_it_through(tmp_path):
+    st = BatchStore()
+    _, pub = make(tmp_path, store=st)
+    st.files["/kb/2025/Old.pdf.md"] = b"old"
+    pub.stage("2025/Old.pdf.md", {"": b"new"})
+    pub.stage("2025/New.pdf.md", {"": b"x"})
+    batches = []
+    pub.promote(progress=lambda n, total, key=None, batch=None: batch and batches.append(batch))
+    assert batches == [("deleting", 1), ("moving", 2)]
