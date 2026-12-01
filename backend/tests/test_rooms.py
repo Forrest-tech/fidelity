@@ -561,4 +561,30 @@ def test_the_problem_files_are_the_ones_a_rerun_takes():
                                           "reason": "drm" if outcome == "unprocessable" else ""})
     con.commit()
     con.close()
-    assert R.problem_rels(r["id"]) == ["/drm.pdf", "/low.pdf"]
+    assert R.problem_rels(r["id"]) == ["/low.pdf"]                    # a DRM lock does not go away with a rerun
+
+
+def test_drawings_and_pictures_are_grey_and_a_rerun_leaves_fixed_reasons_alone():
+    """Owner, 2026-12-01: 360 drawings and 99 unreadable pictures stood as 'below'; 'Rerun problem files (942)'
+    counted 442 files of a type nobody can read."""
+    from app import db
+    from app.jobs import rooms as R
+    r = R.create_room("N2", "t")
+    none = {"text": None, "numbers": None, "headings": None, "tables": None}
+    scan = {"text": 0.21, "numbers": None, "headings": None, "tables": None}
+    rows = (("/DETAILS SHEET 2.pdf", None, none, "result", ""), ("/MicrosoftTeams-image.pdf", 21.0, scan, "result", ""),
+            ("/poor scan.pdf", 69.0, {**scan, "text": 0.69}, "result", ""), ("/brochure.pdf", 98.2, {"text": 0.96, "numbers": 1.0, "headings": 1.0, "tables": None}, "result", ""),
+            ("/plan.dwg", None, {}, "unprocessable", "unsupported"), ("/net.pdf", None, {}, "unprocessable", "network"))
+    con = db.trust_rw()
+    for rel, acc, parts, outcome, reason in rows:
+        R.apply_event(con, r["id"], "j", {"t": 1.0, "type": "file", "rel": rel, "kind": "pdf", "outcome": outcome,
+                                          "accuracy": acc, "diffs": 0, "number_diffs": 0, "parts": parts, "pages": 1,
+                                          "reason": reason})
+    con.commit()
+    con.close()
+    room = R.get_room(r["id"])
+    st = {f["rel"]: R.derive_state(f, room) for f in R._files(r["id"])}
+    assert st["/DETAILS SHEET 2.pdf"] == "skipped" and st["/MicrosoftTeams-image.pdf"] == "skipped"
+    assert st["/poor scan.pdf"] == "below" and st["/brochure.pdf"] == "below"
+    assert R.problem_rels(r["id"]) == ["/brochure.pdf", "/net.pdf", "/poor scan.pdf"]
+    assert R.summary(room)["problems"] == 3

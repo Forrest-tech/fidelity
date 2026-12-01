@@ -560,7 +560,7 @@
         "other": "error",
         "network": "network dropped",
         "drm": "DRM-protected",
-        "program": "program file, not a document",
+        "program": "program or data file, not a document",
         "media": "video or sound, not a document",
         "archive": "archive, could not be opened",
         "unpacked": "archive, its files are distilled on their own"
@@ -910,7 +910,7 @@
         "source_changed": "The file changed in the cloud while it was read; the next run reads the new version.",
         "unsupported": "This file type is not handled yet.",
         "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium…) and opens only in their viewer. DRM is never broken: please supply a copy without DRM.",
-        "program": "A program or installer file, not a document: there is nothing to distill.",
+        "program": "A program, installer or data file (such as PDF form data, .fdf), not a document: there is nothing to distill.",
         "media": "A video or sound recording, not a document: there is nothing to distill.",
         "archive": "This archive could not be opened: a .rar, a password, or a damaged file.",
         "unpacked": "An archive: it was unpacked on this machine and the documents inside are distilled in a folder of the same name. The input folder is not changed."
@@ -1099,7 +1099,9 @@
       "rerunWhy": "Distill again only the files below the threshold, not processable or not done; files that meet it or are published stay.",
       "rerunSelected_one": "Rerun {{count}} selected",
       "rerunSelected_other": "Rerun {{count}} selected",
-      "rerunSelectedWhy": "Read the selected files again (not from the last result); the other files stay."
+      "rerunSelectedWhy": "Read the selected files again (not from the last result); the other files stay.",
+      "drawingNote": "drawing, not for the library (labels only, no clauses to search)",
+      "pictureNote": "picture, its text cannot be read reliably, not for the library"
     },
     "corrections": {
       "title": "Correction library",

@@ -55,7 +55,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 8. **Every file is distilled and published.** The system is responsible for every file it is given: a file with
    the same content, or the same edition, as another one under a different name is distilled and published like
    any other. Never skip or hold back a file because another copy "covers" it; edition and duplicate detection are
-   information only (2026-11-28).
+   information only (2026-11-28). Exception (owner, 2026-12-01): drawings (labels of one project, no clauses) and pictures whose OCR
+   engines agree on under 50 % are distilled but not published to the library: chat tools would take a project's
+   numbers for rules or read garbage. They show in grey, not as problems.
 9. **The threshold is about accuracy only** (owner, 2026-11-29). Number differences and rule checks are places a
    person may look at in Compare & review; they cost accuracy but never hold a file whose accuracy meets the threshold.
 10. Free / open-source components only; use the best-rated existing component for each job rather than writing one.

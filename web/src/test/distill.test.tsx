@@ -779,9 +779,9 @@ describe("cores for distilling", () => {
 
 describe("rerun", () => {
   it("reruns only the problem files from the room's main button", async () => {
-    const calls = api("admin", [room()]);
+    const calls = api("admin", [room({ problems: 3 })]);                                // counted by the server
     renderApp("/distill");
-    const b = await screen.findByRole("button", { name: "Rerun problem files (3)" });     // 1 below, 1 cannot, 1 not done
+    const b = await screen.findByRole("button", { name: "Rerun problem files (3)" });
     await userEvent.setup().click(b);
     await waitFor(() => {
       const c = calls.find((x) => x.url.endsWith("/rooms/r1/run"));
