@@ -510,3 +510,26 @@ def test_pausing_a_room_without_a_running_run_is_refused():
     with pytest.raises(R.RoomError) as e:
         R.pause_run(r["id"])
     assert e.value.status == 409
+
+
+def test_a_publish_stopped_part_way_marks_what_is_already_in_the_library(tmp_path):
+    """Owner, 2026-12-01: cancel a long publish; what is already in the library is published, the rest is not."""
+    import json
+    from app import db
+    from app.jobs import rooms as R
+    r = R.create_room("n2", "t")
+    con = db.trust_rw()
+    for rel in ("/a.pdf", "/b.pdf", "/c.pdf"):
+        R.apply_event(con, r["id"], "j1", {"t": 1.0, "type": "file", "rel": rel, "kind": "pdf", "outcome": "result",
+                                           "accuracy": 99.5, "diffs": 0, "number_diffs": 0, "parts": {}, "pages": 1})
+    con.commit()
+    con.close()
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"items": [{"rel": f"/{x}.pdf", "out_dir": f"_pending/N2/{x}.pdf.md"} for x in "abc"]}))
+    (tmp_path / "publish").mkdir()
+    (tmp_path / "publish" / "publish-20261201-151414.json").write_text(json.dumps({"docs": {
+        "N2/a.pdf.md": {"state": "promoted"}, "N2/b.pdf.md": {"state": "promoted"}, "N2/c.pdf.md": {"state": "staged"}}}))
+    assert R.reconcile_publish(r["id"], str(plan), 0, work=str(tmp_path)) == 2
+    states = {f["rel"]: R.derive_state(f, R.get_room(r["id"])) for f in R._files(r["id"])}
+    assert states == {"/a.pdf": "published", "/b.pdf": "published", "/c.pdf": "ok"}
+    assert R.reconcile_publish(r["id"], str(plan), 0, work=str(tmp_path)) == 0          # nothing twice
