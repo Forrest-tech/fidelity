@@ -45,7 +45,7 @@ who tests what) are in `CLAUDE.md` §2 and are not repeated here. Background: `d
 |---|---|---|---|
 | Q-1 | The room's threshold is about accuracy only (default 99 %). Number differences and rule checks are places to look at in Compare & review, never a reason to hold a file that meets the threshold. | 1.0.11 | `test_scoring.py`, `test_rooms.py` |
 | Q-2 | A scan's figure is the two OCR engines' agreement, not an error rate. Agreement ≥ 80 % counts as reached; under 80 % waits for a person, with the reason shown. | 1.0.5, 1.0.28 | `test_scan_state.py` |
-| Q-3 | Drawings (labels of one project, no clauses) and image files whose engines agree on under 50 % are distilled but **not for the library**; they show in grey, not as problems. A PDF is never a "picture". | 1.0.35, 1.0.39 | `test_rooms.py`, `test_drawing_visual.py` |
+| Q-3 | Drawings (labels of one project, no clauses) and image files whose engines agree on under 50 % are distilled and **published in their own folder**, `_Drawings and pictures/<same path>.md`; a drawing's file says it holds labels and dimensions of one project, a picture's says the engines agree on only so much. They need no threshold and count as ready to accept. A PDF is never a "picture". | 1.0.35, 1.0.39, 1.0.42 | `test_rooms.py`, `test_accept.py`, `test_drawing_visual.py` |
 | Q-4 | Every file is distilled and may be published; duplicates and older editions are information only. | before 1.0.1 | `test_editions.py` |
 | Q-5 | Small documents are not marked down for a few stray characters; bookmarks to other files and export-tool bookmarks that print nothing on their page are not expected headings. | 1.0.28, 1.0.38 | `test_scoring.py`, `test_structure_as.py` |
 | Q-6 | Visible state names: Accepted, Published, Below, Pending, Unprocessable (with reason), Not for the library (was "Skipped"). | 1.0.38 | `test_rooms.py`, `distill.test.tsx` |
@@ -96,4 +96,5 @@ who tests what) are in `CLAUDE.md` §2 and are not repeated here. Background: `d
 | 2026-11-30 | Q-2 | A scan judged by the 99 % accuracy threshold | Agreement of two engines is not an error rate; a fixed 99 % would let a broken scan through |
 | 2026-12-01 | Q-3 | PDFs with agreement under 50 % also counted as pictures | Every document is published; only image files are pictures |
 | 2026-12-01 | PUB-4 | Every accepted document was staged first | New documents need no swap; staging made big publishes slow |
+| 2026-12-01 | Q-3 | Drawings and pictures were distilled but not published (grey, "not for the library") | Everything that can be distilled is distilled and published; they go in a folder of their own with a notice |
 | 2026-12-01 | Q-6 | State name "Skipped" | Read as "not processed"; the files were processed, just not for the library |

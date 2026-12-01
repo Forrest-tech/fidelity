@@ -34,7 +34,7 @@ export interface FileRow {
   scan?: boolean;
   /** a person put the file aside: runs leave it until it is continued */
   parked?: boolean;
-  /** a drawing, or a picture the OCR engines hardly agree on: distilled, not published to the library */
+  /** a drawing, or a picture the OCR engines hardly agree on: distilled and published in the folder _Drawings and pictures */
   drawing?: boolean;
   picture?: boolean;
 }
@@ -596,8 +596,8 @@ export function RoomFiles({
                   // a skipped file names the file that covers it: the original of a duplicate, or the unlocked copy
                   const cover = f.edition?.cover_reason || "copy";
                   const detail = f.parked && (f.state === "pending" || f.state === "processing") ? t("pages.distill.parkedNote")
-                    : f.state === "skipped" && f.drawing ? t("pages.distill.drawingNote")
-                    : f.state === "skipped" && f.picture ? t("pages.distill.pictureNote")
+                    : (f.state === "ok" || f.state === "published" || f.state === "skipped") && f.drawing ? t("pages.distill.drawingNote")
+                    : (f.state === "ok" || f.state === "published" || f.state === "skipped") && f.picture ? t("pages.distill.pictureNote")
                     : f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
                     : f.state === "published" && f.covered_by ? t("pages.distill.edition.alsoPublished", { name: base(f.covered_by) })
                     : f.state === "skipped" && f.reason === "duplicate" ? t("pages.distill.dupOf", { name: base((f.detail || "").replace(/^same content as /, "")) })

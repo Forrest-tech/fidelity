@@ -353,10 +353,11 @@ def derive_state(row, room: dict) -> str:
     if all_places_confirmed(row):
         return "ok"                  # a person confirmed every place in Compare & review (the owner's decision)
     if is_drawing(row) or is_picture(row):
-        # A drawing (labels and dimensions of one project) or a picture the OCR engines hardly agree on is distilled
-        # but not published to the library: chat tools would take a project's numbers for rules, or read garbage
-        # (owner, 2026-12-01: "published but not searchable - what is the point?"). Grey, not a problem to solve.
-        return "skipped"
+        # A drawing (labels and dimensions of one project) or a picture the OCR engines hardly agree on has no score to
+        # judge it by, and is published all the same, in the folder "_Drawings and pictures" (owner, 2026-12-01:
+        # everything that can be distilled is distilled and published; the folder and a notice at the top of each file
+        # say what it is, so a project's numbers are not taken for rules).
+        return "ok"
     if is_scan(row):
         # A scan's figure is how often the two OCR engines agree, not an error rate (measured against a text layer, the
         # published reading is 99.7 % right where the engines agree on 89.6 %). The accuracy threshold does not apply to
@@ -376,6 +377,12 @@ def _parts(row) -> dict:
     except (TypeError, ValueError):
         return {}
     return p if isinstance(p, dict) else {}
+
+
+def publish_folder(row) -> str:
+    """The folder of the output a result goes to besides its own path: drawings and pictures have one of their own."""
+    from ..distill import accept as AC
+    return AC.DRAWINGS_FOLDER if is_drawing(row) or is_picture(row) else ""
 
 
 def is_drawing(row) -> bool:
@@ -1167,7 +1174,7 @@ def accept(room_id: str, user: str, rels=None, all_ok: bool = False, force: bool
         seen.add(r["rel"])
         if not r["out_dir"]:
             raise RoomError(409, f"{r['rel']}: its result is missing; run the room again")
-        items.append({"rel": r["rel"], "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
+        items.append({"rel": r["rel"], "folder": publish_folder(r), "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
                       "forced": derive_state(r, room) == "below", "by": user, "edition": _edition_out(r.get("edition"))})
     if not items:
         raise RoomError(409, "nothing to accept")
@@ -1188,7 +1195,7 @@ def restamp(room_id: str) -> dict:
         if not r["confirmed"] or not r["out_dir"]:
             continue
         at = _dt.datetime.fromtimestamp(r["confirmed_at"]).astimezone().isoformat(timespec="seconds") if r["confirmed_at"] else None
-        items.append({"rel": r["rel"], "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
+        items.append({"rel": r["rel"], "folder": publish_folder(r), "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
                       "forced": SC.decide(r["accuracy"], room["threshold"]) == "below",
                       "by": r["confirmed_by"] or "", "at": at, "edition": _edition_out(r.get("edition"))})
     if not items:
@@ -1211,7 +1218,7 @@ def withdraw(room_id: str, rels: list) -> dict:
             raise RoomError(404, f"no such file in this room: {rel}")
         if not r["confirmed"] or not r["out_dir"]:
             raise RoomError(409, f"{rel} is not published")
-        items.append({"rel": rel, "out_dir": r["out_dir"], "content_hash": r["content_hash"], "withdraw": True})
+        items.append({"rel": rel, "folder": publish_folder(r), "out_dir": r["out_dir"], "content_hash": r["content_hash"], "withdraw": True})
     if not items:
         raise RoomError(409, "nothing to withdraw")
     return _queue_publish(room, items, None)
@@ -1333,7 +1340,7 @@ def compare_file(room: dict, rel: str) -> dict:
     r = _result_row(room, rel)
     try:
         live = L.open_live(target(room["dest"]))
-        out = L.compare(os.path.join(S.room_dir(room["id"]), "out", r["out_dir"]), AC.live_key(r["out_dir"]), live)
+        out = L.compare(os.path.join(S.room_dir(room["id"]), "out", r["out_dir"]), AC.live_key(r["out_dir"], None, publish_folder(r)), live)
     except L.LiveError as e:
         raise RoomError(e.status, e.message)
     return {"rel": rel, "dest": room["dest"]["link"], "accuracy": r["accuracy"], "state": derive_state(r, room), **out}
@@ -1345,7 +1352,7 @@ def accept_impact(room: dict) -> dict:
     from ..distill import live as L
     if not room["dest"]:
         raise RoomError(422, "choose the output folder first")
-    keys = [AC.live_key(r["out_dir"]) for r in _files(room["id"]) if derive_state(r, room) == "ok" and r["out_dir"]]
+    keys = [AC.live_key(r["out_dir"], None, publish_folder(r)) for r in _files(room["id"]) if derive_state(r, room) == "ok" and r["out_dir"]]
     try:
         return L.impact(keys, L.open_live(target(room["dest"])))
     except L.LiveError as e:

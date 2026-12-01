@@ -564,9 +564,10 @@ def test_the_problem_files_are_the_ones_a_rerun_takes():
     assert R.problem_rels(r["id"]) == ["/low.pdf"]                    # a DRM lock does not go away with a rerun
 
 
-def test_drawings_and_pictures_are_grey_and_a_rerun_leaves_fixed_reasons_alone():
+def test_drawings_and_pictures_are_published_and_a_rerun_leaves_fixed_reasons_alone():
     """Owner, 2026-12-01: 360 drawings and 99 unreadable pictures stood as 'below'; 'Rerun problem files (942)'
-    counted 442 files of a type nobody can read."""
+    counted 442 files of a type nobody can read. Later the same day: drawings and pictures are distilled AND published
+    (in a folder of their own), nothing that can be distilled is left out."""
     from app import db
     from app.jobs import rooms as R
     r = R.create_room("N2", "t")
@@ -585,7 +586,10 @@ def test_drawings_and_pictures_are_grey_and_a_rerun_leaves_fixed_reasons_alone()
     con.close()
     room = R.get_room(r["id"])
     st = {f["rel"]: R.derive_state(f, room) for f in R._files(r["id"])}
-    assert st["/DETAILS SHEET 2.pdf"] == "skipped" and st["/MicrosoftTeams-image.png"] == "skipped"
+    assert st["/DETAILS SHEET 2.pdf"] == "ok" and st["/MicrosoftTeams-image.png"] == "ok"        # published, not left out
+    by = {f["rel"]: f for f in R._files(r["id"])}
+    assert R.publish_folder(by["/DETAILS SHEET 2.pdf"]) == "_Drawings and pictures" and R.publish_folder(by["/MicrosoftTeams-image.png"]) == "_Drawings and pictures"
+    assert R.publish_folder(by["/brochure.pdf"]) == "" and R.publish_folder(by["/bad scan.pdf"]) == ""   # a PDF keeps its own place
     assert st["/bad scan.pdf"] == "below"                                  # a PDF is never left out for its agreement
     assert st["/poor scan.pdf"] == "below" and st["/brochure.pdf"] == "below"
     assert R.problem_rels(r["id"]) == ["/bad scan.pdf", "/brochure.pdf", "/net.pdf", "/poor scan.pdf"]

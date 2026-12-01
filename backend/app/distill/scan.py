@@ -138,6 +138,11 @@ def _clear_previous(out_root: str, rel_dir: str, name: str, fn: str):
             pass
 
 
+LOW_READING_AGREEMENT = 0.5
+LOW_READING_NOTICE = ("> **Picture or poor scan.** The two OCR engines agree on only {pct} % of the words, so this text "
+                      "may contain errors. Check the source file before relying on it.")
+
+
 def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, engines=None, max_pages=400,
                  via="scan"):
     t0 = time.time()
@@ -210,6 +215,10 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
     if L.note(lic):
         fm.append(f"licence: {R._yaml_str(L.note(lic))}")
     fm += ["---", ""]
+    agree = [p.agreement for p in pages if p.agreement is not None]
+    if agree and sum(agree) / len(agree) < LOW_READING_AGREEMENT:      # a photo, a drawing as an image, a form
+        fm.insert(fm.index("---", 1), "reading: low")
+        fm += [LOW_READING_NOTICE.format(pct=round(100 * sum(agree) / len(agree))), ""]
     base = os.path.join(out_root, rel_dir) if ok else os.path.join(out_root, "_pending", rel_dir)
     os.makedirs(base, exist_ok=True)
     fn = os.path.basename(rel_path) + ".md"
