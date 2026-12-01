@@ -536,8 +536,8 @@
         "partial": "Partly done",
         "done": "Done",
         "runningOf": "Running {{i}}/{{n}}",
-        "waitsFor": "after “{{name}}” writes the library",
-        "waitsForLong": "“{{name}}” is writing to the same output folder; this starts as soon as it is done. One library takes one writer at a time so the records do not mix; it has nothing to do with the cores."
+        "waitsFor": "after “{{name}}” writes the same documents",
+        "waitsForLong": "“{{name}}” is writing some of the same documents to this library; this starts as soon as it is done (one document cannot be written twice at once). Publishes of different documents run together; it has nothing to do with the cores."
       },
       "state": {
         "pending": "Not distilled",

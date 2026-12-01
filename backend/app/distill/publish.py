@@ -147,6 +147,11 @@ class Publisher:
         rel_dir = os.path.join(os.path.dirname(self.manifest_path.rstrip(os.sep)), "..", "releases")
         rel_dir = os.path.normpath(rel_dir)
         os.makedirs(rel_dir, exist_ok=True)
+        from .ledger import locked
+        with locked(rel_dir):                              # two publishes at once must not take one number
+            return self._release_note(rel_dir, changed)
+
+    def _release_note(self, rel_dir, changed):
         existing = [f for f in os.listdir(rel_dir) if re.match(r"^\d{4}-.*\.json$", f)]
         if any(f.endswith(f"-{self.run}.json") for f in existing):
             return None                                              # this run already has its note
