@@ -560,7 +560,8 @@
         "drm": "DRM-protected",
         "program": "program file, not a document",
         "media": "video or sound, not a document",
-        "archive": "archive, the files inside are not read yet"
+        "archive": "archive, could not be opened",
+        "unpacked": "archive, its files are distilled on their own"
       },
       "input": "Input",
       "output": "Output folder",
@@ -909,7 +910,8 @@
         "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium…) and opens only in their viewer. DRM is never broken: please supply a copy without DRM.",
         "program": "A program or installer file, not a document: there is nothing to distill.",
         "media": "A video or sound recording, not a document: there is nothing to distill.",
-        "archive": "A compressed archive (.7z, .zip, .rar): the files inside are not read yet."
+        "archive": "This archive could not be opened: a .rar, a password, or a damaged file.",
+        "unpacked": "An archive: it was unpacked on this machine and the documents inside are distilled in a folder of the same name. The input folder is not changed."
       },
       "emptyRoomHint": "Empty: no input folder yet",
       "setUp": "Set up",

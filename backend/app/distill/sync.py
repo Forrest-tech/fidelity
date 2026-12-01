@@ -781,6 +781,11 @@ def main(argv=None):
 def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out, rledger, cache,
                  dest_root, stage_root, archive_root):
     before = _retry(src.snapshot, "listing the input folder")   # also the first call: signing in to Dropbox
+    # the documents inside archives are files of the run too (WSA 02-2002 came as Content.7z, 2026-12-01)
+    from . import archives as AR
+    if any(AR.is_archive(r_) for r_ in before):
+        src = AR.ArchiveSource(src, a.work, SUPPORTED)
+        before = src.expand(before, _retry)
     print(f"files to check: {sum(1 for r in before if r.lower().endswith(SUPPORTED))}", flush=True)
     report = {"source": src.label, "source_provider": src.provider, "dest": dest_root,
               "dest_provider": dst.provider if dst else "", "run": stamp, "documents": []}
@@ -803,6 +808,18 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     plan = []
     for rel, f in sorted(before.items()):
         name = rel.rsplit("/", 1)[-1]
+        opened = src.status(rel) if isinstance(src, AR.ArchiveSource) else None
+        if opened is not None:                    # an archive: its documents are listed on their own
+            if opened.get("error"):
+                print(f"skip (archive not opened: {opened['error']}): {rel}", flush=True)
+                ev.emit("file", rel=rel, kind=kind_of(rel), outcome="unprocessable", reason="archive",
+                        detail=f"{SC.REASONS['archive']} {opened['error']}")
+            else:
+                n = len(opened["members"])
+                print(f"archive opened: {n} document(s) in {AR.folder_of(rel)}/  [{rel}]", flush=True)
+                ev.emit("file", rel=rel, kind=kind_of(rel), outcome="skipped", reason="unpacked",
+                        detail=f"{n} document(s) inside, distilled in {AR.folder_of(rel).rsplit('/', 1)[-1]}/")
+            continue
         if not rel.lower().endswith(SUPPORTED):
             why = SC.not_a_document(rel)
             if why:                       # a program, a video: not a document, listed in grey (owner, 2026-12-01)
