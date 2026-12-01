@@ -533,3 +533,18 @@ def test_a_publish_stopped_part_way_marks_what_is_already_in_the_library(tmp_pat
     states = {f["rel"]: R.derive_state(f, R.get_room(r["id"])) for f in R._files(r["id"])}
     assert states == {"/a.pdf": "published", "/b.pdf": "published", "/c.pdf": "ok"}
     assert R.reconcile_publish(r["id"], str(plan), 0, work=str(tmp_path)) == 0          # nothing twice
+
+
+def test_a_run_that_ends_leaves_no_file_marked_busy_or_publishing():
+    from app import db
+    from app.jobs import rooms as R
+    r = R.create_room("E", "t")
+    con = db.trust_rw()
+    for rel, act in (("/a.pdf", "processing"), ("/b.pdf", "publishing")):
+        R.apply_event(con, r["id"], "j", {"t": 1.0, "type": "file", "rel": rel, "kind": "pdf", "outcome": "result",
+                                          "accuracy": 99.5, "diffs": 0, "number_diffs": 0, "parts": {}, "pages": 1})
+        con.execute("UPDATE room_file SET activity=? WHERE room_id=? AND rel=?", (act, r["id"], rel))
+    con.commit()
+    con.close()
+    R.end_activity(r["id"])
+    assert {R.derive_state(f, R.get_room(r["id"])) for f in R._files(r["id"])} == {"ok"}

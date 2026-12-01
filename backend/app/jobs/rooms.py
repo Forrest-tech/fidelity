@@ -980,7 +980,10 @@ def end_activity(room_id: str):
     def _do():
         con = db.trust_rw()
         try:
-            con.execute("UPDATE room_file SET activity=NULL WHERE room_id=? AND activity='processing'", (room_id,))
+            # 'publishing' too: a cancelled publish left 428 files 'accepting' for good, so accepting again found
+            # none to send (2026-12-01)
+            con.execute("UPDATE room_file SET activity=NULL WHERE room_id=? AND activity IN ('processing', 'publishing')",
+                        (room_id,))
             con.commit()
         finally:
             con.close()
