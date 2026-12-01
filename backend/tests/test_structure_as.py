@@ -242,3 +242,46 @@ def test_cross_reference_order_survives_lettered_and_numbered_clause_parts():
     key = lambda c: [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in c.split(".")]
     assert sorted(ids, key=key)[0] == "1.8.2" and len(sorted(ids, key=key)) == 5
     assert R.cited_clauses("see Clause 5.A and Clauses 5.1 and 5.10")
+
+
+def test_a_chapter_printed_as_chapter_n_matches_an_outline_entry_numbered_n(tmp_path):
+    """Rheem Hot Water Manual (2026-12-01): outline "11. Solar Water Heaters", the page prints "Chapter 11" over the
+    title on three lines; five of six chapters were reported as missing headings at 100 % text and numbers."""
+    import pymupdf
+    from app.distill import pdf_extract as PE
+    from app.distill import structure as ST
+    doc = pymupdf.open()
+    for n, title in ((1, ["Solar Water", "Heaters -", "Commercial"]), (2, ["Selection Of", "Water Heaters"])):
+        pg = doc.new_page()
+        pg.insert_text((72, 100), f"Chapter {n}", fontsize=16)
+        y = 140
+        for line in title:
+            pg.insert_text((72, y), line, fontsize=22, fontname="hebo")
+            y += 30
+        pg.insert_text((72, 300), "This chapter covers the design and operation of the systems described here in detail.", fontsize=9)
+    doc.set_toc([[1, "1. Solar Water Heaters - Commercial", 1], [1, "2. Selection Of Water Heaters", 2]])
+    path = tmp_path / "manual.pdf"
+    doc.save(path)
+    pages, meta = PE.extract_pdf(str(path))
+    entries = ST.normalize_toc(meta["toc"])
+    assert ST.match_headings(pages, entries) == []
+    # a title that really is missing is still reported
+    assert [e.title for e in ST.match_headings(pages, ST.normalize_toc([[1, "3. A Chapter That Is Not There", 2]]))] == ["3. A Chapter That Is Not There"]
+
+
+def test_an_appendix_heading_is_not_touched_by_the_chapter_label_rule(tmp_path):
+    """The label rule is for outline entries that start with a number; "APPENDIX A - TITLE" must keep matching as it did
+    (the first version of the rule turned 5 unmatched headings of AS 5601.1 into 22)."""
+    import pymupdf
+    from app.distill import pdf_extract as PE
+    from app.distill import structure as ST
+    doc = pymupdf.open()
+    pg = doc.new_page()
+    pg.insert_text((72, 100), "APPENDIX A - NORMATIVE REFERENCES", fontsize=16, fontname="hebo")
+    pg.insert_text((72, 200), "The following documents are referred to in this Standard and are listed here for use.", fontsize=9)
+    doc.set_toc([[1, "APPENDIX A - NORMATIVE REFERENCES", 1]])
+    path = tmp_path / "appendix.pdf"
+    doc.save(path)
+    pages, meta = PE.extract_pdf(str(path))
+    assert ST.match_headings(pages, ST.normalize_toc(meta["toc"])) == []
+

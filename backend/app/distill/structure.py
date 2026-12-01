@@ -207,6 +207,11 @@ def printed_on_page(pages, e) -> bool:
     return False
 
 
+# "Chapter 11" printed over the title, while the outline says "11. Title" (Rheem Hot Water Manual, 2026-12-01: five of
+# its six chapters were reported as missing headings, text and numbers at 100 %)
+_LABEL_WORD = re.compile(r"^(?:chapter|section|part)(?=\d)", re.I)
+
+
 def match_headings(pages, entries):
     """Attach each TOC entry to the row that prints it. Returns unmatched entries."""
     rows = [it for pg in pages for it in pg.items if isinstance(it, Row)]
@@ -238,7 +243,12 @@ def match_headings(pages, entries):
                 if r.kind == "heading" or (r.box is not None and not r.all_bold):
                     continue
                 rk = key(r.text)
-                if numbered and r.kind == "row":
+                labelled = False
+                if tk[:1].isdigit():                   # the row starts with a label word the outline leaves out
+                    m_label = _LABEL_WORD.match(rk)
+                    if m_label and len(rk) > len(m_label.group(0)):
+                        rk, labelled = rk[m_label.end():], True
+                if numbered and r.kind == "row" and not labelled:
                     ms = _MARGIN_STAMP.match(r.text)
                     sk = key(ms.group(0)) if ms else ""
                     if sk and rk[len(sk):].startswith(tk) and _split_row(pages, rows, i, len(sk), first_row_of_page):
@@ -246,12 +256,13 @@ def match_headings(pages, entries):
                 # a one-letter typo in the bookmark ("admiztures") must not lose the heading
                 near = (numbered and len(tk) >= 10 and len(rk) >= len(tk) and not rk.startswith(tk)
                         and sum(x != y for x, y in zip(rk, tk)) <= 1)
-                if not rk or not (rk.startswith(tk) or near or (len(rk) >= 4 and tk.startswith(rk))):
+                if not rk or not (rk.startswith(tk) or near or (len(rk) >= 4 and tk.startswith(rk))
+                                  or (labelled and tk.startswith(rk))):      # "Chapter 11" alone is the number "11"
                     continue
                 if near and len(rk) == len(tk):
                     found = (i, i)
                     break
-                if numbered and r.kind == "row" and len(rk) > len(tk) and (rk.startswith(tk) or near):
+                if numbered and r.kind == "row" and not labelled and len(rk) > len(tk) and (rk.startswith(tk) or near):
                     # run-in heading: only accept it when it is the first words of the row
                     if _split_row(pages, rows, i, len(tk), first_row_of_page):
                         found = (i, i)
