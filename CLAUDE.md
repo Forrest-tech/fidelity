@@ -4,7 +4,9 @@
 line there, and all later work starts from it, as code starts from `main`. A bug is the system differing from a line:
 fix it, the line stays. A change the owner asks for edits its line in the same PR and moves the old wording to
 "Replaced" with the reason. A new feature adds a line. Do not re-open a baseline line unless the owner asks. CI
-(`pr-rules`) fails a PR that changes the program without editing the baseline or ticking "Baseline: unchanged".
+(`pr-rules`) fails a PR that changes the program without editing the baseline or ticking "Baseline: unchanged";
+`test_baseline.py` fails when a test a line names does not exist. Precedence: CLAUDE.md §2 > BASELINE.md >
+PRODUCT_SPEC / REQUIREMENTS_V3 / KB_PLAN / ADRs (background). Open work: HANDOFF_PLAN.md.
 
 # CLAUDE.md — how to work on Fidelity
 
@@ -29,8 +31,9 @@ knowledge base, so every file is verified (target ≥ 99 % accuracy) before it i
   roles (viewer / reviewer / admin), sign-up with approval, e-mail, backups, system health. Chinese and English UI.
 - The everyday consumer is the Grok skill built from `adapters/` (see `docs/acceptance/`).
 
-Read first: `docs/REQUIREMENTS_V3.md` (current requirements and their status), `docs/PROMPT_V3.md` (how the owner
-wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/runbook/`.
+Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md` (what is open),
+`docs/PROMPT_V3.md` (how the owner wants requirements worked out). Background when needed: `docs/REQUIREMENTS_V3.md`,
+`docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/runbook/`.
 
 ## 2. The owner's standing rules (do not ask again)
 
@@ -141,16 +144,9 @@ wants requirements worked out), `docs/PRODUCT_SPEC.md`, `CONVENTIONS.md`, `docs/
 - macOS runs scripts with bash 3.2: under `set -u` a `$NAME` followed directly by Chinese text fails ("unbound
   variable"); write `${NAME}` (checked by `backend/tests/test_deploy_scripts.py`, 2026-11-29).
 
-## 6. Open items (2026-11-29)
+## 6. Open items
 
-- Verify on the owner's Mac after updating: OCR speed per page, several files read at once, the emulation warning.
-- Done 2026-11-29: both Dropbox redirect URIs (`http://127.0.0.1:8000/…/storage/dropbox/callback` and the
-  `localhost` one) are registered on the app `fidelity-distill-forrest`. The connect page should still name the URI to
-  register (as the Google one does) — open UI item.
-- A few server error messages are still English only.
-- GitGuardian: an old commit holds the former fixed e2e test password (a throw-away test database); the owner closes
-  the incident as a test credential.
-- Remaining P1/P2 items: see `docs/REQUIREMENTS_V3.md`.
+Open work is kept in one place only: `docs/HANDOFF_PLAN.md` (section "Open items"). Not here.
 
 ## 7. Release number (owner, 2026-11-30)
 
