@@ -671,3 +671,24 @@ describe("pausing one file from the run panel", () => {
     });
   });
 });
+
+describe("a folder of this computer", () => {
+  it("is chosen by browsing, then checked like a pasted path", async () => {
+    const calls = api("admin", [room({ source: null })], (url) => {
+      if (url.includes("/folders/local?path=%2FUsers%2Fme%2FCode")) return { body: { path: "/Users/me/Code", root: "/Users/me", parent: "/Users/me", folders: [] } };
+      if (url.includes("/folders/local?path=%2FUsers%2Fme")) return { body: { path: "/Users/me", root: "/Users/me", parent: "", folders: [{ name: "Code", path: "/Users/me/Code" }] } };
+      if (url.includes("/folders/local")) return { body: { path: "", root: "", parent: null, folders: [{ name: "/Users/me", path: "/Users/me" }] } };
+      if (url.includes("/folders/link")) return { body: { link: "/Users/me/Code", name: "Code", in_account: false, path: null, local: true, files: 3, supported: 3, size_mb: 1.2, complete: true } };
+      return undefined;
+    });
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click((await screen.findAllByRole("button", { name: /Choose a folder for Input/ }))[0]);
+    await u.click(await screen.findByRole("button", { name: "Choose a folder on this computer…" }));
+    await u.click(await screen.findByRole("button", { name: /\/Users\/me/ }));
+    await u.click(await screen.findByRole("button", { name: /Code/ }));
+    await u.click(await screen.findByRole("button", { name: "Choose this folder" }));
+    expect(await screen.findByText("Use this folder as the input")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/folders/link?url=%2FUsers%2Fme%2FCode"))).toBe(true);
+  });
+});

@@ -127,6 +127,27 @@ class LocalSource:
         return {"id": rel, "rev": str(st.st_mtime_ns), "size": st.st_size}
 
 
+_HIDDEN_DIRS = {"Library", "Applications", "Public", "node_modules", "__pycache__"}
+
+
+def subfolders(path: str = "") -> dict:
+    """One level of this computer's folders for the page's folder chooser. Without a path: the allowed roots."""
+    if not path:
+        return {"path": "", "root": "", "parent": None, "folders": [{"name": r, "path": r} for r in roots()]}
+    base = folder(path)
+    root = next(r for r in roots() if base == r or base.startswith(r + "/"))
+    out = []
+    try:
+        for e in os.scandir(base):
+            if e.is_dir(follow_symlinks=False) and _visible(e.name) and e.name not in _HIDDEN_DIRS:
+                out.append({"name": e.name, "path": os.path.join(base, e.name)})
+    except PermissionError as e:
+        raise ValueError(f"this folder cannot be read: {base}") from e
+    out.sort(key=lambda f: f["name"].lower())
+    parent = os.path.dirname(base)
+    return {"path": base, "root": root, "parent": parent if is_local(parent) else "", "folders": out}
+
+
 def inspect(link: str, limit: int = 20000) -> dict:
     """What a local folder holds, read before it becomes a room's input (the page's "Check")."""
     from .office import SUPPORTED
