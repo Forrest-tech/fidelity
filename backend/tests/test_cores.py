@@ -11,6 +11,7 @@ def test_a_chosen_core_count_bounds_the_capacity_and_can_go_back_to_automatic(tm
     monkeypatch.delenv("FIDELITY_CAPACITY_POINTS", raising=False)
     monkeypatch.setattr(C, "cpu_count", lambda: 12)
     monkeypatch.setattr(C, "auto_points", lambda *a: 12)
+    monkeypatch.setattr(C, "available_memory_bytes", lambda: None)      # the test machine's free memory must not count
     assert C.chosen() is None and C.points(avail=None) == 12
     assert C.choose(8) == 8 and C.points(avail=None) == 8
     assert C.choose(40) == 12 and C.choose(0) == 1                    # never more than the machine, at least one
@@ -22,6 +23,7 @@ def test_lowering_the_cores_reaches_a_running_run(tmp_path, monkeypatch):
     monkeypatch.delenv("FIDELITY_CAPACITY_POINTS", raising=False)
     monkeypatch.setattr(C, "cpu_count", lambda: 12)
     monkeypatch.setattr(C, "auto_points", lambda *a: 12)
+    monkeypatch.setattr(C, "available_memory_bytes", lambda: None)      # the test machine's free memory must not count
     db.init_trust()
     r = R.create_room("Big", "t")
     con = db.trust_rw()
@@ -61,6 +63,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.delenv("FIDELITY_CAPACITY_POINTS", raising=False)
     monkeypatch.setattr(C, "cpu_count", lambda: 12)
     monkeypatch.setattr(C, "auto_points", lambda *a: 12)
+    monkeypatch.setattr(C, "available_memory_bytes", lambda: None)      # the test machine's free memory must not count
     db.init_trust()
     con = db.trust_rw()
     con.execute("DELETE FROM job")
