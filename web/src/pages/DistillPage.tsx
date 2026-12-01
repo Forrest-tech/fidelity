@@ -655,7 +655,7 @@ function DraftRoom({ initial, restored, onSaved, onDiscard }: {
     if (!d.source.trim()) return Promise.reject(new Error(t("pages.distill.draftNeedsInput")));
     if (overlap) return Promise.reject(new Error(t("pages.distill.overlap")));
     return create.mutateAsync();
-  } : null);
+  } : null, () => keepDraft(null));
   return (
     <section className="fx-room open fx-draft" aria-label={t("pages.distill.draftTitle")}>
       <div className="fx-room-h">
