@@ -406,6 +406,10 @@ def _supervise(job, proc, p, report):
         if reader:
             reader.poll()                                      # the last events, also when the run ended early
             try:
+                if p.get("publish_from"):
+                    # a publish stopped part-way (cancelled, the machine restarted): what is already in the library
+                    # counts as published, so accepting again sends only the rest (owner, 2026-12-01)
+                    rooms.reconcile_publish(p["room_id"], p["publish_from"], job.get("created_at") or 0)
                 rooms.end_activity(p["room_id"])
             except Exception:                                  # noqa: BLE001 - bookkeeping must never fail the job
                 pass

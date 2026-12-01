@@ -122,6 +122,9 @@ class Publisher:
             low = path.lower()
             return low in live_low or any(p.startswith(low + "/") for p in live_low)
         todo = [k for k, d in self.docs.items() if d["state"] == "staged"]
+        if todo and hasattr(self.s, "move_many") and self._history():
+            self._promote_batched(todo, replaces, in_library, progress)
+            todo = [k for k in todo if self.docs[k]["state"] == "staged"]      # what a batch left, one by one
         for n, key in enumerate(todo, 1):
             d = self.docs[key]
             for old in [key] + list((replaces or {}).get(key, [])):
@@ -133,7 +136,7 @@ class Publisher:
             d["state"] = "promoted"
             self._save()
             if progress:
-                progress(n, len(todo))
+                progress(n, len(todo), key)
         self._tidy_staging()
         self.release_note()
 
@@ -187,6 +190,35 @@ class Publisher:
         with open(base + ".md", "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines))
         return note
+
+    def _promote_batched(self, todo, replaces, in_library, progress):
+        """Promote in Dropbox batches: first the way back for every old version is written (revision tokens), then
+        the old versions are deleted in batches and the new ones moved in, in batches. Anything a batch could not do
+        stays 'staged' and is done one by one by the caller."""
+        old_paths = []
+        for key in todo:
+            d = self.docs[key]
+            for old in [key] + list((replaces or {}).get(key, [])):
+                if old in d["archived"] or old in {t["key"] for t in d.get("trashed", [])}:
+                    continue
+                if in_library(self._live(old)):
+                    d.setdefault("trashed", []).append({"key": old, "tokens": self.s.revisions(self._live(old))})
+                    old_paths.append(self._live(old))
+        self._save()                                             # the way back is on disk before anything goes
+        if old_paths:
+            for p in self.s.delete_many(old_paths):
+                self._retry(lambda p=p: self.s.delete(p), done=lambda p=p: not self.s.list(p))
+        pairs = [(self._staged(k), self._live(k)) for k in todo]
+        failed = set(self.s.move_many(pairs))
+        done = 0
+        for key, pair in zip(todo, pairs):
+            if pair in failed:
+                continue
+            self.docs[key]["state"] = "promoted"
+            done += 1
+            if progress:
+                progress(done, len(todo), key)
+        self._save()
 
     def _history(self) -> bool:
         return hasattr(self.s, "revisions") and hasattr(self.s, "restore")

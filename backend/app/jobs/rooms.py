@@ -1156,6 +1156,48 @@ def withdraw(room_id: str, rels: list) -> dict:
     return _queue_publish(room, items, None)
 
 
+def reconcile_publish(room_id: str, plan_path: str, since: float, work: str | None = None) -> int:
+    """Mark as published the documents of a publish plan that its run already moved into the library, by the run's
+    own record (state 'promoted'). Returns how many were newly marked."""
+    import glob
+    from ..distill import dropbox_io as D
+    try:
+        with open(plan_path, encoding="utf-8") as f:
+            items = json.load(f).get("items") or []
+    except (OSError, ValueError):
+        return 0
+    by_key = {}
+    for it in items:
+        k = (it.get("out_dir") or "").replace("\\", "/")
+        by_key[(k[len("_pending/"):] if k.startswith("_pending/") else k).lower()] = it
+    promoted = set()
+    folder = os.path.join(work or os.path.join(D.DATA_DIR, "work"), "publish")
+    for m in glob.glob(os.path.join(folder, "publish-*.json")):
+        try:
+            if os.path.getmtime(m) < since:
+                continue
+            with open(m, encoding="utf-8") as f:
+                docs = json.load(f).get("docs") or {}
+        except (OSError, ValueError):
+            continue
+        promoted |= {k.lower() for k, d in docs.items() if d.get("state") == "promoted"}
+    hits = [it for k, it in by_key.items() if k in promoted]
+    if not hits:
+        return 0
+    con = db.trust_rw()
+    n = 0
+    try:
+        for it in hits:
+            cur = con.execute("UPDATE room_file SET activity=NULL, confirmed=1, confirmed_at=COALESCE(confirmed_at, ?), "
+                              "updated_at=? WHERE room_id=? AND rel=? AND COALESCE(confirmed,0)=0",
+                              (db.now(), db.now(), room_id, it.get("rel")))
+            n += cur.rowcount
+        con.commit()
+    finally:
+        con.close()
+    return n
+
+
 def _queue_publish(room: dict, items: list, user: str | None) -> dict:
     from .queue import queue
     room = ensure_paths(room)

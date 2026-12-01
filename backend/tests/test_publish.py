@@ -309,9 +309,73 @@ def test_promoting_many_documents_lists_the_folders_once_and_says_how_far_it_is(
     real = st.list
     st.list = lambda path: calls.append(path) or real(path)
     seen = []
-    pub.promote(progress=lambda n, total: seen.append((n, total)))
+    pub.promote(progress=lambda n, total, key=None: seen.append((n, total)))
     assert st.files["/kb/2025/D7.pdf.md"] == b"doc 7" and st.files["/kb/2025/Old.pdf.md"] == b"new"
     assert seen[0] == (1, 31) and seen[-1] == (31, 31)
     per_doc = [p for p in calls if p not in ("/staging/r1", "/kb")]
     assert len(per_doc) <= 31 * 2          # only the moves' own checks; before: about 4 listings per document
     assert calls.count("/staging/r1") == 1 and calls.count("/kb") == 1
+
+
+class BatchStore(FakeStore):
+    """A store with history and batch moves/deletes, like Dropbox."""
+
+    def __init__(self):
+        super().__init__()
+        self.trash, self.batches, self.fail = {}, [], set()
+
+    def revisions(self, path):                                         # Dropbox restores by revision, not by path
+        return [[p, "rev-" + self.files[p].decode()] for p in self.list(path)]
+
+    def restore(self, tokens):
+        for p, rev in tokens:
+            self.files[p] = self.trash.pop((p, rev))
+
+    def delete(self, path):
+        for p in list(self.list(path)):
+            data = self.files.pop(p)
+            self.trash[(p, "rev-" + data.decode())] = data
+
+    def delete_many(self, paths):
+        self.batches.append(("delete", len(paths)))
+        for p in paths:
+            self.delete(p)
+        return []
+
+    def move_many(self, pairs):
+        self.batches.append(("move", len(pairs)))
+        failed = [pr for pr in pairs if pr[0] in self.fail]
+        for src, dst in pairs:
+            if (src, dst) not in failed:
+                self.move(src, dst)
+        return failed
+
+
+def test_promote_uses_batches_keeps_the_way_back_and_does_a_failed_one_alone(tmp_path):
+    """2026-12-01: one move and one delete per document took ~10 s each once Dropbox slowed the writes."""
+    st = BatchStore()
+    _, pub = make(tmp_path, store=st)
+    st.files["/kb/2025/Old.pdf.md"] = b"old"
+    for i in range(20):
+        pub.stage(f"2025/D{i}.pdf.md", {"": f"doc {i}".encode()})
+    pub.stage("2025/Old.pdf.md", {"": b"new"})
+    st.fail = {"/staging/r1/2025/D3.pdf.md"}                            # Dropbox refused this one in the batch
+    seen = []
+    pub.promote(progress=lambda n, total, key=None: seen.append((n, total)))
+    assert st.batches == [("delete", 1), ("move", 21)]
+    assert st.files["/kb/2025/D3.pdf.md"] == b"doc 3" and st.files["/kb/2025/Old.pdf.md"] == b"new"
+    assert all(d["state"] == "promoted" for d in pub.docs.values())
+    pub.rollback()
+    assert st.files["/kb/2025/Old.pdf.md"] == b"old" and "/kb/2025/D7.pdf.md" not in st.files
+
+
+def test_each_document_is_reported_as_soon_as_it_is_in(tmp_path):
+    """Owner, 2026-12-01: a file's row should turn 'published' as soon as it is in, not all at the end."""
+    from app.distill import sync as SY
+    st = BatchStore()
+    _, pub = make(tmp_path, store=st)
+    for i in range(3):
+        pub.stage(f"2025/D{i}.pdf.md", {"": b"x"})
+    order = []
+    pub.promote(progress=SY._promote_progress(None, lambda k: order.append((k, k.replace("2025/", "/kb/2025/") in st.files))))
+    assert [k for k, _ in order] == ["2025/D0.pdf.md", "2025/D1.pdf.md", "2025/D2.pdf.md"]

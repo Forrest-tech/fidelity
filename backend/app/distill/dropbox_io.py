@@ -324,6 +324,55 @@ class SafeWriter:
         self.check(path)
         self.dbx.files_delete_v2(path)
 
+    def _wait_batch(self, launch, check):
+        """Wait for a Dropbox batch job; returns its result entries (an empty list when it ran at once)."""
+        import time as _t
+        if launch.is_complete():
+            return launch.get_complete().entries
+        job, delay = launch.get_async_job_id(), 0.5
+        while True:
+            st = check(job)
+            if st.is_complete():
+                return st.get_complete().entries
+            if st.is_failed():
+                raise RuntimeError(f"Dropbox batch failed: {st.get_failed()}")
+            _t.sleep(delay)
+            delay = min(delay * 1.5, 5)
+
+    def move_many(self, pairs, chunk: int = 900) -> list:
+        """Many server-side moves in Dropbox batches (one write lock for up to ~1000 moves, as Dropbox advises for
+        bulk work; one by one, 638 moves into one library took about 10 s each once Dropbox slowed the writes,
+        2026-12-01). Returns the pairs that failed, for the caller to try one by one."""
+        import dropbox
+        failed = []
+        for src, dst in pairs:
+            self.check(src)
+            self.check(dst)
+        for i in range(0, len(pairs), chunk):
+            part = pairs[i:i + chunk]
+            entries = [dropbox.files.RelocationPath(s, d) for s, d in part]
+            res = self._wait_batch(self.dbx.files_move_batch_v2(entries, autorename=False, allow_ownership_transfer=False),
+                                   self.dbx.files_move_batch_check_v2)
+            for pair, r in zip(part, res):
+                if not r.is_success():
+                    failed.append(pair)
+        return failed
+
+    def delete_many(self, paths, chunk: int = 900) -> list:
+        """Many deletes in Dropbox batches (to its 'Deleted files', recoverable). Returns the paths that failed."""
+        import dropbox
+        failed = []
+        for p in paths:
+            self.check(p)
+        for i in range(0, len(paths), chunk):
+            part = paths[i:i + chunk]
+            res = self._wait_batch(self.dbx.files_delete_batch([dropbox.files.DeleteArg(p) for p in part]),
+                                   self.dbx.files_delete_batch_check)
+            for p, r in zip(part, res):
+                if not r.is_success():
+                    failed.append(p)
+        return failed
+
     def upload_many(self, items: dict, workers: int = 6):
         """Upload many files the way Dropbox recommends for bulk writes: each file's bytes go up in its own upload
         session, several at once, and all of them are committed in one batch (one write lock instead of one per
@@ -491,8 +540,14 @@ class DropboxStore:
     def move(self, src, dst):
         self.w.move(src, dst)
 
+    def move_many(self, pairs) -> list:
+        return self.w.move_many(list(pairs))
+
     def delete(self, path):
         self.w.delete(path)
+
+    def delete_many(self, paths) -> list:
+        return self.w.delete_many(list(paths))
 
     def revisions(self, path):
         """[[path, rev], …] for every file under `path`: what rollback needs to bring them back after a delete."""

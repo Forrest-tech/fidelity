@@ -270,14 +270,17 @@ def _skip(a, ledger, rledger, rel, content_hash, known=None) -> bool:
     return a.dry_run or e["verdict"] not in ("PASS", "METADATA") or ledger.up_to_date(rel, content_hash, R.PIPELINE_VERSION)
 
 
-def _promote_progress(live):
+def _promote_progress(live, on_doc=None):
     """Moving staged documents into the library takes a while for hundreds of them: the page and the log say how far
-    it is (it stood at '603 of 603 done' for half an hour, 2026-12-01)."""
-    def step(n, total):
+    it is (it stood at '603 of 603 done' for half an hour, 2026-12-01), and each document is marked published as soon
+    as it is in (owner, 2026-12-01: not all of them at the end)."""
+    def step(n, total, key=None):
         if live is not None:
             live.set(promoting=[n, total])
         if n == 1 or n % 25 == 0 or n == total:
             print(f"  moving into the library {n}/{total}", flush=True)
+        if on_doc and key is not None:
+            on_doc(key)
     return step
 
 
@@ -342,10 +345,17 @@ def _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live
     if pending:
         replaces = {k: [k[:-len(".pdf.md")]] if k.endswith(".pdf.md") else [k + ".pdf.md"] for _, _, k, _ in pending}
         pub.by = ", ".join(sorted({it.get("by") for _, it, _, _ in pending if it.get("by")}))   # for the release note
-        pub.promote(replaces=replaces, progress=_promote_progress(live))
+        marked = set()
+
+        def mark(k):
+            for rel, it, key, n in pending:
+                if key == k and rel not in marked:
+                    marked.add(rel)
+                    ledger.record(rel, it["content_hash"], R.PIPELINE_VERSION, "PASS", f"{dest_root}/{key}", n)
+                    ev.emit("published", rel=rel, files=n, run=stamp)
+        pub.promote(replaces=replaces, progress=_promote_progress(live, mark))
         for rel, it, key, n in pending:
-            ledger.record(rel, it["content_hash"], R.PIPELINE_VERSION, "PASS", f"{dest_root}/{key}", n)
-            ev.emit("published", rel=rel, files=n, run=stamp)
+            mark(key)                                  # any the progress did not name
         report["published_run"] = stamp
         print(f"\npromoted {len(pending)} document(s); undo with: python -m app.distill.sync --rollback {stamp}", flush=True)
     for it in withdraw:                            # second copies of an edition: out of the live folder, archived
