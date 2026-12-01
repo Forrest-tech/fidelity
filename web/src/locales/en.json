@@ -1086,7 +1086,14 @@
       "coresN_other": "{{count}} cores",
       "coresWhy": "How many processor cores distilling may use. Lowered, a running run comes down once the files in hand are read, leaving the rest to other programs; raised, it applies from the next run.",
       "runNowShare": "Start now, sharing the cores with the rooms running now; they give up their share once the files in hand are read.",
-      "scanLowAgreement": "scan, the OCR engines agree on under 80 %: a person should look"
+      "scanLowAgreement": "scan, the OCR engines agree on under 80 %: a person should look",
+      "coresLabel": "Cores distilling may use",
+      "coreBusy": "Core {{n}}: distilling now",
+      "coreFree": "Core {{n}}: given to distilling, free now (click or drag to change)",
+      "coreLeft": "Core {{n}}: left for other programs (click to give it to distilling)",
+      "coresState": "in use {{busy}} · free {{free}} · left for other programs {{left}}",
+      "coresAutoShort": "Automatic",
+      "coresAutoWhy": "Back to automatic: distilling may use all {{n}} cores"
     },
     "corrections": {
       "title": "Correction library",

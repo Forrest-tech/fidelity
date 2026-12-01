@@ -1086,7 +1086,14 @@
       "coresN_other": "{{count}} 核",
       "coresWhy": "蒸馏最多用几个处理器核。调低后，正在运行的任务会在读完手上的文件后降下来，把其余的核留给其他软件；调高从下一次运行开始生效。",
       "runNowShare": "马上开始，和正在运行的蒸馏室平分处理器核；正在运行的会在读完手上的文件后让出一半。",
-      "scanLowAgreement": "扫描件，识别一致度低于 80%，需要人看"
+      "scanLowAgreement": "扫描件，识别一致度低于 80%，需要人看",
+      "coresLabel": "蒸馏可以用的处理器核",
+      "coreBusy": "第 {{n}} 核：正在蒸馏",
+      "coreFree": "第 {{n}} 核：分给蒸馏，现在空闲（点击或拖动可以调整）",
+      "coreLeft": "第 {{n}} 核：留给其他软件，蒸馏不用（点击可以分给蒸馏）",
+      "coresState": "使用中 {{busy}} · 空闲 {{free}} · 留给其他软件 {{left}}",
+      "coresAutoShort": "自动",
+      "coresAutoWhy": "恢复自动：蒸馏可以用全部 {{n}} 个核"
     },
     "corrections": {
       "title": "纠正库",
