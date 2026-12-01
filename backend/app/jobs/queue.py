@@ -37,6 +37,40 @@ def _rebalance():
         traceback.print_exc()
 
 
+def _publish_keys(row):
+    """The documents a publishing job writes (from its plan), or None when it is not one / cannot be read."""
+    import json
+    try:
+        plan = json.loads(row["rel"] or "{}").get("publish_from")
+        if not plan:
+            return None
+        with open(plan, encoding="utf-8") as f:
+            items = json.load(f).get("items") or []
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    keys = set()
+    for it in items:
+        k = (it.get("out_dir") or it.get("rel") or "").replace("\\", "/")
+        keys.add((k[len("_pending/"):] if k.startswith("_pending/") else k).lower())
+    return keys
+
+
+def _shares_dest(cand, running) -> bool:
+    """May this job write its output folder while the running jobs that write it go on? Two publishes into one
+    library may, when they write different documents (owner, 2026-12-01: 'when anything is free, run it'); the
+    ledger and the release numbering are locked between them. The same document twice still waits."""
+    mine = _publish_keys(cand)
+    if mine is None:
+        return False
+    for r in running:
+        if r["dest_key"] != cand["dest_key"]:
+            continue
+        theirs = _publish_keys(r)
+        if theirs is None or mine & theirs:
+            return False
+    return True
+
+
 def _parallel(row) -> bool:
     """Can this job read several files at once? (A room's distill run says so in its parameters.)"""
     import json
@@ -123,7 +157,7 @@ class JobQueue:
                         "SELECT * FROM job WHERE status='queued' ORDER BY COALESCE(priority,1) DESC, created_at").fetchall()
                     if not rows:
                         return None
-                    running = con.execute("SELECT points, dest_key FROM job WHERE status='running'").fetchall()
+                    running = con.execute("SELECT points, dest_key, rel FROM job WHERE status='running'").fetchall()
                     used = sum((r["points"] or 0) for r in running)
                     busy = {r["dest_key"] for r in running if r["dest_key"]}
                     cap = capacity.points()
@@ -134,7 +168,7 @@ class JobQueue:
                         # run this one and cannot"); the others wait for free cores as before
                         if pts and used and used + pts > cap and not (_parallel(cand) and _now(cand)):
                             continue
-                        if cand["dest_key"] and cand["dest_key"] in busy:
+                        if cand["dest_key"] and cand["dest_key"] in busy and not _shares_dest(cand, running):
                             continue
                         row = cand
                         break

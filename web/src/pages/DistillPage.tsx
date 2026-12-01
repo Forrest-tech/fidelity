@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
@@ -163,6 +163,55 @@ function RoomPills({ room }: { room: Room }) {
 }
 
 // ------------------------------------------------------------------ the queue
+/** The machine's cores as a row of bars (owner, 2026-12-01): green ones are distilling now, light ones are given
+ * to distilling and free, grey ones are left for other programs. Click or drag to choose how many distilling may
+ * use; the arrow keys do the same; "Automatic" gives it all. */
+export function CoreBar({ total, allowed, used, chosen, canEdit, busy, onChoose }: {
+  total: number; allowed: number; used: number; chosen: number | null; canEdit: boolean; busy?: boolean;
+  onChoose: (n: number | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [preview, setPreview] = useState<number | null>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const n = preview ?? allowed;
+  const at = (x: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || !r.width) return n;
+    return Math.min(total, Math.max(1, Math.ceil(((x - r.left) / r.width) * total)));
+  };
+  const commit = (v: number) => {
+    setPreview(null);
+    if (v !== allowed || chosen == null) onChoose(v);
+  };
+  const tip = (i: number) => i < Math.min(used, n) ? t("pages.distill.coreBusy", { n: i + 1 })
+    : i < n ? t("pages.distill.coreFree", { n: i + 1 }) : t("pages.distill.coreLeft", { n: i + 1 });
+  return (
+    <span className="fx-row fx-tiny" style={{ gap: 8 }}>
+      <span ref={box} className={`fx-cores${canEdit ? " edit" : ""}`} role={canEdit ? "slider" : "img"} tabIndex={canEdit ? 0 : undefined}
+        aria-label={t("pages.distill.coresLabel")} aria-valuemin={canEdit ? 1 : undefined} aria-valuemax={canEdit ? total : undefined}
+        aria-valuenow={canEdit ? n : undefined} aria-valuetext={t("pages.distill.coresState", { busy: Math.min(used, n), free: Math.max(0, n - used), left: total - n })}
+        aria-disabled={busy || undefined}
+        onPointerDown={canEdit ? (e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setPreview(at(e.clientX)); } : undefined}
+        onPointerMove={canEdit ? (e) => { if (preview != null) setPreview(at(e.clientX)); } : undefined}
+        onPointerUp={canEdit ? (e) => commit(at(e.clientX)) : undefined}
+        onKeyDown={canEdit ? (e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (step) { e.preventDefault(); commit(Math.min(total, Math.max(1, allowed + step))); }
+          if (e.key === "Home") { e.preventDefault(); commit(1); }
+          if (e.key === "End") { e.preventDefault(); commit(total); }
+        } : undefined}>
+        {Array.from({ length: total }).map((_, i) => (
+          <i key={i} title={tip(i)} className={i < Math.min(used, n) ? "busy" : i < n ? "free" : "left"} />
+        ))}
+      </span>
+      <span className="fx-muted fx-num">{t("pages.distill.coresState", { busy: Math.min(used, n), free: Math.max(0, n - used), left: total - n })}</span>
+      {canEdit && chosen != null && (
+        <button className="fx-a" disabled={busy} onClick={() => onChoose(null)} title={t("pages.distill.coresAutoWhy", { n: total })}>{t("pages.distill.coresAutoShort")}</button>
+      )}
+    </span>
+  );
+}
+
 function QueueCard({ q, canEdit, rooms }: { q: QueueView; canEdit: boolean; rooms: Room[] }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -186,26 +235,10 @@ function QueueCard({ q, canEdit, rooms }: { q: QueueView; canEdit: boolean; room
           {t("pages.distill.colon")}
           {t("pages.distill.runningN")} <b className="fx-num">{q.running.length}</b> · {t("pages.distill.waitingN")} <b className="fx-num">{q.queued.length}</b>
         </span>
-        <span className="fx-row fx-tiny" aria-label={t("pages.distill.capacity", { used: q.used, cap: q.capacity })} role="img">
-          {Array.from({ length: q.capacity }).map((_, i) => (
-            <span key={i} style={{ width: 34, height: 8, borderRadius: 4, background: i < q.used ? "var(--accent)" : "var(--idle-soft)" }} />
-          ))}
-          <span className="fx-muted">{full ? t("pages.distill.full") : t("pages.distill.free", { n: q.capacity - q.used })}</span>
-        </span>
+        <CoreBar total={q.machine?.cpus || q.capacity} allowed={q.capacity} used={q.used} chosen={q.chosen ?? null}
+          canEdit={canEdit} busy={cores.isPending} onChoose={(n) => cores.mutate(n)} />
         {q.machine && <span className="fx-tiny fx-muted" title={t("pages.distill.machineWhy")}>{t("pages.distill.machine", { cpus: q.machine.cpus, mem: q.machine.memory_gb })}{q.machine.commit ? ` · ${t("pages.distill.codeVersion", { v: q.machine.commit })}` : ""}</span>}
         <span className="fx-sp" />
-        {canEdit && q.machine?.cpus ? (
-          <label className="fx-row fx-tiny" style={{ gap: 6 }} title={t("pages.distill.coresWhy")}>
-            <span>{t("pages.distill.coresUse")}</span>
-            <select id="cores" className="fx-field sm" style={{ width: "auto", height: 26 }} value={q.chosen ?? ""} disabled={cores.isPending}
-              onChange={(e) => cores.mutate(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">{t("pages.distill.coresAuto", { n: q.machine.cpus })}</option>
-              {Array.from({ length: q.machine.cpus }, (_, i) => q.machine!.cpus - i).map((n) => (
-                <option key={n} value={n}>{t("pages.distill.coresN", { count: n })}</option>
-              ))}
-            </select>
-          </label>
-        ) : null}
         <button className="fx-a" onClick={() => setOpen(true)}>{t("pages.distill.manageQueue")}</button>
       </div>
       {q.machine?.emulated && <div className="fx-warnnote" role="alert" style={{ marginTop: 8 }}>{t("pages.distill.emulated")}</div>}

@@ -541,7 +541,8 @@ describe("distill page", () => {
           ? { status: 409, body: { detail: "cannot archive yet: 1 file(s) below the threshold" } }
           : undefined);
     renderApp("/distill");
-    expect(await screen.findByRole("img", { name: "Capacity 2 of 2 points" })).toBeInTheDocument();
+    const cores = await screen.findByRole("slider", { name: "Cores distilling may use" });
+    expect(cores).toHaveAttribute("aria-valuetext", "in use 2 · free 0 · left for other programs 0");
     expect(screen.getByText("Queue").parentElement).toHaveTextContent(/running\s*1\s*·\s*waiting\s*1/);
     const u = userEvent.setup();
     await u.click(await screen.findByRole("button", { name: "More" }));
@@ -746,17 +747,32 @@ describe("which rooms are open", () => {
 });
 
 describe("cores for distilling", () => {
-  it("lets a person choose how many cores distilling uses", async () => {
-    const calls = api("admin", [room()], (url) => (url.includes("/queue") && !url.includes("capacity")
-      ? { body: { capacity: 12, used: 12, running: [], queued: [], chosen: null,
-          machine: { cpus: 12, memory_gb: 27, free_gb: 20, arch: "arm64", emulated: false, points: 12 } } } : undefined));
+  const queue = (chosen: number | null, capacity: number, used: number) => ({ capacity, used, running: [], queued: [], chosen,
+    machine: { cpus: 12, memory_gb: 27, free_gb: 20, arch: "arm64", emulated: false, points: 12 } });
+
+  it("shows the cores as bars: in use, free, left for other programs", async () => {
+    api("admin", [room()], (url) => (url.includes("/queue") && !url.includes("capacity") ? { body: queue(10, 10, 5) } : undefined));
     renderApp("/distill");
-    const pick = await screen.findByRole("combobox", { name: /Use/ });
-    await userEvent.setup().selectOptions(pick, "8");
+    const bar = await screen.findByRole("slider", { name: "Cores distilling may use" });
+    expect(bar).toHaveAttribute("aria-valuenow", "10");
+    expect(bar.querySelectorAll("i.busy")).toHaveLength(5);
+    expect(bar.querySelectorAll("i.free")).toHaveLength(5);
+    expect(bar.querySelectorAll("i.left")).toHaveLength(2);
+    expect(bar.querySelector("i.left")).toHaveAttribute("title", expect.stringContaining("left for other programs"));
+  });
+
+  it("changes the cores with the keyboard and goes back to automatic", async () => {
+    const calls = api("admin", [room()], (url) => (url.includes("/queue") && !url.includes("capacity") ? { body: queue(10, 10, 0) } : undefined));
+    renderApp("/distill");
+    const bar = await screen.findByRole("slider", { name: "Cores distilling may use" });
+    bar.focus();
+    const u = userEvent.setup();
+    await u.keyboard("{ArrowLeft}");
     await waitFor(() => {
       const c = calls.find((x) => x.url.endsWith("/queue/capacity"));
-      expect(c?.init?.method).toBe("PUT");
-      expect(JSON.parse(String(c?.init?.body))).toEqual({ points: 8 });
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ points: 9 });
     });
+    await u.click(screen.getByRole("button", { name: "Automatic" }));
+    await waitFor(() => expect(calls.filter((x) => x.url.endsWith("/queue/capacity")).map((c) => JSON.parse(String(c.init?.body)))).toContainEqual({ points: null }));
   });
 });

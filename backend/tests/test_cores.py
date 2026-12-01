@@ -130,3 +130,39 @@ def test_a_publish_waiting_for_the_same_library_says_which_room_writes_it(tmp_pa
     con.commit()
     con.close()
     assert R.summary(R.get_room(b["id"]))["job"]["waits_for"] == "Australian Standards"
+
+
+def test_two_publishes_into_one_library_run_together_unless_they_write_the_same_document(tmp_path, monkeypatch):
+    """Owner, 2026-12-01: 'when anything is free, run it' - a publish waited only because another wrote the library."""
+    from app.jobs.queue import JobQueue
+    _setup(tmp_path, monkeypatch)
+    a, b, c = R.create_room("A", "t"), R.create_room("B", "t"), R.create_room("C", "t")
+
+    def plan(name, keys):
+        p = tmp_path / f"{name}.json"
+        p.write_text(json.dumps({"items": [{"rel": "/" + k, "out_dir": "_pending/" + k} for k in keys]}))
+        return str(p)
+    con = db.trust_rw()
+    rows = (("pa", a["id"], "running", 1, plan("a", ["AS/x.pdf.md", "AS/y.pdf.md"])),
+            ("pb", b["id"], "queued", 2, plan("b", ["N2/z.pdf.md"])),
+            ("pc", c["id"], "queued", 3, plan("c", ["AS/y.pdf.md"])))
+    for jid, rid, st, at, pl in rows:
+        con.execute("INSERT INTO job(id, kind, rel, status, room_id, points, priority, dest_key, created_at, updated_at) "
+                    "VALUES(?,?,?,?,?,0,1,?,?,?)", (jid, "dropbox_sync", json.dumps({"publish_from": pl}), st, rid,
+                                                    "dropbox:/lib", at, at))
+    con.commit()
+    con.close()
+    q = JobQueue()
+    got = q._claim()
+    assert got and got["id"] == "pb"                                   # different documents: starts now
+    assert q._claim() is None                                          # C writes y.pdf.md like A: it waits
+
+
+def test_two_runs_writing_one_ledger_keep_both_entries(tmp_path):
+    from app.distill.ledger import Ledger
+    p = str(tmp_path / "ledger.json")
+    one, two = Ledger(p, "src"), Ledger(p, "src")                     # both read it before either writes
+    one.record("/a.pdf", "h1", "v", "PASS")
+    two.record("/b.pdf", "h2", "v", "PASS")
+    again = Ledger(p, "src")
+    assert set(again.docs) == {"/a.pdf", "/b.pdf"}
