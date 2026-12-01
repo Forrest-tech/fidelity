@@ -1,5 +1,11 @@
 当前任务见 docs/HANDOFF_PLAN.md：从第一个没勾掉的项目做起，做完勾掉，写上日期和证据。
 
+**The baseline is `docs/BASELINE.md`** (owner, 2026-12-01): every requirement already worked out and shipped is one
+line there, and all later work starts from it, as code starts from `main`. A bug is the system differing from a line:
+fix it, the line stays. A change the owner asks for edits its line in the same PR and moves the old wording to
+"Replaced" with the reason. A new feature adds a line. Do not re-open a baseline line unless the owner asks. CI
+(`pr-rules`) fails a PR that changes the program without editing the baseline or ticking "Baseline: unchanged".
+
 # CLAUDE.md — how to work on Fidelity
 
 Claude Code reads this file at the start of every session in this repository. It holds the owner's standing rules,

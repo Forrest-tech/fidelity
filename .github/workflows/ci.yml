@@ -163,6 +163,26 @@ jobs:
           bash deploy/docker/smoke_test.sh http://127.0.0.1:8000 f-pg || (docker logs f-pg; exit 1)
           docker exec f-pg python -c "import os;print(os.environ['FIDELITY_TRUST_URL'].split('@')[1])"
 
+  pr-rules:
+    # docs/BASELINE.md: the version is raised and a behaviour change edits the baseline (CLAUDE.md §7)
+    name: pr-rules
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version raised, baseline kept
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          git diff --name-only "$BASE_SHA"...HEAD > "$RUNNER_TEMP/changed.txt"
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
+          python3 backend/scripts/check_pr_rules.py \
+            --base-version "$(git show "$BASE_SHA":backend/VERSION)" --head-version "$(cat backend/VERSION)" \
+            --changed "$RUNNER_TEMP/changed.txt" --body "$RUNNER_TEMP/body.txt"
+
   frontend:
     name: frontend-build
     runs-on: ubuntu-latest
