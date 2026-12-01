@@ -54,6 +54,16 @@ def drm_vendor(path: str, doc=None) -> str | None:
     return None
 
 
+def _no_pdf_data(path: str) -> bool:
+    """No '%PDF' header in the first KB and nothing but zero bytes in it: not a PDF that a reader failed on."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(1024)
+    except OSError:
+        return False
+    return b"%PDF" not in head and not head.strip(b"\x00")
+
+
 def _drm(vendor: str, pages: int | None = None) -> dict:
     out = {"class": "drm", "drm": vendor,
            "reason": "protected by %s DRM: it opens only in the vendor's viewer, and DRM is never broken" % vendor}
@@ -68,6 +78,10 @@ def triage_pdf(path: str) -> dict:
         vendor = drm_vendor(path)
         if vendor:
             return _drm(vendor)
+        if _no_pdf_data(path):
+            # AS 4070-1992 (2026-12-01): 331,598 bytes, every one zero, the same in Dropbox: the file itself is broken
+            return {"class": "damaged", "reason": "the file is damaged: it holds no PDF data (empty, or all zero bytes); "
+                                                  "the copy in the input folder itself is broken, a good copy is needed"}
         return {"class": "unsupported", "reason": "cannot open: %s" % str(e)[:120]}
     try:
         vendor = drm_vendor(path, doc)

@@ -804,10 +804,16 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     for rel, f in sorted(before.items()):
         name = rel.rsplit("/", 1)[-1]
         if not rel.lower().endswith(SUPPORTED):
+            why = SC.not_a_document(rel)
+            if why:                       # a program, a video: not a document, listed in grey (owner, 2026-12-01)
+                print(f"skip (not a document: {why}): {rel}", flush=True)
+                report.setdefault("not_documents", []).append({"source": rel, "kind": why})
+                ev.emit("file", rel=rel, kind=kind_of(rel), outcome="skipped", reason=why, detail=SC.REASONS[why])
+                continue
             print(f"skip (format not handled yet): {rel}", flush=True)
             report.setdefault("unsupported", []).append({"source": rel, "reason": "format not handled yet"})
-            ev.emit("file", rel=rel, kind=kind_of(rel), outcome="unprocessable", reason="unsupported",
-                    detail=SC.REASONS["unsupported"])
+            code = "archive" if rel.lower().endswith(SC.ARCHIVES) else "unsupported"
+            ev.emit("file", rel=rel, kind=kind_of(rel), outcome="unprocessable", reason=code, detail=SC.REASONS[code])
             continue
         if a.only and not any(o and o in name for o in a.only.split("|")):
             continue

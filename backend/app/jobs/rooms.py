@@ -333,6 +333,8 @@ def derive_state(row, room: dict) -> str:
     # published. A file an earlier version skipped as a duplicate counts as not distilled yet: the next run reads it.
     if outcome == "skipped" and row["reason"] == "duplicate":
         return "pending"
+    if outcome == "skipped" and row["reason"] in ("program", "media"):
+        return "skipped"                 # not a document: grey, not an error (owner, 2026-12-01)
     if outcome in ("unprocessable", "skipped"):
         return "unprocessable"
     if row["confirmed"]:

@@ -34,7 +34,7 @@ def source(tmp_path, monkeypatch):
     root = tmp_path / "lib"
     (root / "sub").mkdir(parents=True)
     make_pdf(str(root / "sub" / "Std 2025.pdf"))
-    (root / "notes.txt").write_text("x")
+    (root / "notes.xyz").write_text("x")
     monkeypatch.setattr(config, "get_source", lambda sid: {"id": sid, "src_root": str(root), "md_root": str(tmp_path / "md")} if sid == "t" else None)
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(config, "CACHE_DIR", str(tmp_path / "cache"))
@@ -59,7 +59,7 @@ def test_handler_rejects_unknown_format_and_missing_file(source):
     with pytest.raises(RuntimeError, match="not found"):
         DJ.handle_distill({"id": "j", "kind": "distill:t", "rel": "nope.pdf"}, lambda *a: None)
     with pytest.raises(RuntimeError, match="not handled"):
-        DJ.handle_distill({"id": "j", "kind": "distill:t", "rel": "notes.txt"}, lambda *a: None)
+        DJ.handle_distill({"id": "j", "kind": "distill:t", "rel": "notes.xyz"}, lambda *a: None)
 
 
 def test_batch_listing_is_confined_to_the_source(source):

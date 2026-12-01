@@ -306,6 +306,25 @@ def raw_md(path: str) -> str:
     return _read(path)
 
 
+# ------------------------------------------------------------------ plain text and old Word (.doc)
+def extract_doc(path: str) -> list:
+    return _split_headings(raw_doc(path))
+
+
+def raw_doc(path: str) -> str:
+    """Word 97-2003 (.doc) through antiword (GPL, a small Debian package in the image). It was listed as "not
+    handled" (AS 2419-2005 extract, 2026-12-01)."""
+    import shutil
+    import subprocess
+    exe = shutil.which("antiword")
+    if not exe:
+        raise RuntimeError("reading .doc files needs antiword, which is not installed")
+    r = subprocess.run([exe, "-w", "0", path], capture_output=True, timeout=300)
+    if r.returncode != 0:
+        raise RuntimeError("antiword could not read the file: " + r.stderr.decode("utf-8", "replace")[:200])
+    return r.stdout.decode("utf-8", "replace")
+
+
 # ------------------------------------------------------------------ Outlook .msg (recursive)
 def extract_msg(path: str, depth=0) -> list:
     import extract_msg as em
@@ -391,6 +410,8 @@ EXTRACTORS = {
     ".html": (extract_html, raw_html),
     ".htm": (extract_html, raw_html),
     ".md": (extract_md, raw_md),
+    ".txt": (extract_md, raw_md),
+    ".doc": (extract_doc, raw_doc),
     ".msg": (extract_msg, raw_msg),
 }
 ATTACHMENT_ONLY = {".pdf": (extract_pdf_text, raw_pdf_text)}

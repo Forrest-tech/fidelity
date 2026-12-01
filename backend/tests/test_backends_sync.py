@@ -559,3 +559,14 @@ def test_a_paused_file_is_left_out_and_the_others_are_done(world, tmp_path, caps
     out = capsys.readouterr().out
     assert "paused by a person: put aside until it is continued  [/Guide.md]" in out
     assert "/out/src/Note.md.md" in store.files and "/out/src/Guide.md.md" not in store.files
+
+
+def test_programs_in_the_input_are_listed_as_not_documents(world, capsys):
+    """2026-12-01: a CD image's installer files were listed as red errors."""
+    src, store, run = world
+    src.docs["/WSA/setup.exe"] = "MZ"
+    src.docs["/WSA/Content.7z"] = "7z"
+    assert run() == 0
+    out = capsys.readouterr().out
+    assert "skip (not a document: program): /WSA/setup.exe" in out
+    assert "skip (format not handled yet): /WSA/Content.7z" in out

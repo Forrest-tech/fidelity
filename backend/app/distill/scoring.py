@@ -32,6 +32,9 @@ REASONS = {
     "resources": "The machine ran out of memory or disk space.",
     "source_changed": "The source file changed while it was being processed, so the result cannot be trusted.",
     "unsupported": "This file type is not handled yet.",
+    "program": "A program or installer file, not a document: there is nothing to distill.",
+    "media": "A video or sound recording, not a document: there is nothing to distill.",
+    "archive": "A compressed archive (.7z, .zip, .rar): the files inside are not read yet.",
     "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium...): it opens only in their viewer. DRM is never "
            "broken; supply a copy without DRM.",
     "duplicate": "Same content as another file in this folder; it is distilled once.",
@@ -49,6 +52,22 @@ _REASON_PATTERNS = (
     ("unreadable", ("MuPDF", "cannot open", "not a PDF", "broken", "damaged", "EOF marker", "Failed to open", "BadZipFile",
                     "format error", "repair")),
 )
+
+
+PROGRAM_EXT = (".exe", ".msi", ".cab", ".ini", ".itw", ".dll", ".bat", ".cmd", ".inf", ".lnk", ".sys", ".ocx", ".tmp",
+               ".dmg", ".pkg", ".app", ".jar", ".ds_store")
+MEDIA_EXT = (".mp4", ".mov", ".avi", ".wmv", ".mkv", ".m4v", ".webm", ".mp3", ".wav", ".m4a", ".wma", ".aac", ".flac")
+ARCHIVES = (".7z", ".zip", ".rar", ".tar", ".gz", ".tgz")
+
+
+def not_a_document(rel: str) -> str | None:
+    """'program' or 'media' for a file that is no document at all, else None."""
+    r = rel.lower()
+    if r.endswith(PROGRAM_EXT) or r.rsplit("/", 1)[-1] in (".ds_store", "thumbs.db", "desktop.ini"):
+        return "program"
+    if r.endswith(MEDIA_EXT):
+        return "media"
+    return None
 
 
 def reason_code(error_text: str) -> str:
@@ -147,8 +166,9 @@ def classify(result: dict, error: str | None = None) -> dict:
     verdict, rep = result.get("verdict"), result.get("report") or {}
     if verdict == "SKIP":
         cls = ((result.get("triage") or {}).get("class")) or ""
-        return {"outcome": "skipped" if cls not in ("protected", "drm") else "unprocessable",
-                "reason": cls if cls in ("protected", "drm") else "unsupported", "accuracy": None, "parts": {},
+        return {"outcome": "skipped" if cls not in ("protected", "drm", "damaged") else "unprocessable",
+                "reason": {"protected": "protected", "drm": "drm", "damaged": "unreadable"}.get(cls, "unsupported"),
+                "accuracy": None, "parts": {},
                 "diffs": 0, "number_diffs": 0, "findings": [],
                 "detail": ((result.get("triage") or {}).get("reason")) or ""}
     if isinstance(rep.get("source_unchanged"), dict) and rep["source_unchanged"].get("ok") is False:

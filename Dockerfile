@@ -15,7 +15,7 @@ ENV PYTHONUTF8=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     QA_SERVER_HOST=0.0.0.0 QA_SERVER_PORT=8000
 # Tesseract (second OCR engine) and the libraries OpenCV/RapidOCR need
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng libgl1 libglib2.0-0 curl \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng antiword libgl1 libglib2.0-0 curl \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
