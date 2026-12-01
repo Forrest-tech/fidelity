@@ -516,7 +516,7 @@ describe("distill page", () => {
     });
   });
 
-  it("names the files that still have flagged places and accepts only after the person says they looked", async () => {
+  it("names the files with places to look at, as information that does not hold the accept", async () => {
     const calls = api("reviewer", [room()], (url) => (url.includes("/accept-preview")
       ? { body: { ok: 1, below: 1, published: 0, publishing: 0, has_dest: true, dest: "/Transfer_Md",
           flagged: { files: 1, places: 4, examples: [{ rel: "/2003/a.pdf", places: 4 }] } } } : undefined));
@@ -524,17 +524,13 @@ describe("distill page", () => {
     const u = userEvent.setup({ pointerEventsCheck: 0 });
     await u.click(await screen.findByRole("button", { name: "Accept 1 that qualify" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/1 of these files still have flagged places \(4 in all\)/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 of these files list 4 places you may look at/)).toBeInTheDocument();
     expect(within(dialog).getByText("a.pdf — 4 flagged places")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
     const go = within(dialog).getByRole("button", { name: "Accept" });
-    expect(go).toBeDisabled();
-    await u.click(within(dialog).getByRole("checkbox", { name: "I have looked at the flagged places of these files" }));
     expect(go).toBeEnabled();
     await u.click(go);
-    await waitFor(() => {
-      const c = calls.find((x) => x.url.endsWith("/rooms/r1/accept"));
-      expect(JSON.parse(String(c?.init?.body))).toEqual({ all_ok: true, checked_flagged: true });
-    });
+    await waitFor(() => expect(calls.some((x) => x.url.endsWith("/rooms/r1/accept"))).toBe(true));
   });
 
   it("shows the queue and why a run cannot be archived", async () => {
