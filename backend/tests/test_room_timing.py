@@ -36,13 +36,14 @@ def test_summary_splits_download_reading_and_upload_and_leaves_reused_files_out_
                _ev("/b.pdf", 20, read_seconds=10.0, download_seconds=1.0),
                _ev("/c.pdf", 300, read_seconds=2.0, download_seconds=0.5, reused=True)):     # rebuilt from the cache
         R.apply_event(con, r["id"], "j1", ev)
+    con.execute("UPDATE room_file SET size=? WHERE room_id=?", (2_000_000, r["id"]))
     _job(con, "j1", r["id"], 1000.0, 1600.0, {"room_id": r["id"]})
     _job(con, "j2", r["id"], 2000.0, 2045.0, {"room_id": r["id"], "publish_from": "/x/publish-1.json"})
     con.commit()
     con.close()
     s = R.summary(R.get_room(r["id"]))
     assert s["pages"] == 420
-    assert s["read"] == {"pages": 120, "seconds": 60.0, "reused": 1, "download_seconds": 5.5}
+    assert s["read"] == {"pages": 120, "seconds": 60.0, "reused": 1, "download_seconds": 5.5, "download_bytes": 6_000_000}
     assert s["runs"]["seconds"] == 600 and s["runs"]["count"] == 1               # the upload run is not distilling
     assert s["publish_runs"] == {"count": 1, "last": 2045.0, "seconds": 45}
 

@@ -256,6 +256,11 @@ export function RoomFiles({
     }
     return c;
   }, [allFiles]);
+  // a state filter that no file has any more (they were accepted, retried, or the run moved on) falls back to all
+  // files instead of an empty list
+  useEffect(() => {
+    if (state && all.data && tot.total > 0 && !(tot as unknown as Record<string, number>)[state]) setState("");
+  }, [state, all.data, tot]); // eslint-disable-line react-hooks/exhaustive-deps
   // searching shows where the hits are: every folder above a hit opens
   const effective = useMemo(() => {
     const s = new Set(open);
@@ -362,6 +367,8 @@ export function RoomFiles({
     onSuccess: () => {
       setConfirm(false);
       setSel(new Set());
+      // the accepted files leave the filtered state ("below"): show every file, not an empty list (owner, 2026-11-30)
+      setState("");
       for (const k of ["rooms", "room-files", "accept-preview", "notifications"]) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
