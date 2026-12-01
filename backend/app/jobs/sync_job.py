@@ -530,8 +530,14 @@ def handle_sync(job, report):
         p = dict(p, live=live_path(jid))
         if not p.get("publish_from"):
             write_known(p["room_id"])
-        if p.get("parallel"):                   # the capacity points the queue gave this run (text file 1, scan 2)
-            p["workers"] = max(1, int(job.get("points") or 1))
+        if p.get("parallel"):
+            # readers for the whole machine; how many read at once is the run's share, kept in its control file and
+            # changed while it runs when runs start, end, pause or continue (rooms.rebalance)
+            from . import capacity
+            from ..distill import control
+            p["workers"] = max(1, capacity.points())
+            if not control.points(control_path(p["room_id"])):
+                control.write(control_path(p["room_id"]), points=max(1, int(job.get("points") or 1)))
     cmd = command(p, events_path(jid)) if p.get("room_id") else command(p)
     with open(log_path(jid), "wb") as log:
         proc = _spawn(cmd, env, log)

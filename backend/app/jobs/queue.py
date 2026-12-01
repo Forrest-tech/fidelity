@@ -20,6 +20,23 @@ def _max_parallel() -> int:
     return int(v) if v.isdigit() and int(v) > 0 else 10 ** 6
 
 
+def _now(row) -> bool:
+    """Did a person ask for this run to start now? (Run now / Run first.) It then shares the machine at once."""
+    import json
+    try:
+        return bool(json.loads(row["rel"] or "{}").get("now"))
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+def _rebalance():
+    try:
+        from . import rooms
+        rooms.rebalance()
+    except Exception:                                      # noqa: BLE001 - sharing must never stop the queue
+        traceback.print_exc()
+
+
 def _parallel(row) -> bool:
     """Can this job read several files at once? (A room's distill run says so in its parameters.)"""
     import json
@@ -113,7 +130,9 @@ class JobQueue:
                     row = None
                     for cand in rows:
                         pts = cand["points"] or 0
-                        if pts and used and used + pts > cap:
+                        # a run a person started by hand shares the machine at once (owner, 2026-12-01: "I want to
+                        # run this one and cannot"); the others wait for free cores as before
+                        if pts and used and used + pts > cap and not (_parallel(cand) and _now(cand)):
                             continue
                         if cand["dest_key"] and cand["dest_key"] in busy:
                             continue
@@ -154,6 +173,8 @@ class JobQueue:
                 continue
             base_kind = job["kind"].split(":", 1)[0]
             fn = self._handlers.get(base_kind)
+            if job.get("room_id"):
+                _rebalance()                       # the cores are shared among the runs going now
             try:
                 if not fn:
                     raise RuntimeError("no handler for kind=%s" % job["kind"])
@@ -165,6 +186,10 @@ class JobQueue:
             except Exception as e:
                 self._update(job["id"], status="error", message=str(e)[:500])
                 traceback.print_exc()
+            finally:
+                if job.get("room_id"):
+                    _rebalance()                   # its cores go to the runs still going
+                    self._wake.set()
 
     def start(self, n=None):
         n = n or max(_MAX_WORKERS, capacity.points() + 1)     # one worker per capacity point, plus one for light jobs

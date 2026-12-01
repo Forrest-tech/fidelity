@@ -661,25 +661,48 @@ def auto_resume(room_ids) -> list:
     return out
 
 
+# ------------------------------------------------------------------ sharing the cores (owner, 2026-12-01)
+def rebalance() -> dict:
+    """Share the cores among the runs going now: equal parts, a paused run none. Each run follows its share within
+    seconds (no new file until it is under it; with more it reads more at once, up to its readers)."""
+    import json as _json
+    from ..distill import control
+    cap = capacity.points()
+    con = db.trust_rw()
+    try:
+        rows = [dict(r) for r in con.execute("SELECT id, room_id, rel, paused_at FROM job WHERE status='running' "
+                                             "AND room_id IS NOT NULL ORDER BY created_at")]
+
+        def parallel(r):
+            try:
+                return bool(_json.loads(r["rel"] or "{}").get("parallel"))
+            except ValueError:
+                return False
+        runs = [r for r in rows if parallel(r)]
+        active = [r for r in runs if not r["paused_at"]]
+        shares = {}
+        if active:
+            base, extra = divmod(cap, len(active))
+            for i, r in enumerate(active):
+                shares[r["id"]] = max(1, base + (1 if i < extra else 0))
+        for r in runs:
+            con.execute("UPDATE job SET points=? WHERE id=?", (shares.get(r["id"], 0), r["id"]))
+        con.commit()
+    finally:
+        con.close()
+    for r in runs:
+        if r["id"] in shares:
+            control.write(S.control_path(r["room_id"]), points=shares[r["id"]])
+    return shares
+
+
 # ------------------------------------------------------------------ cores for distilling (owner, 2026-12-01)
 def set_capacity(n: int | None) -> dict:
     """The cores distilling may use. A running run follows at once: it starts no new file until it is under the new
     number (files being read are finished). Raising it takes effect for the next run (its readers are made at the
     start). None goes back to automatic."""
-    n = capacity.choose(n)
-    pts = capacity.points()
-    con = db.trust_rw()
-    try:
-        running = [dict(r) for r in con.execute("SELECT id, room_id, points FROM job WHERE status='running' AND room_id IS NOT NULL")]
-        for j in running:
-            if (j["points"] or 0) > pts:
-                con.execute("UPDATE job SET points=? WHERE id=?", (pts, j["id"]))
-        con.commit()
-    finally:
-        con.close()
-    from ..distill import control
-    for j in running:
-        control.write(S.control_path(j["room_id"]), points=min(pts, j["points"] or pts))
+    capacity.choose(n)
+    rebalance()
     return queue_view()
 
 
@@ -692,6 +715,8 @@ def pause_run(room_id: str) -> dict:
     if not S.pause(job["id"]):
         raise RoomError(409, "this run cannot be paused here")
     _set_paused(job["id"], db.now())
+    rebalance()                                  # a paused run gives its cores back: the others go on (2026-12-01)
+    _wake_queue()
     return {"paused": True}
 
 
@@ -699,9 +724,15 @@ def continue_run(room_id: str) -> dict:
     job = active_job(room_id)
     if not job or job["status"] != "running":
         raise RoomError(409, "this room has no running run")
-    S.resume(job["id"])
     _set_paused(job["id"], None)
+    rebalance()                                  # it shares the machine with the runs going now
+    S.resume(job["id"])
     return {"paused": False}
+
+
+def _wake_queue():
+    from .queue import queue
+    queue._wake.set()
 
 
 def _set_paused(jid, at):
@@ -733,11 +764,12 @@ def park_files(room_id: str, rels: list, on: bool) -> dict:
     job = None
     if not on and not active_job(room_id):
         only = "|".join(r.rsplit("/", 1)[-1] for r in rels)
-        job = submit_run(room_id, only=only)
+        job = submit_run(room_id, only=only, now=True)
     return {"parked": parked, "job": job}
 
 
-def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False) -> str:
+def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False,
+               now: bool = False) -> str:
     from .queue import queue
     room = get_room(room_id)
     if room["archived"]:
@@ -758,6 +790,8 @@ def submit_run(room_id: str, force: bool = False, only: str | None = None, auto:
         p["only"] = only[:500]
     if auto:
         p["auto_resume"] = True                       # counted: see auto_resume()
+    if now:
+        p["now"] = True                               # a person clicked Run: it starts at once, sharing the cores
     jid = queue.submit("dropbox_sync", json.dumps(p), "queued", room_id=room_id, priority=room["priority"],
                        points=room["points"] or 1, dest_key=None)
     con = db.trust_rw()
@@ -777,7 +811,12 @@ def move_to_front(room_id: str):
     con = db.trust_rw()
     try:
         first = con.execute("SELECT MIN(created_at) FROM job WHERE status='queued'").fetchone()[0] or db.now()
-        con.execute("UPDATE job SET priority=2, created_at=? WHERE id=?", (first - 1, job["id"]))
+        try:                                          # Run first starts it now, sharing the cores (2026-12-01)
+            p = json.loads(job.get("rel") or "{}")
+        except ValueError:
+            p = {}
+        p["now"] = True
+        con.execute("UPDATE job SET priority=2, created_at=?, rel=? WHERE id=?", (first - 1, json.dumps(p), job["id"]))
         con.execute("UPDATE room SET priority=2 WHERE id=?", (room_id,))
         con.commit()
     finally:

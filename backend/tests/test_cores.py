@@ -26,7 +26,8 @@ def test_lowering_the_cores_reaches_a_running_run(tmp_path, monkeypatch):
     r = R.create_room("Big", "t")
     con = db.trust_rw()
     con.execute("DELETE FROM job")
-    con.execute("INSERT INTO job(id, kind, status, room_id, points, created_at, updated_at) VALUES('j1','dropbox_sync','running',?,12,0,0)", (r["id"],))
+    con.execute("INSERT INTO job(id, kind, rel, status, room_id, points, created_at, updated_at) "
+                "VALUES('j1','dropbox_sync','{\"parallel\": true}','running',?,12,0,0)", (r["id"],))
     con.commit()
     con.close()
     control.write(S.control_path(r["id"]), parked=["/a.pdf"])
@@ -52,3 +53,65 @@ def test_each_ocr_reader_gets_three_threads_counted_from_the_runs_cores(monkeypa
             assert os.environ.get("FIDELITY_OCR_THREADS") == want
         finally:
             r.close()
+
+
+
+def _setup(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("FIDELITY_CAPACITY_POINTS", raising=False)
+    monkeypatch.setattr(C, "cpu_count", lambda: 12)
+    monkeypatch.setattr(C, "auto_points", lambda *a: 12)
+    db.init_trust()
+    con = db.trust_rw()
+    con.execute("DELETE FROM job")
+    con.commit()
+    con.close()
+
+
+def _run(jid, room_id, created, paused=None, status="running", now=False):
+    con = db.trust_rw()
+    rel = json.dumps({"parallel": True, "unit_points": 2, **({"now": True} if now else {})})
+    con.execute("INSERT INTO job(id, kind, rel, status, room_id, points, priority, created_at, updated_at, paused_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?)", (jid, "dropbox_sync", rel, status, room_id, 2, 1, created, created, paused))
+    con.commit()
+    con.close()
+
+
+def _points():
+    con = db.trust_rw()
+    try:
+        return {r["id"]: r["points"] for r in con.execute("SELECT id, points FROM job")}
+    finally:
+        con.close()
+
+
+def test_runs_going_at_once_share_the_cores_and_a_paused_one_gives_its_share_back(tmp_path, monkeypatch):
+    """Owner, 2026-12-01: a paused room held all 12 cores and the next room only waited."""
+    _setup(tmp_path, monkeypatch)
+    a, b = R.create_room("A", "t"), R.create_room("B", "t")
+    _run("ja", a["id"], 1)
+    _run("jb", b["id"], 2)
+    assert R.rebalance() == {"ja": 6, "jb": 6} and _points() == {"ja": 6, "jb": 6}
+    assert control.points(S.control_path(a["id"])) == 6
+    con = db.trust_rw()
+    con.execute("UPDATE job SET paused_at=5 WHERE id='ja'")
+    con.commit()
+    con.close()
+    R.rebalance()
+    assert _points() == {"ja": 0, "jb": 12} and control.points(S.control_path(b["id"])) == 12
+
+
+def test_a_run_started_by_hand_starts_at_once_and_one_from_the_queue_waits(tmp_path, monkeypatch):
+    from app.jobs.queue import JobQueue
+    _setup(tmp_path, monkeypatch)
+    a, b, c = R.create_room("A", "t"), R.create_room("B", "t"), R.create_room("C", "t")
+    _run("ja", a["id"], 1)
+    R.rebalance()                                                      # A has all 12
+    _run("jc", c["id"], 2, status="queued")                            # waiting in the queue
+    q = JobQueue()
+    assert q._claim() is None                                          # the machine is full: it waits
+    _run("jb", b["id"], 3, status="queued", now=True)                  # a person clicked Run on B
+    got = q._claim()
+    assert got and got["id"] == "jb"
+    R.rebalance()
+    assert _points()["ja"] == 6 and _points()["jb"] == 6 and _points()["jc"] == 2

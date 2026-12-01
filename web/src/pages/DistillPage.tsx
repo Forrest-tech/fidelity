@@ -760,7 +760,7 @@ function RoomCard({ room, open, onToggle, canEdit, focusFile, focusState }: {
   ];
   let action = null;
   if (!open && canEdit && room.source && !room.archived) {
-    if (j?.status === "queued") action = <button className="fx-btn" onClick={() => front.mutate()}>{t("pages.distill.prioritize")}</button>;
+    if (j?.status === "queued") action = <button className="fx-btn" title={t("pages.distill.runNowShare")} onClick={() => front.mutate()}>{t("pages.distill.runNow")}</button>;
     else if (j?.status === "interrupted") action = <button className="fx-btn" onClick={() => run.mutate()}>{t("pages.distill.resume")}</button>;
     else if (!isActive(room)) action = <button className="fx-btn" onClick={() => run.mutate()}>{t("pages.distill.runNow")}</button>;
   }
