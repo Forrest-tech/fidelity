@@ -154,7 +154,7 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause,
     <section className={`fx-run${paused ? " fx-paused" : ""}`} aria-label={t("run.title")}>
       <div className="fx-row fx-wrap" style={{ rowGap: 4 }}>
         <span className="fx-live-dot" aria-hidden />
-        <b>{paused ? t("run.paused") : listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : t("run.running")}</b>
+        <b>{paused ? t("run.paused") : listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : live.stage === "finishing" ? t("run.finishing") : t("run.running")}</b>
         {!listing && of > 0 && <span className="fx-tiny">{t("run.doneOf", { done: live.done ?? 0, of })}</span>}
         {(live.skipped ?? 0) > 0 && <span className="fx-tiny fx-muted">{t("run.skipped", { count: live.skipped })}</span>}
         {reading > 1 && <span className="fx-tiny fx-muted">{t("run.workers", { n: reading })}</span>}
