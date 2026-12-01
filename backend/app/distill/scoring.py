@@ -34,7 +34,8 @@ REASONS = {
     "unsupported": "This file type is not handled yet.",
     "program": "A program or installer file, not a document: there is nothing to distill.",
     "media": "A video or sound recording, not a document: there is nothing to distill.",
-    "archive": "A compressed archive (.7z, .zip, .rar): the files inside are not read yet.",
+    "archive": "A compressed archive that could not be opened (a .rar, a password, or damaged).",
+    "unpacked": "An archive: the documents inside are distilled as files of their own.",
     "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium...): it opens only in their viewer. DRM is never "
            "broken; supply a copy without DRM.",
     "duplicate": "Same content as another file in this folder; it is distilled once.",
