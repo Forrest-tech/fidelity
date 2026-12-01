@@ -547,7 +547,7 @@
         "unprocessable": "Cannot be processed",
         "publishing": "Accepting",
         "published": "Accepted",
-        "skipped": "Skipped"
+        "skipped": "Not for the library"
       },
       "reason": {
         "download": "download failed",
@@ -1101,7 +1101,10 @@
       "rerunSelected_other": "Rerun {{count}} selected",
       "rerunSelectedWhy": "Read the selected files again (not from the last result); the other files stay.",
       "drawingNote": "drawing, not for the library (labels only, no clauses to search)",
-      "pictureNote": "picture, its text cannot be read reliably, not for the library"
+      "pictureNote": "picture, its text cannot be read reliably, not for the library",
+      "rerunNothing": "A rerun would not change the selected files (DRM, a file type nobody reads, not a document, a drawing or a picture).",
+      "rerunStarted_one": "Distilling 1 file again; the result shows in the list below.",
+      "rerunStarted_other": "Distilling {{count}} files again; the results show in the list below."
     },
     "corrections": {
       "title": "Correction library",

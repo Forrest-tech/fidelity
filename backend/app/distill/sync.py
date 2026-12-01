@@ -920,8 +920,14 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     if gone:   # renames/deletions wait for administrator confirmation; published files stay untouched
         report["removed_sources"] = gone
         print(f"{len(gone)} previously distilled source(s) no longer present; published files left untouched: {gone[:5]}", flush=True)
-    live.set(stage="finishing")            # the page says what is going on: the input folder is listed once more
-    after = _retry(src.snapshot, "final source check")
+    if a.dry_run and pending == []:
+        # distill only: each file was checked against Dropbox right after it was read, and nothing goes to the
+        # library in this run, so listing the whole input folder again only cost time (1-2 minutes for a large one;
+        # owner, 2026-12-01: "the folder is read-only, why check again?"). A run that publishes keeps the check.
+        after = before
+    else:
+        live.set(stage="finishing")        # the page says what is going on: the input folder is listed once more
+        after = _retry(src.snapshot, "final source check")
     diffs = D.compare_snapshots(before, after)
     report["source_unchanged"] = not diffs
     report["diffs"] = diffs

@@ -544,7 +544,16 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
   });
   const run = useMutation({ mutationFn: () => api(`/rooms/${room.id}/run`, json({})), onSuccess: refresh });
   // rerun: only the files that do not meet the threshold, cannot be processed or are not done; the rest stay
-  const rerun = useMutation({ mutationFn: (rels?: string[]) => api(`/rooms/${room.id}/run`, json(rels ? { rels } : { problems: true })), onSuccess: refresh });
+  const [rerunNote, setRerunNote] = useState("");
+  const rerun = useMutation({
+    mutationFn: (rels?: string[]) => api(`/rooms/${room.id}/run`, json(rels ? { rels } : { problems: true })),
+    onSuccess: (_r, rels) => {
+      // say so at once: a rerun of a few files can be over in seconds and otherwise looks like nothing happened
+      setRerunNote(t("pages.distill.rerunStarted", { count: rels ? rels.length : problems }));
+      window.setTimeout(() => setRerunNote(""), 15000);
+      refresh();
+    },
+  });
   // files a rerun can change: below the threshold, not done, or stopped by something that can go away (not a DRM
   // lock, a file type or a damaged file: those stay what they are)
   const problems = room.problems ?? room.counts.below + room.counts.pending;
@@ -614,6 +623,7 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
         )}
       </Modal>
       {err && <div className="fx-errnote" role="alert">{err.message}</div>}
+      {rerunNote && <div className="fx-note" role="status">{rerunNote}</div>}
       {j?.status === "interrupted" && <div className="fx-warnnote">{t("pages.distill.interruptedNote")}</div>}
       {j?.status === "error" && j.message && <div className="fx-errnote">{j.message}</div>}
       {live && <RunPanel live={live} canCancel={canEdit} onCancel={() => cancel.mutate()}

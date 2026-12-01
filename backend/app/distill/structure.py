@@ -192,6 +192,21 @@ def _split_row(pages, rows, i, nkey, first_row_of_page):
     return False
 
 
+def printed_on_page(pages, e) -> bool:
+    """Is a bookmark's title printed on the page it points to (or the next one)? Export tools add bookmarks of their
+    own ("Slide 3", "Drawing View12", "Sheet1", "SALES PAGE 1") that are no text of the document (2026-12-01:
+    brochures with text and numbers at 100 % scored 78-82 % for 'missing' headings like these)."""
+    tk = key(e.title)
+    if not tk:
+        return False
+    for p in (e.page, e.page + 1):
+        if 1 <= p <= len(pages):
+            txt = key(" ".join(it.text for it in pages[p - 1].items if isinstance(it, Row)))
+            if tk in txt:
+                return True
+    return False
+
+
 def match_headings(pages, entries):
     """Attach each TOC entry to the row that prints it. Returns unmatched entries."""
     rows = [it for pg in pages for it in pg.items if isinstance(it, Row)]

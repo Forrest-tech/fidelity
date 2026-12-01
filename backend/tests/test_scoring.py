@@ -112,3 +112,24 @@ def test_bookmarks_to_other_files_are_not_headings_of_this_one():
     from app.distill import structure as ST
     toc = [(1, "MAIN MENU", -1), (1, "Part 0: Glossary of terms", -1), (1, "4.1 Scope", 1), (1, "4.2 Water mains", 1)]
     assert [e.title for e in ST.normalize_toc(toc)] == ["4.1 Scope", "4.2 Water mains"]
+
+
+def test_bookmarks_an_export_tool_made_are_not_expected_headings(tmp_path):
+    """2026-12-01: brochures with text and numbers at 100 % scored 78-82 % because of bookmarks like 'Slide 3',
+    'Drawing View12' and 'Sheet1' that print nothing on their page."""
+    import pymupdf
+    from app.distill import run as R, scoring as SC
+    doc = pymupdf.open()
+    for i in range(3):
+        pg = doc.new_page()
+        pg.insert_text((72, 72), f"Thermostatic mixing valve model ATMS{i} installation", fontsize=12)
+        pg.insert_text((72, 100), "Maximum inlet pressure 500 kPa. Outlet temperature 43 to 50 C. " * 3, fontsize=9)
+    doc.set_toc([[1, "Slide 1", 1], [1, "Drawing View12", 2], [1, "Sheet1", 3]])
+    f = tmp_path / "brochure.pdf"
+    doc.save(f)
+    out, cache = tmp_path / "o", tmp_path / "c"
+    out.mkdir(); cache.mkdir()
+    r = R.distill_pdf(str(f), "brochure.pdf", str(out), "", str(cache), log=lambda *_: None)
+    parts = SC.classify(r)["parts"]
+    assert parts["headings"] is None or parts["headings"] == 1.0          # nothing expected, so nothing missing
+    assert SC.classify(r)["accuracy"] >= 99
