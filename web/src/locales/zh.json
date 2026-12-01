@@ -1050,7 +1050,10 @@
       "scanAgreementLong": "扫描件：{{pct}}% 是两个识别引擎读法一致的比例，不是错误率；不按准确率阈值判定。一致度很低（低于 80%）的才需要人看。",
       "acceptWhyRunning": "正在运行，结束后就可以入库。",
       "acceptWhyAllDone": "{{count}} 个文件都已入库，没有新的要入库。",
-      "acceptWhyNone": "还没有达标的文件。"
+      "acceptWhyNone": "还没有达标的文件。",
+      "parkedNote": "已暂停，其他文件先做",
+      "pauseFile": "暂停 {{name}}",
+      "continueFile": "继续 {{name}}"
     },
     "corrections": {
       "title": "纠正库",
@@ -1437,7 +1440,11 @@
     },
     "waitRead": "等待读取",
     "pace": "每页约 {{s}} 秒，约还需 {{left}}",
-    "networkDown": "网络中断，已等待 {{t}}。已下载的文件照常识别；下载和核对会在网络恢复后自动继续，不需要重新开始。"
+    "networkDown": "网络中断，已等待 {{t}}。已下载的文件照常识别；下载和核对会在网络恢复后自动继续，不需要重新开始。",
+    "pause": "暂停",
+    "continue": "继续",
+    "paused": "已暂停",
+    "pausedNote": "已暂停 {{t}}：所有处理都停在原地，没有丢失任何进度。点「继续」从这里接着做。"
   },
   "start": {
     "title": "开始使用",

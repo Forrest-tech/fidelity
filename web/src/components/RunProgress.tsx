@@ -132,7 +132,11 @@ function Steps({ a }: { a: ActiveFile }) {
 }
 
 /** The run of a room: what it is doing now, file by file, and how much is left. */
-export function RunPanel({ live, onCancel, canCancel }: { live: RunLive; onCancel?: () => void; canCancel?: boolean }) {
+export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause }: {
+  live: RunLive; onCancel?: () => void; canCancel?: boolean;
+  /** the whole run is paused (since pausedAt); onPause(true) pauses it, onPause(false) lets it go on */
+  paused?: boolean; pausedAt?: number; onPause?: (on: boolean) => void;
+}) {
   const { t } = useTranslation();
   const now = useNow(true);
   const active = Object.entries(live.active ?? {});
@@ -150,10 +154,18 @@ export function RunPanel({ live, onCancel, canCancel }: { live: RunLive; onCance
         {(live.skipped ?? 0) > 0 && <span className="fx-tiny fx-muted">{t("run.skipped", { count: live.skipped })}</span>}
         {reading > 1 && <span className="fx-tiny fx-muted">{t("run.workers", { n: reading })}</span>}
         {live.started ? <span className="fx-tiny fx-muted">{t("run.elapsed", { t: clock(now - live.started) })}</span> : null}
-        {eta != null && <span className="fx-tiny fx-muted">{t("pages.distill.eta", { d: humanDuration(eta, t) })}</span>}
+        {eta != null && !paused && <span className="fx-tiny fx-muted">{t("pages.distill.eta", { d: humanDuration(eta, t) })}</span>}
         <span className="fx-sp" />
+        {onPause && !listing && (
+          <button className="fx-btn sm" onClick={() => onPause(!paused)}>{paused ? t("run.continue") : t("run.pause")}</button>
+        )}
         {canCancel && onCancel && <button className="fx-a" onClick={onCancel}>{t("pages.distill.cancelRun")}</button>}
       </div>
+      {paused ? (
+        <div className="fx-warnnote" role="status" style={{ marginTop: 8 }}>
+          {t("run.pausedNote", { t: pausedAt ? clock(now - pausedAt) : "" })}
+        </div>
+      ) : null}
       {live.network_down_since ? (
         <div className="fx-errnote" role="status" style={{ marginTop: 8 }}>
           {t("run.networkDown", { t: clock(now - live.network_down_since) })}

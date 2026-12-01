@@ -543,3 +543,19 @@ def test_files_put_off_are_taken_up_as_soon_as_the_network_is_back(world, monkey
     out = capsys.readouterr().out
     assert "the network is back: taking up 1 file(s)" in out and "trying them once more" not in out
     assert "/out/src/Guide.md.md" in store.files and "/out/src/Note.md.md" in store.files
+
+
+def test_a_paused_file_is_left_out_and_the_others_are_done(world, tmp_path, capsys):
+    """Owner, 2026-11-30: a file a person paused waits; the run does the others and ends."""
+    from app.distill import control
+    import os
+    src, store, run = world
+    p = str(tmp_path / "control.json")
+    control.write(p, ["/Guide.md"])
+    try:
+        assert run("--control", p) == 0
+    finally:
+        os.environ.pop(control.ENV, None)
+    out = capsys.readouterr().out
+    assert "paused by a person: put aside until it is continued  [/Guide.md]" in out
+    assert "/out/src/Note.md.md" in store.files and "/out/src/Guide.md.md" not in store.files

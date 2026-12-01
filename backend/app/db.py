@@ -274,12 +274,13 @@ CREATE TABLE IF NOT EXISTS spot_check (
 _ROOM_FILE_COLUMNS = (("out_dir", "TEXT"), ("content_hash", "TEXT"), ("single_file", "INTEGER"), ("n_files", "INTEGER"),
                       ("verdict", "TEXT"), ("corrections", "TEXT"), ("rule_checks", "INTEGER DEFAULT 0"),
                       ("known", "TEXT"), ("edition", "TEXT"), ("read_seconds", "REAL"), ("reused", "INTEGER"),
-                      ("download_seconds", "REAL"))
+                      ("download_seconds", "REAL"), ("parked", "INTEGER DEFAULT 0"))
 # A rule the AI adopted on its own (level 3), whether it was picked for a person to check, and what the check found.
 _RULE_COLUMNS = (("auto", "INTEGER DEFAULT 0"), ("call_id", "TEXT"), ("sampled", "INTEGER DEFAULT 0"), ("check_result", "TEXT"),
                  ("checked_by", "TEXT"), ("checked_at", "REAL"))
 _JOB_COLUMNS = (("pid", "INTEGER"), ("heartbeat_at", "REAL"), ("room_id", "TEXT"),
-                ("priority", "INTEGER DEFAULT 1"), ("points", "INTEGER DEFAULT 0"), ("dest_key", "TEXT"))
+                ("priority", "INTEGER DEFAULT 1"), ("points", "INTEGER DEFAULT 0"), ("dest_key", "TEXT"),
+                ("paused_at", "REAL"))
 
 
 _ADDED_COLUMNS = (("flags", "TEXT"), ("src_chars", "INTEGER"), ("md_chars", "INTEGER"),

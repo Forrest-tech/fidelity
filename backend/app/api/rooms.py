@@ -155,6 +155,26 @@ def cancel(room_id: str):
     return {"cancelled": True}
 
 
+@router.post("/rooms/{room_id}/pause")
+def pause(room_id: str):
+    return _guard(R.pause_run, room_id)
+
+
+@router.post("/rooms/{room_id}/continue")
+def continue_(room_id: str):
+    return _guard(R.continue_run, room_id)
+
+
+class ParkIn(BaseModel):
+    rels: list[str]
+    on: bool = True
+
+
+@router.post("/rooms/{room_id}/park")
+def park(room_id: str, body: ParkIn):
+    return _guard(R.park_files, room_id, body.rels, body.on)
+
+
 @router.post("/rooms/{room_id}/front")
 def front(room_id: str):
     _guard(R.move_to_front, room_id)
