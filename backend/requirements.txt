@@ -14,7 +14,7 @@ pydantic>=2.0
 # 主引擎必须是 pymupdf，详见 app/ingest/format_router.py 的注释。
 pymupdf==1.28.2
 # archives in the input folder: .7z (LGPL-2.1, pure Python); .zip and .tar use the standard library
-py7zr==0.22.0
+py7zr==1.1.3
 pypdf==6.21.4
 pdfplumber==0.11.10
 

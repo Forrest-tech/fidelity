@@ -86,6 +86,7 @@ def unpack(path: str, dest: str) -> list:
                     raise ValueError("the archive is protected by a password")
                 # read into memory and written here, in batches: py7zr's own extract takes a Windows file marked as a
                 # reparse point (attribute 0x400) for a symbolic link and fails on it (four of WSA 02's five parts)
+                from py7zr.io import BytesIOFactory
                 wanted = [(i.filename, i.uncompressed or 0) for i in z.list() if not i.is_directory and _safe(i.filename)]
                 batch, size = [], 0
                 for k, (name, n) in enumerate(wanted):
@@ -93,10 +94,13 @@ def unpack(path: str, dest: str) -> list:
                     size += n
                     if size >= 512 * 1024 ** 2 or k == len(wanted) - 1:
                         z.reset()
-                        got = z.read(targets=batch) or {}
-                        for nm in batch:
-                            if nm in got:
-                                data = got[nm].getvalue()
+                        fac = BytesIOFactory(limit=MAX_BYTES)
+                        z.extract(targets=batch, factory=fac)
+                        for key, prod in fac.products.items():
+                            nm = next((b for b in batch if key == b or key.endswith("/" + b)), None)
+                            if nm:
+                                prod.seek(0)
+                                data = prod.read()
                                 take(nm, len(data), lambda t, data=data: open(t, "wb").write(data))
                         batch, size = [], 0
         except py7zr.exceptions.PasswordRequired as e:
