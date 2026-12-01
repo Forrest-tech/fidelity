@@ -652,7 +652,22 @@ describe("pausing", () => {
     const calls = api("admin", [room({ job: { id: "j", status: "running", progress: 20, message: null, live, paused_at: 2 } })]);
     renderApp("/distill");
     expect(await screen.findByText(/Paused .*no progress is lost/)).toBeInTheDocument();
+    expect(document.querySelector(".fx-run.fx-paused")).not.toBeNull();                   // the stripes and the dot stand still
     await userEvent.setup().click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(calls.some((x) => x.url.endsWith("/rooms/r1/continue"))).toBe(true));
+  });
+});
+
+describe("pausing one file from the run panel", () => {
+  it("puts a file being read aside", async () => {
+    const live = { v: 2, stage: "reading", started: 1, total: 4, done: 1, queued: [],
+      active: { "/2003/a.pdf": { since: 1, stage: "ocr", page: 3, pages: 40 } } };
+    const calls = api("admin", [room({ job: { id: "j", status: "running", progress: 20, message: null, live } })]);
+    renderApp("/distill");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Pause a.pdf" }));
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/rooms/r1/park"));
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ rels: ["/2003/a.pdf"], on: true });
+    });
   });
 });

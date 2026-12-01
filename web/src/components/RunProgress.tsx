@@ -132,13 +132,18 @@ function Steps({ a }: { a: ActiveFile }) {
 }
 
 /** The run of a room: what it is doing now, file by file, and how much is left. */
-export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause }: {
+export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause, onPauseFile }: {
   live: RunLive; onCancel?: () => void; canCancel?: boolean;
   /** the whole run is paused (since pausedAt); onPause(true) pauses it, onPause(false) lets it go on */
   paused?: boolean; pausedAt?: number; onPause?: (on: boolean) => void;
+  /** put one file aside: the others go first */
+  onPauseFile?: (rel: string) => void;
 }) {
   const { t } = useTranslation();
-  const now = useNow(true);
+  const tick = useNow(!paused);
+  // paused: every clock and estimate stands still at the moment of the pause (owner, 2026-12-01)
+  const now = paused && pausedAt ? pausedAt : tick;
+  const realNow = useNow(!!paused);
   const active = Object.entries(live.active ?? {});
   const queued = live.queued ?? [];
   const { of, pct } = progressOf(live);      // the bar counts the part of each file in hand; "done" only finished ones
@@ -146,10 +151,10 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause 
   const listing = live.stage === "listing" || live.stage === "starting";
   const reading = active.filter(([, a]) => a.stage === "reading" || a.stage === "ocr" || a.stage === "checking").length;
   return (
-    <section className="fx-run" aria-label={t("run.title")}>
+    <section className={`fx-run${paused ? " fx-paused" : ""}`} aria-label={t("run.title")}>
       <div className="fx-row fx-wrap" style={{ rowGap: 4 }}>
         <span className="fx-live-dot" aria-hidden />
-        <b>{listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : t("run.running")}</b>
+        <b>{paused ? t("run.paused") : listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : t("run.running")}</b>
         {!listing && of > 0 && <span className="fx-tiny">{t("run.doneOf", { done: live.done ?? 0, of })}</span>}
         {(live.skipped ?? 0) > 0 && <span className="fx-tiny fx-muted">{t("run.skipped", { count: live.skipped })}</span>}
         {reading > 1 && <span className="fx-tiny fx-muted">{t("run.workers", { n: reading })}</span>}
@@ -163,7 +168,7 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause 
       </div>
       {paused ? (
         <div className="fx-warnnote" role="status" style={{ marginTop: 8 }}>
-          {t("run.pausedNote", { t: pausedAt ? clock(now - pausedAt) : "" })}
+          {t("run.pausedNote", { t: pausedAt ? clock(realNow - pausedAt) : "" })}
         </div>
       ) : null}
       {live.network_down_since ? (
@@ -196,6 +201,11 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause 
                   {f == null && a.stage !== "ready" && <span className="fx-bar fx-bar-run indet" style={{ width: 90 }} aria-hidden><i /></span>}
                   {/* a file waiting for a free reader has not started: no clock, it would read as time spent on it */}
                   {a.stage !== "ready" && <span className="fx-tiny fx-muted fx-num" title={t("run.inStep")}>{clock(now - (a.stage_since ?? a.since ?? now))}</span>}
+                  {onPauseFile && (
+                    <button className="fx-a" onClick={() => onPauseFile(rel)} aria-label={t("pages.distill.pauseFile", { name: name(rel) })}>
+                      {t("run.pause")}
+                    </button>
+                  )}
                 </span>
               </li>
             );

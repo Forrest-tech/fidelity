@@ -409,12 +409,12 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
 
 // ------------------------------------------------------------------ one room
 /** On the room's title line while it runs: a moving dot, files done of all, and a striped bar. */
-function RunBadge({ live, fallback }: { live?: Live; fallback: number }) {
+function RunBadge({ live, fallback, paused }: { live?: Live; fallback: number; paused?: boolean }) {
   const { t } = useTranslation();
   const p = live?.v ? progressOf(live) : null;
   const pct = p ? p.pct : fallback;
   return (
-    <span className="fx-row" style={{ gap: 6 }}>
+    <span className={`fx-row${paused ? " fx-paused" : ""}`} style={{ gap: 6 }}>
       <span className="fx-live-dot" aria-hidden />
       {p && p.of > 0 && <span className="fx-tiny fx-num">{t("run.doneOf", { done: live?.done ?? 0, of: p.of })}</span>}
       <span className="fx-bar fx-bar-run" style={{ width: 110 }} role="progressbar" aria-label={t("run.title")}
@@ -495,9 +495,10 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
     }) : null);
   const cancel = useMutation({ mutationFn: () => api(`/rooms/${room.id}/cancel`, { method: "POST" }), onSuccess: refresh });
   const pause = useMutation({ mutationFn: (on: boolean) => api(`/rooms/${room.id}/${on ? "pause" : "continue"}`, { method: "POST" }), onSuccess: refresh });
+  const parkFile = useMutation({ mutationFn: (rel: string) => api(`/rooms/${room.id}/park`, json({ rels: [rel], on: true })), onSuccess: refresh });
   const isPath = (v: string) => v.trim().startsWith("/");
   const overlap = isPath(source) && isPath(dest) && (isUnder(dest, source) || isUnder(source, dest));
-  const err = (save.error || run.error || cancel.error || pause.error) as Error | null;
+  const err = (save.error || run.error || cancel.error || pause.error || parkFile.error) as Error | null;
   const j = room.job;
   const live = j?.status === "running" ? j.live : undefined;
   return (
@@ -551,7 +552,8 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
       {j?.status === "interrupted" && <div className="fx-warnnote">{t("pages.distill.interruptedNote")}</div>}
       {j?.status === "error" && j.message && <div className="fx-errnote">{j.message}</div>}
       {live && <RunPanel live={live} canCancel={canEdit} onCancel={() => cancel.mutate()}
-        paused={!!j?.paused_at} pausedAt={j?.paused_at ?? undefined} onPause={canEdit ? (on: boolean) => pause.mutate(on) : undefined} />}
+        paused={!!j?.paused_at} pausedAt={j?.paused_at ?? undefined} onPause={canEdit ? (on: boolean) => pause.mutate(on) : undefined}
+        onPauseFile={canEdit ? (rel: string) => parkFile.mutate(rel) : undefined} />}
       {j?.status === "queued" && canEdit && (
         <div className="fx-row fx-muted fx-tiny">
           <span>{t("pages.distill.room.queued", { n: j.position ?? 1 })}</span>
@@ -764,7 +766,7 @@ function RoomCard({ room, open, onToggle, canEdit, focusFile, focusState }: {
           {canEdit && !editing && <button className="fx-iconbtn" aria-label={t("pages.distill.rename")} onClick={() => setEditing(true)}>✎</button>}
           {open && room.source && <span className="fx-src">{lastPart(room.source)}</span>}
           <RoomPills room={room} />
-          {j?.status === "running" && <RunBadge live={j.live} fallback={j.progress ?? 0} />}
+          {j?.status === "running" && <RunBadge live={j.live} fallback={j.progress ?? 0} paused={!!j.paused_at} />}
           {open && room.source && <span className="fx-muted fx-tiny">{weight}</span>}
           <span className="fx-sp" />
           {!open && empty && (
