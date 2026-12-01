@@ -402,7 +402,7 @@ export function RoomFiles({
         : null;
     }
     // retrying helps only when the cause can go away (the network, memory, a change); not a copy-protected file
-    if (f.state === "unprocessable" && ["protected", "unsupported", "unreadable", "duplicate"].includes(f.reason ?? "")) return null;
+    if (f.state === "unprocessable" && ["protected", "unsupported", "unreadable", "duplicate", "drm", "archive"].includes(f.reason ?? "")) return null;
     if (f.state === "unprocessable") return onRetry ? <button className="fx-a" onClick={onRetry} aria-label={t("pages.distill.retryFile", { name })}>{t("pages.distill.retry")}</button> : null;
     if (f.state === "pending" || f.state === "processing") {
       if (!canEdit) return null;
@@ -587,6 +587,7 @@ export function RoomFiles({
                     : f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
                     : f.state === "published" && f.covered_by ? t("pages.distill.edition.alsoPublished", { name: base(f.covered_by) })
                     : f.state === "skipped" && f.reason === "duplicate" ? t("pages.distill.dupOf", { name: base((f.detail || "").replace(/^same content as /, "")) })
+                    : f.state === "skipped" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
                     : f.state === "unprocessable" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
                     : f.state === "below" && f.checks ? t("pages.distill.ruleChecks", { count: f.checks })
                     // why a file is below, in words: the threshold alone, or number differences the threshold cannot release

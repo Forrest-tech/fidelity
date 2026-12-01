@@ -557,7 +557,10 @@
         "duplicate": "duplicate",
         "other": "error",
         "network": "network dropped",
-        "drm": "DRM-protected"
+        "drm": "DRM-protected",
+        "program": "program file, not a document",
+        "media": "video or sound, not a document",
+        "archive": "archive, the files inside are not read yet"
       },
       "input": "Input",
       "output": "Output folder",
@@ -899,11 +902,14 @@
         "protected": "The PDF's own settings forbid copying its text (a permission set by its publisher, not a password to open it). Its text is not extracted. Keep an unlocked copy of it in the same folder, named like \"name-已解锁.pdf\", and that copy is distilled instead. You can also switch on reading such files from page images in Settings → Defaults.",
         "covered": "This room holds several copies of the same edition (a printed scan and a searchable copy, a protected original and an unlocked copy); only the best one is published, so this one needs nothing more.",
         "duplicate": "The input folder holds this exact file twice (same content, another place). It is distilled once, from the other copy.",
-        "unreadable": "The file is damaged or not a valid document.",
+        "unreadable": "The file is damaged or not a valid document (for example every byte is zero). The copy in the input folder itself is broken; a good copy is needed.",
         "resources": "The machine ran out of memory or disk space while reading it.",
         "source_changed": "The file changed in the cloud while it was read; the next run reads the new version.",
         "unsupported": "This file type is not handled yet.",
-        "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium…) and opens only in their viewer. DRM is never broken: please supply a copy without DRM."
+        "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium…) and opens only in their viewer. DRM is never broken: please supply a copy without DRM.",
+        "program": "A program or installer file, not a document: there is nothing to distill.",
+        "media": "A video or sound recording, not a document: there is nothing to distill.",
+        "archive": "A compressed archive (.7z, .zip, .rar): the files inside are not read yet."
       },
       "emptyRoomHint": "Empty: no input folder yet",
       "setUp": "Set up",
