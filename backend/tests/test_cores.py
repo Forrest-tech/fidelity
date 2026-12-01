@@ -118,3 +118,15 @@ def test_a_run_started_by_hand_starts_at_once_and_one_from_the_queue_waits(tmp_p
     assert got and got["id"] == "jb"
     R.rebalance()
     assert _points()["ja"] == 6 and _points()["jb"] == 6 and _points()["jc"] == 2
+
+
+def test_a_publish_waiting_for_the_same_library_says_which_room_writes_it(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    a, b = R.create_room("Australian Standards", "t"), R.create_room("n2_Technical", "t")
+    con = db.trust_rw()
+    for jid, rid, st, at in (("pa", a["id"], "running", 1), ("pb", b["id"], "queued", 2)):
+        con.execute("INSERT INTO job(id, kind, rel, status, room_id, points, priority, dest_key, created_at, updated_at) "
+                    "VALUES(?,?,?,?,?,0,1,?,?,?)", (jid, "dropbox_sync", '{"publish_from": "x"}', st, rid, "dropbox:/lib", at, at))
+    con.commit()
+    con.close()
+    assert R.summary(R.get_room(b["id"]))["job"]["waits_for"] == "Australian Standards"

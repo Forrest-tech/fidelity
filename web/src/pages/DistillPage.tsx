@@ -44,6 +44,8 @@ interface Job {
   updated_at?: number;
   /** a person paused the whole run then; it goes on from there when continued */
   paused_at?: number | null;
+  /** queued behind this room, which writes the same output folder now */
+  waits_for?: string;
 }
 export interface Room {
   id: string;
@@ -145,6 +147,7 @@ function RoomPills({ room }: { room: Room }) {
     if (l?.v) return <Pill tone="run">{l.stage === "publishing" ? t("run.publishing") : t("run.running")}</Pill>;
     return <Pill tone="run">{l?.total ? t("pages.distill.room.runningOf", { i: Math.max(0, (l.index ?? 1) - 1), n: l.total }) : t("pages.distill.room.running", { pct: Math.round(j.progress ?? 0) })}</Pill>;
   }
+  if (j?.status === "queued" && j.waits_for) return <Pill tone="idle">{t("pages.distill.room.waitsFor", { name: j.waits_for })}</Pill>;
   if (j?.status === "queued") return <Pill tone="idle">{t("pages.distill.room.queued", { n: j.position ?? 1 })}</Pill>;
   if (j?.status === "interrupted") return <Pill tone="warn">{t("pages.distill.room.interrupted")}</Pill>;
   if (j?.status === "error") return <Pill tone="bad">{t("pages.distill.room.failed")}</Pill>;
@@ -574,7 +577,7 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
         onPauseFile={canEdit ? (rel: string) => parkFile.mutate(rel) : undefined} />}
       {j?.status === "queued" && canEdit && (
         <div className="fx-row fx-muted fx-tiny">
-          <span>{t("pages.distill.room.queued", { n: j.position ?? 1 })}</span>
+          <span>{j.waits_for ? t("pages.distill.room.waitsForLong", { name: j.waits_for }) : t("pages.distill.room.queued", { n: j.position ?? 1 })}</span>
           <button className="fx-a" onClick={() => cancel.mutate()}>{t("pages.distill.cancelQueue")}</button>
         </div>
       )}

@@ -859,7 +859,7 @@ def summary(room: dict) -> dict:
     job = None
     con = db.trust_rw()
     try:
-        r = con.execute("SELECT id, status, progress, message, updated_at, paused_at FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
+        r = con.execute("SELECT id, status, progress, message, updated_at, paused_at, dest_key FROM job WHERE room_id=? ORDER BY created_at DESC LIMIT 1",
                         (room["id"],)).fetchone()
         if r:
             job = dict(r)
@@ -868,6 +868,13 @@ def summary(room: dict) -> dict:
                                     "OR (COALESCE(priority,1) = ? AND created_at < (SELECT created_at FROM job WHERE id=?)))",
                                     (room["priority"], room["priority"], job["id"])).fetchone()[0]
                 job["position"] = ahead + 1
+                if job.get("dest_key"):
+                    # waiting for another room that writes the same output folder: say which (2026-12-01: "12 cores
+                    # free and it still waits" read as waste; two publishes into one library must not mix)
+                    w = con.execute("SELECT room.name FROM job JOIN room ON room.id = job.room_id WHERE job.status='running' "
+                                    "AND job.dest_key=? AND job.room_id<>? LIMIT 1", (job["dest_key"], room["id"])).fetchone()
+                    if w:
+                        job["waits_for"] = w[0]
     finally:
         con.close()
     if job and job["status"] == "running":
@@ -876,7 +883,7 @@ def summary(room: dict) -> dict:
                 live = json.load(f)
             job["live"] = {k: live.get(k) for k in ("file", "stage", "page", "pages", "index", "total", "started", "updated",
                                                      "scan", "v", "workers", "done", "skipped", "active", "queued", "counts",
-                                                     "network_down_since")}
+                                                     "network_down_since", "promoting")}
         except (OSError, ValueError):
             pass
     rows = _files(room["id"])

@@ -70,11 +70,16 @@ class Publisher:
             self._save()
 
     # --- validate ---------------------------------------------------------------------
-    def validate(self, key: str) -> list:
-        """Problems found (empty list = staged copy matches what was sent)."""
+    def validate(self, key: str, staged_all: dict | None = None) -> list:
+        """Problems found (empty list = staged copy matches what was sent). `staged_all`: one listing of this run's
+        whole staging folder, so each document costs no request of its own."""
         d = self.docs[key]
-        got = self.s.list(self._staged(key))
         base = self._staged(key)
+        if staged_all is not None:
+            low = base.lower()
+            got = {p: n for p, n in staged_all.items() if p.lower() == low or p.lower().startswith(low + "/")}
+        else:
+            got = self.s.list(base)
         have = {(p[len(base):].lstrip("/") if p != base else ""): n for p, n in got.items()}
         problems = []
         for rel, n in d["files"].items():
@@ -87,7 +92,14 @@ class Publisher:
         return problems
 
     # --- promote ----------------------------------------------------------------------
-    def promote(self, replaces: dict | None = None):
+    def _listing(self, path):
+        """Every file under `path` (one recursive listing), or None when the store cannot say."""
+        try:
+            return self.s.list(path)
+        except Exception:                                    # noqa: BLE001 - each document is then asked on its own
+            return None
+
+    def promote(self, replaces: dict | None = None, progress=None):
         """Move every staged document into the live folder. `replaces` maps a key to the other
         live paths (relative to live) it supersedes, e.g. a document that switched between
         single file and chapter folder. All documents are validated first; nothing moves if any fails.
@@ -95,20 +107,33 @@ class Publisher:
         What a document replaces is deleted into the storage's own history (Dropbox "deleted files", the Drive
         trash) after its restore handles are written to this run's record, so undo brings it back and no archive
         folder sits next to the library. A store without that history keeps the archive folder."""
-        bad = {k: p for k in self.docs if self.docs[k]["state"] == "staged" for p in [self.validate(k)] if p}
+        # one listing of the staging folder and one of the library, instead of two requests per document: 603
+        # documents took over half an hour of silent requests after "staged" (2026-12-01)
+        staged_all = self._listing(f"{self.staging}/{self.run}")
+        bad = {k: p for k in self.docs if self.docs[k]["state"] == "staged" for p in [self.validate(k, staged_all)] if p}
         if bad:
             raise PublishError(f"validation failed, nothing promoted: {bad}")
-        for key, d in self.docs.items():
-            if d["state"] != "staged":
-                continue
+        live_all = self._listing(self.live)
+        live_low = {p.lower() for p in live_all} if live_all is not None else None
+
+        def in_library(path):
+            if live_low is None:
+                return bool(self.s.list(path))
+            low = path.lower()
+            return low in live_low or any(p.startswith(low + "/") for p in live_low)
+        todo = [k for k, d in self.docs.items() if d["state"] == "staged"]
+        for n, key in enumerate(todo, 1):
+            d = self.docs[key]
             for old in [key] + list((replaces or {}).get(key, [])):
                 if old in d["archived"] or old in {t["key"] for t in d.get("trashed", [])}:
                     continue                                         # done before a dropped connection
-                if self.s.list(self._live(old)):
+                if in_library(self._live(old)):
                     self._put_away(d, old)
             self._move(self._staged(key), self._live(key))
             d["state"] = "promoted"
             self._save()
+            if progress:
+                progress(n, len(todo))
         self._tidy_staging()
         self.release_note()
 

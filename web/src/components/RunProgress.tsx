@@ -17,6 +17,8 @@ export interface RunLive {
   v?: number;
   /** the run waits for the network since then (downloads and source checks); reading goes on */
   network_down_since?: number;
+  /** documents moved into the library so far, of all (the last step of publishing) */
+  promoting?: [number, number];
   stage?: string;
   started?: number;
   updated?: number;
@@ -156,6 +158,9 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause,
         <span className="fx-live-dot" aria-hidden />
         <b>{paused ? t("run.paused") : listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : live.stage === "finishing" ? t("run.finishing") : t("run.running")}</b>
         {!listing && of > 0 && <span className="fx-tiny">{t("run.doneOf", { done: live.done ?? 0, of })}</span>}
+        {live.stage === "publishing" && live.promoting && (
+          <span className="fx-tiny">{t("run.promoting", { n: live.promoting[0], of: live.promoting[1] })}</span>
+        )}
         {(live.skipped ?? 0) > 0 && <span className="fx-tiny fx-muted">{t("run.skipped", { count: live.skipped })}</span>}
         {reading > 1 && <span className="fx-tiny fx-muted">{t("run.workers", { n: reading })}</span>}
         {live.started ? <span className="fx-tiny fx-muted">{t("run.elapsed", { t: clock(now - live.started) })}</span> : null}
