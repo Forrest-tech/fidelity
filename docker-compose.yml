@@ -26,9 +26,11 @@ services:
       - ${FIDELITY_BACKUP_HOST_DIR:-./backups}:/backup-copies
       # folders of this computer as a room's input: the home folder, READ-ONLY, at the same path, so a path typed on
       # the page (/Users/<name>/Documents/...) is the same inside the container and nothing can be written there
-      - ${FIDELITY_LOCAL_HOST_DIR:-./local-input}:${FIDELITY_LOCAL_HOST_DIR:-/local-input}:ro
+      # the default is the home folder of whoever starts it: starting with plain `docker compose up` (not the start
+      # script) mounted an empty ./local-input and the page then said every path was refused (2026-12-01)
+      - ${FIDELITY_LOCAL_HOST_DIR:-${HOME}}:${FIDELITY_LOCAL_HOST_DIR:-${HOME}}:ro
     environment:
-      FIDELITY_LOCAL_ROOTS: ${FIDELITY_LOCAL_HOST_DIR:-/local-input}
+      FIDELITY_LOCAL_ROOTS: ${FIDELITY_LOCAL_HOST_DIR:-${HOME}}
 volumes:
   fidelity-data:
   fidelity-appdata:

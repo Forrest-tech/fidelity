@@ -216,6 +216,53 @@ def subfolders(path: str = "", dbx=None) -> dict:
     return {"path": display, "folders": folders}
 
 
+def inspect_gdrive(raw: str, limit: int = 5000) -> dict:
+    """A Google Drive folder link, read before it becomes a room's input (read-only calls only)."""
+    import time
+
+    from . import gdrive_io as G
+    from .office import SUPPORTED
+    try:
+        svc = G.service("reader")
+    except Exception as e:                                     # noqa: BLE001 - not connected
+        raise LiveError(409, "Google Drive is not connected; connect it in Settings", "not_connected") from e
+    try:
+        fid = G.folder_id(raw)
+        name = svc.files().get(fileId=fid, fields="id, name", supportsAllDrives=True).execute()["name"]
+    except Exception as e:                                     # noqa: BLE001 - no access, removed, not a folder
+        raise LiveError(404, f"Google Drive cannot open this folder ({type(e).__name__}); "
+                             "your Google account may not have access to it", "gone") from e
+    files = supported = size = 0
+    started, complete = time.time(), True
+    try:
+        snap = G.snapshot(svc, fid)
+    except Exception as e:                                     # noqa: BLE001
+        raise LiveError(404, f"Google Drive cannot list this folder ({type(e).__name__})", "list_failed") from e
+    for rel, f in snap.items():
+        files += 1
+        size += f.get("size") or 0
+        supported += rel.lower().endswith(SUPPORTED)
+        if files >= limit or time.time() - started > 12:
+            complete = False
+            break
+    return {"link": raw.strip(), "name": name, "in_account": False, "path": None, "files": files, "supported": supported,
+            "size_mb": round(size / 1e6, 1), "complete": complete, "provider": "gdrive"}
+
+
+_UNSUPPORTED_DRIVES = ("sharepoint.com", "onedrive.live.com", "1drv.ms", "box.com", "icloud.com", "mega.nz", "mega.io")
+
+
+def unsupported_drive(raw: str):
+    """The name of a cloud drive this link belongs to that Fidelity cannot read yet, else None."""
+    from urllib.parse import urlparse
+    host = urlparse((raw or "").strip()).netloc.lower()
+    for d in _UNSUPPORTED_DRIVES:
+        if host == d or host.endswith("." + d):
+            return {"sharepoint.com": "OneDrive / SharePoint", "onedrive.live.com": "OneDrive", "1drv.ms": "OneDrive",
+                    "box.com": "Box", "icloud.com": "iCloud Drive", "mega.nz": "MEGA", "mega.io": "MEGA"}[d]
+    return None
+
+
 def inspect_link(raw: str, dbx=None, limit: int = 5000) -> dict:
     """A Dropbox shared link someone else gave us, read before it becomes a room's input (read-only calls only).
 
@@ -228,6 +275,10 @@ def inspect_link(raw: str, dbx=None, limit: int = 5000) -> dict:
     from urllib.parse import urlparse
     kind, *_ = D.parse_link(raw or "")
     u = urlparse((raw or "").strip())
+    other = unsupported_drive(raw)
+    if other:
+        raise LiveError(422, f"{other} links cannot be read yet: download the folder to this computer and choose it on "
+                             "the This Mac tab", "drive_unsupported")
     if kind != "link" or u.netloc.lower() not in ("www.dropbox.com", "dropbox.com"):
         raise LiveError(422, "paste a Dropbox shared link (https://www.dropbox.com/scl/fo/…)", "not_link")
     if u.path.startswith(("/scl/fi/", "/s/")):              # what people paste most often by mistake (2026-11-25)

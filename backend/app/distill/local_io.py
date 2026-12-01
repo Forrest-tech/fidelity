@@ -46,12 +46,19 @@ def is_local(link: str) -> bool:
     return any(real == r or real.startswith(r + "/") for r in roots())
 
 
+def available() -> bool:
+    """Whether any folder of this computer is shared with Fidelity at all."""
+    return bool(roots())
+
+
 def folder(link: str) -> str:
     """The real folder a local link names; ValueError when it is not one that may be read."""
     p = _path(link)
     if not is_local(link):
-        allowed = ", ".join(roots()) or "none (no folder of this computer is shared with Fidelity)"
-        raise ValueError(f"not a folder of this computer that Fidelity may read (allowed: {allowed}): {p[:120]}")
+        if not roots():
+            raise ValueError("no folder of this computer is shared with Fidelity: restart it with the start script "
+                             "(Fidelity-Docker-启动.command)")
+        raise ValueError(f"not in the folders Fidelity may read ({', '.join(roots())}): {p[:120]}")
     real = os.path.realpath(p)
     if not os.path.isdir(real):
         raise ValueError(f"there is no folder at {p[:160]}")

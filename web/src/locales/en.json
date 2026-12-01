@@ -992,7 +992,7 @@
         }
       },
       "link": {
-        "hint": "Or paste a Dropbox shared link someone gave you, or a folder of this computer (for example /Users/you/Documents/Standards). Read only: their files and yours are never changed.",
+        "hint": "Paste a cloud folder's share link (Dropbox, Google Drive) and press Check to see whether the files in it can be read. Read only: their files are never changed.",
         "check": "Check",
         "counting": "Reading the files behind the link (up to 12 s)…",
         "found": "Found: {{name}}",
@@ -1009,14 +1009,18 @@
           "not_connected": "Dropbox is not connected yet: Settings → Cloud storage.",
           "gone": "Dropbox cannot open this link: it was removed, has expired or needs a password. Ask for a new link.",
           "list_failed": "The folder opened but its files could not be listed. Try again; if it repeats, ask for a new link.",
-          "not_local": "This path cannot be used: choose a folder that exists in your home folder (/Users/you)."
+          "not_local": "This path cannot be used: choose a folder that exists in your home folder (/Users/you).",
+          "not_shared": "The folders of this computer are not shared with Fidelity yet: start it once with the start script (Fidelity-Docker-启动).",
+          "drive_unsupported": "Links of this drive cannot be read yet. Download the folder to this computer and choose it on the This Mac tab."
         },
-        "placeholder": "https://www.dropbox.com/scl/fo/… or /Users/…/folder",
+        "placeholder": "https://www.dropbox.com/scl/fo/… or https://drive.google.com/drive/folders/…",
         "local": "A folder of this computer, {{path}}: read only, nothing in it is changed.",
         "useFolder": "Use this folder as the input",
         "browseLocal": "Choose a folder on this computer…",
         "chooseThis": "Choose this folder",
-        "noSubfolders": "No folders here"
+        "noSubfolders": "No folders here",
+        "hintLocal": "Paste a folder path on this computer (for example /Users/you/Documents/Standards) and press Check, or choose below one level at a time. Read only: nothing in it is changed.",
+        "placeholderLocal": "/Users/you/Documents/Standards"
       },
       "newFolder": {
         "label": "Or a new folder inside {{where}} (made when results are first published)",
@@ -1069,7 +1073,11 @@
       "parkedNote": "paused, the other files go first",
       "pauseFile": "Pause {{name}}",
       "continueFile": "Continue {{name}}",
-      "thisComputer": "This Mac"
+      "thisComputer": "This Mac",
+      "tab": {
+        "local": "This Mac",
+        "cloud": "Cloud drive"
+      }
     },
     "corrections": {
       "title": "Correction library",
