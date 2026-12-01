@@ -68,6 +68,8 @@ export interface Room {
   runs?: { count: number; first: number | null; last: number | null; seconds: number };
   /** pages of the files with a result */
   pages?: number;
+  /** files a rerun may change */
+  problems?: number;
   /** files really read (not rebuilt from the caches): their pages and reader seconds; download seconds of all files */
   read?: { pages: number; seconds: number; reused: number; download_seconds: number; download_bytes?: number };
   /** publishing (upload) runs */
@@ -543,7 +545,9 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
   const run = useMutation({ mutationFn: () => api(`/rooms/${room.id}/run`, json({})), onSuccess: refresh });
   // rerun: only the files that do not meet the threshold, cannot be processed or are not done; the rest stay
   const rerun = useMutation({ mutationFn: (rels?: string[]) => api(`/rooms/${room.id}/run`, json(rels ? { rels } : { problems: true })), onSuccess: refresh });
-  const problems = room.counts.below + room.counts.unprocessable + room.counts.pending;
+  // files a rerun can change: below the threshold, not done, or stopped by something that can go away (not a DRM
+  // lock, a file type or a damaged file: those stay what they are)
+  const problems = room.problems ?? room.counts.below + room.counts.pending;
   // edited folders that are not saved yet: leaving the page asks first
   useUnsaved(`room-${room.id}`, canEdit && (source !== loc(room.source) || dest !== loc(room.dest))
     ? () => save.mutateAsync({ source, dest: dest || null }).then((r) => {

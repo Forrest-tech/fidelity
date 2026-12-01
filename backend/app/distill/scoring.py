@@ -32,7 +32,7 @@ REASONS = {
     "resources": "The machine ran out of memory or disk space.",
     "source_changed": "The source file changed while it was being processed, so the result cannot be trusted.",
     "unsupported": "This file type is not handled yet.",
-    "program": "A program or installer file, not a document: there is nothing to distill.",
+    "program": "A program, installer or data file, not a document: there is nothing to distill.",
     "media": "A video or sound recording, not a document: there is nothing to distill.",
     "archive": "A compressed archive that could not be opened (a .rar, a password, or damaged).",
     "unpacked": "An archive: the documents inside are distilled as files of their own.",
@@ -56,6 +56,7 @@ _REASON_PATTERNS = (
 
 
 PROGRAM_EXT = (".exe", ".msi", ".cab", ".ini", ".itw", ".dll", ".bat", ".cmd", ".inf", ".lnk", ".sys", ".ocx", ".tmp",
+               ".fdf", ".xfdf",                     # PDF form data (a DRM viewer's challenge.fdf, 2026-12-01)
                ".dmg", ".pkg", ".app", ".jar", ".ds_store")
 MEDIA_EXT = (".mp4", ".mov", ".avi", ".wmv", ".mkv", ".m4v", ".webm", ".mp3", ".wav", ".m4a", ".wma", ".aac", ".flac")
 ARCHIVES = (".7z", ".zip", ".rar", ".tar", ".gz", ".tgz")

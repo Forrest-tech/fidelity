@@ -352,6 +352,11 @@ def derive_state(row, room: dict) -> str:
         return "published"
     if all_places_confirmed(row):
         return "ok"                  # a person confirmed every place in Compare & review (the owner's decision)
+    if is_drawing(row) or is_picture(row):
+        # A drawing (labels and dimensions of one project) or a picture the OCR engines hardly agree on is distilled
+        # but not published to the library: chat tools would take a project's numbers for rules, or read garbage
+        # (owner, 2026-12-01: "published but not searchable - what is the point?"). Grey, not a problem to solve.
+        return "skipped"
     if is_scan(row):
         # A scan's figure is how often the two OCR engines agree, not an error rate (measured against a text layer, the
         # published reading is 99.7 % right where the engines agree on 89.6 %). The accuracy threshold does not apply to
@@ -362,6 +367,26 @@ def derive_state(row, room: dict) -> str:
 
 
 SCAN_AGREEMENT_FLOOR = float(os.environ.get("FIDELITY_SCAN_AGREEMENT_FLOOR", "80"))
+PICTURE_AGREEMENT_MAX = float(os.environ.get("FIDELITY_PICTURE_AGREEMENT_MAX", "50"))   # under this: a picture, not text
+
+
+def _parts(row) -> dict:
+    try:
+        p = json.loads(row["parts"]) if row["parts"] else None
+    except (TypeError, ValueError):
+        return {}
+    return p if isinstance(p, dict) else {}
+
+
+def is_drawing(row) -> bool:
+    """A drawing read by the drawing route: a result with no score of any kind (nothing to compare it with)."""
+    p = _parts(row)
+    return row["outcome"] == "result" and bool(p) and all(v is None for v in p.values())
+
+
+def is_picture(row) -> bool:
+    """A scan whose two OCR engines agree on under half of its words: a photo, a screenshot, a drawing as an image."""
+    return is_scan(row) and (row["accuracy"] or 0) < PICTURE_AGREEMENT_MAX
 
 
 def is_scan(row) -> bool:
@@ -539,6 +564,7 @@ def _file_out(r, room) -> dict:
             "state": derive_state(r, room), "accuracy": r["accuracy"], "diffs": r["diffs"] or 0,
             "number_diffs": r["number_diffs"] or 0, "numbers_open": open_numbers(r), "reason": r["reason"], "detail": r["detail"], "pages": r["pages"],
             "parts": json.loads(r["parts"]) if r["parts"] else None, "scan": is_scan(r), "parked": bool(_get(r, "parked")),
+            "drawing": is_drawing(r), "picture": is_picture(r),
             "corrected": sum(i.get("count", 0) for i in json.loads(r["corrections"])) if r["corrections"] else 0,
             "checks": r["rule_checks"] or 0, "covered_by": _get(r, "covered_by"), "edition": _edition_out(_get(r, "edition"))}
 
@@ -769,13 +795,20 @@ def park_files(room_id: str, rels: list, on: bool) -> dict:
 
 
 RERUN_STATES = ("below", "unprocessable", "pending")
+# reasons a rerun cannot change (the file is what it is): left out of 'Rerun problem files'
+FIXED_REASONS = {"unsupported", "drm", "protected", "program", "media", "archive", "unreadable", "duplicate"}
 
 
 def problem_rels(room_id: str) -> list:
     """The files a rerun reads again: below the threshold, not processable, or never done. Not the ones that meet it
     or are published (owner, 2026-12-01: 'what meets the threshold is not distilled again')."""
     room = get_room(room_id)
-    return sorted(r["rel"] for r in _files(room_id) if derive_state(r, room) in RERUN_STATES)
+    return sorted(r["rel"] for r in _files(room_id) if _rerunnable(r, room))
+
+
+def _rerunnable(r, room) -> bool:
+    st = derive_state(r, room)
+    return st in RERUN_STATES and not (st == "unprocessable" and (r["reason"] or "") in FIXED_REASONS)
 
 
 def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False,
@@ -907,6 +940,7 @@ def summary(room: dict) -> dict:
     rows = _files(room["id"])
     accs = [r["accuracy"] for r in rows if r["outcome"] == "result" and r["accuracy"] is not None]
     out = {**room, "counts": counts(room, rows), "job": job, "source_label": source_label(room.get("source")),
+           "problems": sum(1 for r in rows if _rerunnable(r, room)),
            "accuracy_avg": round(sum(accs) / len(accs), 1) if accs else None}
     out["pages"] = sum((r["pages"] or 0) for r in rows if r["outcome"] == "result")
     # reading speed: only files really read (not rebuilt from the caches), per page of one reader
