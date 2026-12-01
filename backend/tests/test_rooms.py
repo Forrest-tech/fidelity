@@ -589,8 +589,9 @@ def test_drawings_and_pictures_are_published_and_a_rerun_leaves_fixed_reasons_al
     assert st["/DETAILS SHEET 2.pdf"] == "ok" and st["/MicrosoftTeams-image.png"] == "ok"        # published, not left out
     by = {f["rel"]: f for f in R._files(r["id"])}
     assert R.publish_folder(by["/DETAILS SHEET 2.pdf"]) == "_Drawings and pictures" and R.publish_folder(by["/MicrosoftTeams-image.png"]) == "_Drawings and pictures"
-    assert R.publish_folder(by["/brochure.pdf"]) == "" and R.publish_folder(by["/bad scan.pdf"]) == ""   # a PDF keeps its own place
-    assert st["/bad scan.pdf"] == "below"                                  # a PDF is never left out for its agreement
-    assert st["/poor scan.pdf"] == "below" and st["/brochure.pdf"] == "below"
-    assert R.problem_rels(r["id"]) == ["/bad scan.pdf", "/brochure.pdf", "/net.pdf", "/poor scan.pdf"]
-    assert R.summary(room)["problems"] == 4
+    assert R.publish_folder(by["/brochure.pdf"]) == "" and R.publish_folder(by["/bad scan.pdf"]) == "_Drawings and pictures"
+    assert R.publish_folder(by["/poor scan.pdf"]) == ""        # a poor scan keeps its place; a picture (under 50 %) has its folder
+    assert st["/bad scan.pdf"] == "ok" and st["/poor scan.pdf"] == "ok"      # a scan is published, whatever its agreement
+    assert st["/brochure.pdf"] == "below"                                    # a text PDF is judged by its accuracy
+    assert R.problem_rels(r["id"]) == ["/brochure.pdf", "/net.pdf"]
+    assert R.summary(room)["problems"] == 2

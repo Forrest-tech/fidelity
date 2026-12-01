@@ -362,8 +362,9 @@ def derive_state(row, room: dict) -> str:
         # A scan's figure is how often the two OCR engines agree, not an error rate (measured against a text layer, the
         # published reading is 99.7 % right where the engines agree on 89.6 %). The accuracy threshold does not apply to
         # it (owner, 2026-11-30: every file is published; the threshold is about accuracy only). Only a scan the engines
-        # hardly agree on (a blank, a photo, a broken page) stays below, for a person to look at.
-        return "ok" if (row["accuracy"] or 0) >= SCAN_AGREEMENT_FLOOR else "below"
+        # hardly agree on is published too (owner, 2026-12-01: everything that can be distilled is published): its file
+        # says "reading: low" and starts with a notice, so no one takes it for a checked text.
+        return "ok"
     return SC.decide(row["accuracy"], room["threshold"])
 
 
@@ -395,11 +396,10 @@ PICTURE_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif")
 
 
 def is_picture(row) -> bool:
-    """An image file (a photo, a screenshot, a drawing as an image) whose two OCR engines agree on under half of its
-    words. A PDF is never a picture here: its low agreement is for a person to look at, below the threshold, not a
-    reason to leave it out of the library (owner's rule: every document is distilled and published; the first
-    version also took PDFs with 40-48 % agreement out, 2026-12-01)."""
-    return (_get(row, "rel") or "").lower().endswith(PICTURE_EXT) and is_scan(row) and (row["accuracy"] or 0) < PICTURE_AGREEMENT_MAX
+    """A scan (an image file, or a PDF that is only pictures: a photo, a drawing as an image, a form) whose two OCR
+    engines agree on under half of its words. It is published, in the folder of drawings and pictures, so a text the
+    engines hardly agree on does not sit among the standards (every file is published, 2026-12-01)."""
+    return is_scan(row) and (row["accuracy"] or 0) < PICTURE_AGREEMENT_MAX
 
 
 def is_scan(row) -> bool:
