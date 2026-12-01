@@ -29,7 +29,7 @@ from .verify import verify_document
 
 PIPELINE_VERSION = "distill-0.3"   # 0.3: plan C2, clause groups joined into larger files
 FORMAT_VERSION = 2
-VERIFY_VERSION = "7"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines; 7: upright digits, stamps
+VERIFY_VERSION = "8"      # bump when the verification checks change (part of the stage-cache key); 6: x-order lines; 7: upright digits, stamps; 8: export-tool bookmarks
 # Up to this many characters of Markdown a document is a single file; above it, a folder of Section files.
 # 2026-11-30 (owner: users are paid, no limit; questions combine several clauses): one file per document keeps every
 # clause a judgement needs in one place. Measured in Grok: 800 KB and 8 MB files were read completely in about 22 s with
@@ -331,6 +331,11 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
         entries = S.fallback_toc(pages)
         structure_source = "heading-detection (bookmarks unusable)"
     unmatched = S.match_headings(pages, entries)
+    # bookmarks that print nothing on their page are the exporting program's, not headings of the document
+    synthetic = [e for e in unmatched if not S.printed_on_page(pages, e)]
+    if synthetic:
+        unmatched = [e for e in unmatched if e not in synthetic]
+        log(f"  {len(synthetic)} bookmark(s) name nothing printed on their page (e.g. '{synthetic[0].title}'): not counted")
     chunks = S.build_chunks(pages, CHUNK_MAX_CHARS)
     ids = [e.clause_id for c in chunks for e in chunk_clauses(c) if e.clause_id]
     if ids and not any(S.CLAUSE_ID_RE.fullmatch(i) for i in ids) and MERGE_MAX_CHARS > 0:
@@ -412,7 +417,7 @@ def distill_pdf(pdf_path, rel_path, out_root, source_prefix, cache_dir, log=prin
         with open(vcache, "w", encoding="utf-8") as f:
             json.dump(rep, f, ensure_ascii=False, default=str)
     if isinstance(rep.get("headings"), dict):
-        rep["headings"]["total"] = len(entries)      # lets scoring turn "unmatched" into a share
+        rep["headings"]["total"] = len(entries) - len(synthetic)      # lets scoring turn "unmatched" into a share
     rep["licence"] = _licence_summary(pdf_path)
     h_after = dropbox_content_hash(pdf_path)
     rep["source_unchanged"] = {"ok": h_before == h_after, "content_hash": h_before}

@@ -613,3 +613,13 @@ def test_a_rerun_reads_the_listed_files_again_and_leaves_the_rest(world, tmp_pat
     assert run("--only-list", str(lst)) == 0
     out = capsys.readouterr().out
     assert "[/Guide.md]" in out and "[/Note.md]" not in out           # read again although unchanged; the other not
+
+
+def test_a_distill_only_run_does_not_list_the_input_folder_again_at_the_end(world):
+    """Owner, 2026-12-01: each file is checked right after it is read; listing the whole folder again took minutes."""
+    src, store, run = world
+    calls = []
+    real = src.snapshot
+    src.snapshot = lambda: calls.append(1) or real()
+    assert run("--dry-run") == 0
+    assert len(calls) == 1                                             # the listing at the start only

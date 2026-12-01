@@ -274,9 +274,17 @@ def _promote_progress(live, on_doc=None):
     """Moving staged documents into the library takes a while for hundreds of them: the page and the log say how far
     it is (it stood at '603 of 603 done' for half an hour, 2026-12-01), and each document is marked published as soon
     as it is in (owner, 2026-12-01: not all of them at the end)."""
-    def step(n, total, key=None):
+    def step(n, total, key=None, batch=None):
+        if batch is not None:
+            # Dropbox works a batch through on its own, one file after another (about 1-2 a second), and says
+            # nothing until it is done: the page shows what it waits for, since when, and about how long
+            what, count = batch
+            if live is not None:
+                live.set(batch={"what": what, "count": count, "since": time.time()})
+            print(f"  Dropbox is {what} {count} file(s) in one batch (about 1-2 a second)", flush=True)
+            return
         if live is not None:
-            live.set(promoting=[n, total])
+            live.set(promoting=[n, total], batch=None)
         if n == 1 or n % 25 == 0 or n == total:
             print(f"  moving into the library {n}/{total}", flush=True)
         if on_doc and key is not None:
@@ -828,6 +836,10 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     results = []
     seen_hash = {}
     pub = Publisher(dst.store, dest_root, stage_root, archive_root, stamp, os.path.join(a.work, "publish")) if dst else None
+    if pub:
+        # a run that publishes as it goes keeps every document in staging until the end: a source that changes
+        # during the run must stop it with nothing in the library (direct placement is for accepted results only)
+        pub.direct = False
     pending = []       # (rel, content_hash, doc) staged this run, promoted together at the end
     ledger = Ledger(os.path.join(a.work, "ledger.json"), src.label)
 
@@ -908,8 +920,14 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     if gone:   # renames/deletions wait for administrator confirmation; published files stay untouched
         report["removed_sources"] = gone
         print(f"{len(gone)} previously distilled source(s) no longer present; published files left untouched: {gone[:5]}", flush=True)
-    live.set(stage="finishing")            # the page says what is going on: the input folder is listed once more
-    after = _retry(src.snapshot, "final source check")
+    if a.dry_run and pending == []:
+        # distill only: each file was checked against Dropbox right after it was read, and nothing goes to the
+        # library in this run, so listing the whole input folder again only cost time (1-2 minutes for a large one;
+        # owner, 2026-12-01: "the folder is read-only, why check again?"). A run that publishes keeps the check.
+        after = before
+    else:
+        live.set(stage="finishing")        # the page says what is going on: the input folder is listed once more
+        after = _retry(src.snapshot, "final source check")
     diffs = D.compare_snapshots(before, after)
     report["source_unchanged"] = not diffs
     report["diffs"] = diffs

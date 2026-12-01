@@ -572,7 +572,8 @@ def test_drawings_and_pictures_are_grey_and_a_rerun_leaves_fixed_reasons_alone()
     r = R.create_room("N2", "t")
     none = {"text": None, "numbers": None, "headings": None, "tables": None}
     scan = {"text": 0.21, "numbers": None, "headings": None, "tables": None}
-    rows = (("/DETAILS SHEET 2.pdf", None, none, "result", ""), ("/MicrosoftTeams-image.pdf", 21.0, scan, "result", ""),
+    rows = (("/DETAILS SHEET 2.pdf", None, none, "result", ""), ("/MicrosoftTeams-image.png", 21.0, scan, "result", ""),
+            ("/bad scan.pdf", 21.0, scan, "result", ""),
             ("/poor scan.pdf", 69.0, {**scan, "text": 0.69}, "result", ""), ("/brochure.pdf", 98.2, {"text": 0.96, "numbers": 1.0, "headings": 1.0, "tables": None}, "result", ""),
             ("/plan.dwg", None, {}, "unprocessable", "unsupported"), ("/net.pdf", None, {}, "unprocessable", "network"))
     con = db.trust_rw()
@@ -584,7 +585,8 @@ def test_drawings_and_pictures_are_grey_and_a_rerun_leaves_fixed_reasons_alone()
     con.close()
     room = R.get_room(r["id"])
     st = {f["rel"]: R.derive_state(f, room) for f in R._files(r["id"])}
-    assert st["/DETAILS SHEET 2.pdf"] == "skipped" and st["/MicrosoftTeams-image.pdf"] == "skipped"
+    assert st["/DETAILS SHEET 2.pdf"] == "skipped" and st["/MicrosoftTeams-image.png"] == "skipped"
+    assert st["/bad scan.pdf"] == "below"                                  # a PDF is never left out for its agreement
     assert st["/poor scan.pdf"] == "below" and st["/brochure.pdf"] == "below"
-    assert R.problem_rels(r["id"]) == ["/brochure.pdf", "/net.pdf", "/poor scan.pdf"]
-    assert R.summary(room)["problems"] == 3
+    assert R.problem_rels(r["id"]) == ["/bad scan.pdf", "/brochure.pdf", "/net.pdf", "/poor scan.pdf"]
+    assert R.summary(room)["problems"] == 4

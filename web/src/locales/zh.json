@@ -547,7 +547,7 @@
         "unprocessable": "无法处理",
         "publishing": "入库中",
         "published": "已入库",
-        "skipped": "已跳过"
+        "skipped": "不入库"
       },
       "reason": {
         "download": "下载失败",
@@ -1101,7 +1101,12 @@
       "rerunSelected_other": "重新蒸馏所选 {{count}} 个",
       "rerunSelectedWhy": "把选中的文件重新读一遍（不用上次的结果），其他文件不动。",
       "drawingNote": "图纸，不入库（只有标注，没有可检索的条款）",
-      "pictureNote": "图片，文字读不准，不入库"
+      "pictureNote": "图片，文字读不准，不入库",
+      "rerunNothing": "选中的文件重跑结果也不会变（DRM 加密、不支持的格式、不是文档、图纸或图片），所以没有可重跑的。",
+      "rerunStarted_one": "已开始重新蒸馏 1 个文件，结果会显示在下面的列表里。",
+      "rerunStarted_other": "已开始重新蒸馏 {{count}} 个文件，结果会显示在下面的列表里。",
+      "filesTotal_one": "{{count}} 个文件",
+      "filesTotal_other": "{{count}} 个文件"
     },
     "corrections": {
       "title": "纠正库",
@@ -1494,7 +1499,9 @@
     "paused": "已暂停",
     "pausedNote": "已暂停 {{t}}：所有处理都停在原地，没有丢失任何进度。点「继续」从这里接着做。",
     "finishing": "最后核对：再看一遍输入文件夹，确认源文件在运行期间没有被改动",
-    "promoting": "正在移入资料库 {{n}} / {{of}}"
+    "promoting": "正在移入资料库 {{n}} / {{of}}",
+    "batchDeleting": "Dropbox 正在批量删除 {{count}} 个旧版本（放进它的「已删除文件」，可以撤销），通常每秒 1–2 个。已用 {{spent}}，预计还需约 {{left}}。",
+    "batchMoving": "Dropbox 正在批量移入 {{count}} 个文件，通常每秒 1–2 个。已用 {{spent}}，预计还需约 {{left}}。Dropbox 做完之前不报中间进度，没有卡住。"
   },
   "start": {
     "title": "开始使用",

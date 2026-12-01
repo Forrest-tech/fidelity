@@ -367,6 +367,10 @@ export function RoomFiles({
   const selRows = allFiles.filter((f) => sel.has(f.rel));
   const selAcceptable = selRows.filter((f) => f.state === "ok" || f.state === "below");
   const selBelow = selAcceptable.filter((f) => f.state === "below").length;
+  // a rerun cannot change a DRM lock, a file type nobody reads, a non-document, a drawing or a picture
+  const FIXED = ["unsupported", "drm", "protected", "program", "media", "archive", "unreadable", "duplicate"];
+  const selRerun = selRows.filter((f) => !((f.state === "unprocessable" || f.state === "skipped")
+    && (FIXED.includes(f.reason ?? "") || f.drawing || f.picture)));
   const accept = useMutation({
     mutationFn: () => api(`/rooms/${roomId}/accept`, json({ rels: selAcceptable.map((f) => f.rel), force: selBelow > 0 })),
     onSuccess: () => {
@@ -494,8 +498,9 @@ export function RoomFiles({
             )}
             <button className="fx-a" onClick={() => setSel(new Set())}>{t("pages.distill.clear")}</button>
             {onRetry && (
-              <button className="fx-btn sm" disabled={!selRows.length} title={t("pages.distill.rerunSelectedWhy")}
-                onClick={() => { onRetry(selRows.map((f) => f.rel)); setSel(new Set()); }}>{t("pages.distill.rerunSelected", { count: selRows.length })}</button>
+              <button className="fx-btn sm" disabled={!selRerun.length}
+                title={selRerun.length ? t("pages.distill.rerunSelectedWhy") : t("pages.distill.rerunNothing")}
+                onClick={() => { onRetry(selRerun.map((f) => f.rel)); setSel(new Set()); }}>{t("pages.distill.rerunSelected", { count: selRerun.length })}</button>
             )}
             <button className="fx-btn sm pri" disabled={!selAcceptable.length} onClick={() => setConfirm(true)}>{t("pages.distill.acceptSelected", { count: selAcceptable.length })}</button>
           </span>

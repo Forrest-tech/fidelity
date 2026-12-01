@@ -316,8 +316,8 @@ describe("distill page", () => {
     renderApp("/distill");
     const u = userEvent.setup({ pointerEventsCheck: 0 });
     await u.click(await screen.findByRole("radio", { name: "Flat" }));
-    expect(await screen.findByText("Skipped · same as AS 3500.0 Glossary.pdf")).toHaveClass("p-idle");
-    expect(screen.getByText("Skipped · another copy of the same edition is used: P-已解锁.pdf")).toHaveClass("p-idle");
+    expect(await screen.findByText("Not for the library · same as AS 3500.0 Glossary.pdf")).toHaveClass("p-idle");
+    expect(screen.getByText("Not for the library · another copy of the same edition is used: P-已解锁.pdf")).toHaveClass("p-idle");
     const prot = screen.getByText("Cannot be processed · copying text not allowed");
     expect(prot).toHaveClass("p-bad");
     // the reason in full is in the cell's tooltip
@@ -357,7 +357,7 @@ describe("distill page", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/Superseded by AS\/NZS 3500\.1:2021/);
     await u.unhover(old);
     expect(screen.getAllByText("AS/NZS 3500.1:2021")).toHaveLength(2);
-    expect(screen.getByText("Skipped · another copy of the same edition is used: AS NZS 3500.1-2021.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Not for the library · another copy of the same edition is used: AS NZS 3500.1-2021.pdf")).toBeInTheDocument();
     expect(await screen.findByText(/1 standards · 1 current editions · 1 older editions · 0 amendments · 1 extra copies not published/)).toBeInTheDocument();
     expect(screen.getByText("NCC 2025 calls up 1 editions this room does not hold: AS/NZS 3500.1:2025")).toBeInTheDocument();
     expect(within(screen.getAllByText("AS/NZS 3500.1:2021")[0].parentElement as HTMLElement).getByText("newer exists")).toBeInTheDocument();
@@ -811,5 +811,44 @@ describe("filtering by state", () => {
     renderApp("/distill");
     const chips = await screen.findByRole("group", { name: "Filter by state" });
     expect(within(chips).getByRole("button", { name: /^Accepted 1/ })).toBeInTheDocument();
+  });
+});
+
+describe("a Dropbox batch", () => {
+  it("says what Dropbox is doing, for how long and about how long it still takes", async () => {
+    const now = Date.now() / 1000;
+    const live = { v: 2, stage: "publishing", started: now - 900, total: 466, done: 466, active: {}, queued: [],
+      promoting: [0, 466], batch: { what: "moving", count: 466, since: now - 120 } };
+    api("admin", [room({ job: { id: "j", status: "running", progress: 90, message: null, live } })]);
+    renderApp("/distill");
+    expect(await screen.findByText(/Dropbox is moving 466 files in one batch.*2:00 so far.*this is not stuck/)).toBeInTheDocument();
+  });
+});
+
+describe("rerun feedback", () => {
+  it("does not offer a rerun for DRM files and says when a rerun starts", async () => {
+    const rows = [file("/drm.pdf", "unprocessable", { reason: "drm" }), file("/low.pdf", "below", { accuracy: 92 })];
+    const calls = api("admin", [room({ problems: 1 })], (url) => (url.includes("/files") ? { body: { total: rows.length, files: rows } } : undefined));
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click(await screen.findByRole("checkbox", { name: /^Select .*drm\.pdf$/ }));
+    expect(await screen.findByRole("button", { name: "Rerun 0 selected" })).toBeDisabled();
+    await u.click(screen.getByRole("checkbox", { name: /^Select .*low\.pdf$/ }));
+    await u.click(await screen.findByRole("button", { name: "Rerun 1 selected" }));
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/rooms/r1/run"));
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ rels: ["/low.pdf"] });
+    });
+    expect(await screen.findByText("Distilling 1 file again; the result shows in the list below.")).toBeInTheDocument();
+  });
+});
+
+describe("collapsed room header", () => {
+  it("shows accepted, not-for-the-library and the file total", async () => {
+    api("reviewer", [room({ counts: counts({ total: 10, published: 4, skipped: 3, below: 2, finished: 10, rate: 100 }) })]);
+    renderApp("/distill");
+    expect((await screen.findAllByText("Accepted 4")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Not for the library 3")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("10 files")).length).toBeGreaterThan(0);
   });
 });

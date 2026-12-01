@@ -384,9 +384,15 @@ def is_drawing(row) -> bool:
     return row["outcome"] == "result" and bool(p) and all(v is None for v in p.values())
 
 
+PICTURE_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif")
+
+
 def is_picture(row) -> bool:
-    """A scan whose two OCR engines agree on under half of its words: a photo, a screenshot, a drawing as an image."""
-    return is_scan(row) and (row["accuracy"] or 0) < PICTURE_AGREEMENT_MAX
+    """An image file (a photo, a screenshot, a drawing as an image) whose two OCR engines agree on under half of its
+    words. A PDF is never a picture here: its low agreement is for a person to look at, below the threshold, not a
+    reason to leave it out of the library (owner's rule: every document is distilled and published; the first
+    version also took PDFs with 40-48 % agreement out, 2026-12-01)."""
+    return (_get(row, "rel") or "").lower().endswith(PICTURE_EXT) and is_scan(row) and (row["accuracy"] or 0) < PICTURE_AGREEMENT_MAX
 
 
 def is_scan(row) -> bool:
@@ -934,7 +940,7 @@ def summary(room: dict) -> dict:
                 live = json.load(f)
             job["live"] = {k: live.get(k) for k in ("file", "stage", "page", "pages", "index", "total", "started", "updated",
                                                      "scan", "v", "workers", "done", "skipped", "active", "queued", "counts",
-                                                     "network_down_since", "promoting")}
+                                                     "network_down_since", "promoting", "batch")}
         except (OSError, ValueError):
             pass
     rows = _files(room["id"])

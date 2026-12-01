@@ -19,6 +19,8 @@ export interface RunLive {
   network_down_since?: number;
   /** documents moved into the library so far, of all (the last step of publishing) */
   promoting?: [number, number];
+  /** Dropbox works a batch through: what (deleting / moving), how many, since when */
+  batch?: { what: "deleting" | "moving"; count: number; since: number } | null;
   stage?: string;
   started?: number;
   updated?: number;
@@ -158,7 +160,7 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause,
         <span className="fx-live-dot" aria-hidden />
         <b>{paused ? t("run.paused") : listing ? t("run.listing") : live.stage === "publishing" ? t("run.publishing") : live.stage === "finishing" ? t("run.finishing") : t("run.running")}</b>
         {!listing && of > 0 && <span className="fx-tiny">{t("run.doneOf", { done: live.done ?? 0, of })}</span>}
-        {live.stage === "publishing" && live.promoting && (
+        {live.stage === "publishing" && live.promoting && !live.batch && (
           <span className="fx-tiny">{t("run.promoting", { n: live.promoting[0], of: live.promoting[1] })}</span>
         )}
         {(live.skipped ?? 0) > 0 && <span className="fx-tiny fx-muted">{t("run.skipped", { count: live.skipped })}</span>}
@@ -174,6 +176,15 @@ export function RunPanel({ live, onCancel, canCancel, paused, pausedAt, onPause,
       {paused ? (
         <div className="fx-warnnote" role="status" style={{ marginTop: 8 }}>
           {t("run.pausedNote", { t: pausedAt ? clock(realNow - pausedAt) : "" })}
+        </div>
+      ) : null}
+      {live.stage === "publishing" && live.batch ? (
+        <div className="fx-note" role="status" style={{ marginTop: 8 }}>
+          {t(live.batch.what === "deleting" ? "run.batchDeleting" : "run.batchMoving", {
+            count: live.batch.count,
+            spent: clock(now - live.batch.since),
+            left: humanDuration(Math.max(30, live.batch.count / 1.5 - (now - live.batch.since)), t),
+          })}
         </div>
       ) : null}
       {live.network_down_since ? (

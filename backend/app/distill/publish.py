@@ -33,6 +33,8 @@ class Publisher:
                 raise PublishError(f"live, staging and archive folders must not overlap: {a} / {b}")
         self.s, self.live, self.staging, self.archive, self.run = store, live.rstrip("/"), staging.rstrip("/"), archive.rstrip("/"), run_id
         self.manifest_path = os.path.join(manifest_dir, f"publish-{run_id}.json")
+        self.direct = True  # documents the library does not hold yet go straight to their place (see stage)
+        self._live_low = None
         self.docs = {}      # key -> {"files": {relpath: size}, "state": "staged|promoted|rolled_back", "archived": [..]}
         self.by = ""        # who accepted what this run publishes (for the release note)
 
@@ -53,20 +55,49 @@ class Publisher:
                        "docs": self.docs}, f, ensure_ascii=False, indent=1)
 
     # --- stage ------------------------------------------------------------------------
+    @staticmethod
+    def variants(key: str) -> list:
+        """The live paths a document may have had: itself and its other layout (single file <-> chapter folder)."""
+        return [key, key[:-len(".pdf.md")] if key.endswith(".pdf.md") else key + ".pdf.md"]
+
+    def _is_new(self, key: str) -> bool:
+        """True when no version of the document is in the library yet (one listing of the library, kept)."""
+        with _STAGE_LOCK:
+            if self._live_low is None:
+                try:
+                    self._live_low = {p.lower() for p in self.s.list(self.live)}
+                except Exception:                            # noqa: BLE001 - unknown: go the safe way (staging)
+                    self._live_low = False
+        if self._live_low is False:
+            return False
+        for v in self.variants(key):
+            low = self._live(v).lower()
+            if low in self._live_low or any(p.startswith(low + "/") for p in self._live_low):
+                return False
+        return True
+
     def stage(self, key: str, files: dict):
-        """files: {relative path inside the document (or '' for a single-file document): bytes}"""
+        """files: {relative path inside the document (or '' for a single-file document): bytes}
+
+        A document the library does not hold yet goes straight to its place (owner, 2026-12-01: uploading to a
+        staging folder and then having Dropbox move every file took a second pass, about one file a second, for
+        nothing to replace). One that replaces a version is staged and promoted together, so the library is never
+        half old, half new, and undo brings the old version back. Undo removes a document placed directly too."""
         sizes = {rel: len(data) for rel, data in files.items()}
         clauses = sum(len([c for c in m.group(1).split(b",") if c.strip()])
                       for data in files.values()
                       for m in [re.search(rb"^clauses: \[(.*)\]\s*$", data[:4000], re.M)] if m)
-        paths = {self._staged(key) + (f"/{rel}" if rel else ""): data for rel, data in files.items()}
+        direct = self.direct and self._is_new(key)
+        base = self._live(key) if direct else self._staged(key)
+        paths = {base + (f"/{rel}" if rel else ""): data for rel, data in files.items()}
         if hasattr(self.s, "upload_many"):                 # Dropbox: parallel sessions, one commit
             self.s.upload_many(paths)
         else:
             for dest, data in paths.items():
                 self.s.upload(dest, data)
         with _STAGE_LOCK:                      # documents are staged from several upload threads at once
-            self.docs[key] = {"files": sizes, "state": "staged", "archived": [], "clauses": clauses}
+            self.docs[key] = {"files": sizes, "state": "promoted" if direct else "staged", "archived": [],
+                              "clauses": clauses, **({"direct": True} if direct else {})}
             self._save()
 
     # --- validate ---------------------------------------------------------------------
@@ -122,6 +153,10 @@ class Publisher:
             low = path.lower()
             return low in live_low or any(p.startswith(low + "/") for p in live_low)
         todo = [k for k, d in self.docs.items() if d["state"] == "staged"]
+        placed = [k for k, d in self.docs.items() if d.get("direct") and d["state"] == "promoted"]
+        for n, key in enumerate(placed, 1):                      # already in place: reported first
+            if progress:
+                progress(n, len(placed) + len(todo), key)
         if todo and hasattr(self.s, "move_many") and self._history():
             self._promote_batched(todo, replaces, in_library, progress)
             todo = [k for k in todo if self.docs[k]["state"] == "staged"]      # what a batch left, one by one
@@ -206,9 +241,13 @@ class Publisher:
                     old_paths.append(self._live(old))
         self._save()                                             # the way back is on disk before anything goes
         if old_paths:
+            if progress:
+                progress(0, len(todo), None, ("deleting", len(old_paths)))
             for p in self.s.delete_many(old_paths):
                 self._retry(lambda p=p: self.s.delete(p), done=lambda p=p: not self.s.list(p))
         pairs = [(self._staged(k), self._live(k)) for k in todo]
+        if progress:
+            progress(0, len(todo), None, ("moving", len(pairs)))
         failed = set(self.s.move_many(pairs))
         done = 0
         for key, pair in zip(todo, pairs):
