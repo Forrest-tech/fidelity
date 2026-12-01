@@ -1012,7 +1012,8 @@
           "not_local": "This path cannot be used: choose a folder that exists in your home folder (/Users/you)."
         },
         "placeholder": "https://www.dropbox.com/scl/fo/… or /Users/…/folder",
-        "local": "A folder of this computer, {{path}}: read only, nothing in it is changed."
+        "local": "A folder of this computer, {{path}}: read only, nothing in it is changed.",
+        "useFolder": "Use this folder as the input"
       },
       "newFolder": {
         "label": "Or a new folder inside {{where}} (made when results are first published)",

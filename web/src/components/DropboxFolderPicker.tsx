@@ -62,7 +62,7 @@ function SharedLink({ initial, onPick }: { initial: string; onPick: (link: strin
               <div>{t(info.complete ? "pages.distill.link.counts" : "pages.distill.link.countsAtLeast", { files: info.files, supported: info.supported, mb: info.size_mb })}</div>
               <div className="fx-tiny fx-muted">{info.local ? t("pages.distill.link.local", { path: info.link })
                 : info.in_account ? t("pages.distill.link.inAccount", { path: info.path }) : t("pages.distill.link.external")}</div>
-              <Button type="primary" size="small" style={{ marginTop: 6 }} onClick={() => onPick(info.link)}>{t("pages.distill.link.use")}</Button>
+              <Button type="primary" size="small" style={{ marginTop: 6 }} onClick={() => onPick(info.link)}>{t(info.local ? "pages.distill.link.useFolder" : "pages.distill.link.use")}</Button>
             </>
           }
         />
