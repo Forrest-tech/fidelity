@@ -65,6 +65,8 @@ def command(p: dict, events: str | None = None) -> list:
         cmd.append("--force")
     if p.get("only"):
         cmd += ["--only", p["only"]]
+    if p.get("only_list"):
+        cmd += ["--only-list", p["only_list"]]
     return cmd
 
 

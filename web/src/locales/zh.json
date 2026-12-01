@@ -1093,7 +1093,13 @@
       "coreLeft": "第 {{n}} 核：留给其他软件，蒸馏不用（点击可以分给蒸馏）",
       "coresState": "使用中 {{busy}} · 空闲 {{free}} · 留给其他软件 {{left}}",
       "coresAutoShort": "自动",
-      "coresAutoWhy": "恢复自动：蒸馏可以用全部 {{n}} 个核"
+      "coresAutoWhy": "恢复自动：蒸馏可以用全部 {{n}} 个核",
+      "rerunProblems_one": "重新蒸馏问题文件（{{count}}）",
+      "rerunProblems_other": "重新蒸馏问题文件（{{count}}）",
+      "rerunWhy": "只重新蒸馏未达标、无法处理和还没蒸馏的文件；已达标和已入库的不动。",
+      "rerunSelected_one": "重新蒸馏所选 {{count}} 个",
+      "rerunSelected_other": "重新蒸馏所选 {{count}} 个",
+      "rerunSelectedWhy": "把选中的文件重新读一遍（不用上次的结果），其他文件不动。"
     },
     "corrections": {
       "title": "纠正库",

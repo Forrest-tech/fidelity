@@ -221,7 +221,7 @@ export function RoomFiles({
   onFix?: (rel: string) => void;
   /** a file below the threshold: "Review" opens the page-by-page compare & review (falls back to onFix) */
   onReview?: (rel: string) => void;
-  onRetry?: () => void;
+  onRetry?: (rels?: string[]) => void;
   canEdit?: boolean;
 }) {
   const { t } = useTranslation();
@@ -403,7 +403,7 @@ export function RoomFiles({
     }
     // retrying helps only when the cause can go away (the network, memory, a change); not a copy-protected file
     if (f.state === "unprocessable" && ["protected", "unsupported", "unreadable", "duplicate", "drm", "archive"].includes(f.reason ?? "")) return null;
-    if (f.state === "unprocessable") return onRetry ? <button className="fx-a" onClick={onRetry} aria-label={t("pages.distill.retryFile", { name })}>{t("pages.distill.retry")}</button> : null;
+    if (f.state === "unprocessable") return onRetry ? <button className="fx-a" onClick={() => onRetry([f.rel])} aria-label={t("pages.distill.retryFile", { name })}>{t("pages.distill.retry")}</button> : null;
     if (f.state === "pending" || f.state === "processing") {
       if (!canEdit) return null;
       return (
@@ -464,7 +464,7 @@ export function RoomFiles({
         </label>
         <div className="fx-chips" role="group" aria-label={t("pages.distill.filterByState")}>
           <button className={`fx-chip${!state ? " on" : ""}`} aria-pressed={!state} onClick={() => setState("")}>{t("pages.distill.all")} {tot.total}</button>
-          {(["below", "unprocessable", "ok"] as FileState[]).filter((s) => tot[s]).map((s) => (
+          {(["below", "unprocessable", "ok", "published", "skipped"] as FileState[]).filter((s) => tot[s]).map((s) => (
             <button key={s} className={`fx-chip${state === s ? " on" : ""}`} aria-pressed={state === s} onClick={() => setState(state === s ? "" : s)}>{t(`pages.distill.state.${s}`)} {tot[s]}</button>
           ))}
         </div>
@@ -490,6 +490,10 @@ export function RoomFiles({
               <button className="fx-a" onClick={() => setSel(new Set(filesInView))}>{t("pages.distill.selectAllMatching", { count: filesInView.length })}</button>
             )}
             <button className="fx-a" onClick={() => setSel(new Set())}>{t("pages.distill.clear")}</button>
+            {onRetry && (
+              <button className="fx-btn sm" disabled={!selRows.length} title={t("pages.distill.rerunSelectedWhy")}
+                onClick={() => { onRetry(selRows.map((f) => f.rel)); setSel(new Set()); }}>{t("pages.distill.rerunSelected", { count: selRows.length })}</button>
+            )}
             <button className="fx-btn sm pri" disabled={!selAcceptable.length} onClick={() => setConfirm(true)}>{t("pages.distill.acceptSelected", { count: selAcceptable.length })}</button>
           </span>
         </div>

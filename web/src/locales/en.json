@@ -1093,7 +1093,13 @@
       "coreLeft": "Core {{n}}: left for other programs (click to give it to distilling)",
       "coresState": "in use {{busy}} · free {{free}} · left for other programs {{left}}",
       "coresAutoShort": "Automatic",
-      "coresAutoWhy": "Back to automatic: distilling may use all {{n}} cores"
+      "coresAutoWhy": "Back to automatic: distilling may use all {{n}} cores",
+      "rerunProblems_one": "Rerun the problem file ({{count}})",
+      "rerunProblems_other": "Rerun problem files ({{count}})",
+      "rerunWhy": "Distill again only the files below the threshold, not processable or not done; files that meet it or are published stay.",
+      "rerunSelected_one": "Rerun {{count}} selected",
+      "rerunSelected_other": "Rerun {{count}} selected",
+      "rerunSelectedWhy": "Read the selected files again (not from the last result); the other files stay."
     },
     "corrections": {
       "title": "Correction library",

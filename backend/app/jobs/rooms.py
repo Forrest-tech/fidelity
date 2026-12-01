@@ -768,8 +768,18 @@ def park_files(room_id: str, rels: list, on: bool) -> dict:
     return {"parked": parked, "job": job}
 
 
+RERUN_STATES = ("below", "unprocessable", "pending")
+
+
+def problem_rels(room_id: str) -> list:
+    """The files a rerun reads again: below the threshold, not processable, or never done. Not the ones that meet it
+    or are published (owner, 2026-12-01: 'what meets the threshold is not distilled again')."""
+    room = get_room(room_id)
+    return sorted(r["rel"] for r in _files(room_id) if derive_state(r, room) in RERUN_STATES)
+
+
 def submit_run(room_id: str, force: bool = False, only: str | None = None, auto: bool = False,
-               now: bool = False) -> str:
+               now: bool = False, rels: list | None = None) -> str:
     from .queue import queue
     room = get_room(room_id)
     if room["archived"]:
@@ -792,6 +802,14 @@ def submit_run(room_id: str, force: bool = False, only: str | None = None, auto:
         p["auto_resume"] = True                       # counted: see auto_resume()
     if now:
         p["now"] = True                               # a person clicked Run: it starts at once, sharing the cores
+    if rels is not None:                              # rerun: these files are read again, the rest stay as they are
+        if not rels:
+            raise RoomError(409, "there are no files to distill again")
+        lst = os.path.join(S.room_dir(room_id), f"rerun-{uuid.uuid4().hex[:8]}.json")
+        os.makedirs(os.path.dirname(lst), exist_ok=True)
+        with open(lst, "w", encoding="utf-8") as f:
+            json.dump(sorted(set(rels)), f, ensure_ascii=False)
+        p["only_list"], p["force"] = lst, True
     jid = queue.submit("dropbox_sync", json.dumps(p), "queued", room_id=room_id, priority=room["priority"],
                        points=room["points"] or 1, dest_key=None)
     con = db.trust_rw()
