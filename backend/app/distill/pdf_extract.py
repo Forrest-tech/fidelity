@@ -204,7 +204,7 @@ def is_watermark_line(ln) -> bool:
     return is_stamp_line("".join(s["text"] for s in ln["spans"]))
 
 
-EXTRACT_VERSION = "6"      # part of the extraction cache key: bump when extraction behaviour changes (5: 2026-11-25 reading order, scripts, lost table cells; 6: 2026-11-29 licence stamps anywhere, full-page panels)
+EXTRACT_VERSION = "7"      # part of the extraction cache key: bump when extraction behaviour changes (5: 2026-11-25 reading order, scripts, lost table cells; 6: 2026-11-29 licence stamps anywhere, full-page panels; 7: 2026-11-30 two columns, library stamps)
 
 
 def to_view(page, bbox):
@@ -567,6 +567,10 @@ def extract_page(page, hf_set, band=0.07, cached=None) -> Page:
     lines = [(b, s) for b, s, txt in lines
              if not any(_inside(b, t.bbox, pad=1) and t.contains_line(txt, s) for t in tables)]
 
+    # two columns of text: lines of the left and right column at the same height are never one row, and the page is
+    # read column by column (afac EV position, 2026-11-30: "approach Definitions, acronyms and key towards")
+    gutter = text_gutter([b for b, _ in lines], page.rect.width)
+    col = (lambda b: column_of(b, gutter)) if gutter is not None else (lambda b: 0)
     # group lines that share a baseline into rows (e.g. "(a)" marker + its text)
     lines.sort(key=lambda l: ((l[0][1] + l[0][3]) / 2, l[0][0]))
     groups: list[list] = []
@@ -575,7 +579,7 @@ def extract_page(page, hf_set, band=0.07, cached=None) -> Page:
         if groups:
             g = groups[-1]
             gb = _union([x[0] for x in g])
-            apart = all(bbox[0] >= x[0][2] - 1 or bbox[2] <= x[0][0] + 1 for x in g)
+            apart = all(bbox[0] >= x[0][2] - 1 or bbox[2] <= x[0][0] + 1 for x in g) and col(bbox) == col(g[0][0])
             if apart and (abs(cy - (gb[1] + gb[3]) / 2) <= 3 or _script_of(spans, g, bbox, gb)):
                 g.append((bbox, spans))
                 continue
@@ -607,9 +611,58 @@ def extract_page(page, hf_set, band=0.07, cached=None) -> Page:
                 r.box = i
                 break
     items = rows + tables
-    items.sort(key=lambda it: (it.bbox[1], it.bbox[0]))
+    if gutter is None:
+        items.sort(key=lambda it: (it.bbox[1], it.bbox[0]))
+    else:
+        items = reading_order(items, gutter)
     pg.items = items
     return pg
+
+
+def text_gutter(boxes, page_width):
+    """x of the gap between two columns of text, or None. A gap near the middle that almost no line crosses (a heading
+    across both columns may), with long lines on both sides: a table's cells also leave gaps, but they are short."""
+    boxes = [b for b in boxes if b[2] > b[0]]
+    n = len(boxes)
+    if n < 12 or page_width <= 0:
+        return None
+    best = None
+    for k in range(30, 71):
+        x = page_width * k / 100
+        cross = sum(1 for b in boxes if b[0] < x - 1 and b[2] > x + 1)
+        left = [b for b in boxes if b[2] <= x + 1]
+        right = [b for b in boxes if b[0] >= x - 1]
+        if cross > 0.1 * n or min(len(left), len(right)) < max(5, 0.25 * n):
+            continue
+        x0, x1 = min(b[0] for b in left), max(b[2] for b in right)
+        lw = sorted(b[2] - b[0] for b in left)[len(left) // 2]
+        rw = sorted(b[2] - b[0] for b in right)[len(right) // 2]
+        if lw < 0.5 * (x - x0) or rw < 0.5 * (x1 - x):
+            continue
+        if best is None or cross < best[0]:
+            best = (cross, x)
+    return None if best is None else best[1]
+
+
+def column_of(b, gutter) -> int:
+    """0 left column, 1 right column, -1 across both."""
+    if b[2] <= gutter + 1:
+        return 0
+    if b[0] >= gutter - 1:
+        return 1
+    return -1
+
+
+def reading_order(items, gutter):
+    """Column by column. A row across both columns (a heading over them, a wide table) ends the band above it: the
+    band's left column, then its right column, then the wide row."""
+    wide = sorted(it.bbox[1] for it in items if column_of(it.bbox, gutter) == -1)
+
+    def key(it):
+        c = column_of(it.bbox, gutter)
+        band = sum(1 for y in wide if y < it.bbox[1])
+        return (band, 2 if c == -1 else c, it.bbox[1], it.bbox[0])
+    return sorted(items, key=key)
 
 
 def _is_stamp_row(text: str) -> bool:

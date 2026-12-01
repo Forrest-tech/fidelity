@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../net/client";
@@ -37,6 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
   });
+
+  useEffect(() => {
+    const out = () => qc.setQueryData(["me"], null);           // the routes then send the person to sign-in
+    window.addEventListener("fidelity:signed-out", out);
+    return () => window.removeEventListener("fidelity:signed-out", out);
+  }, [qc]);
 
   const login = async (email: string, password: string, captcha?: string | null) => {
     const body = new URLSearchParams({ username: email.trim(), password });

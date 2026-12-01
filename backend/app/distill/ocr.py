@@ -81,7 +81,8 @@ class RapidOCREngine:
     name = "rapidocr"
     _eng = None
     model = None           # "en" with the English recognition model, "ch" with the bundled default
-    variant = "short-figures"   # part of the cache key: pages read before short figures were kept are read again
+    variant = "short-figures+spreads"   # part of the cache key: pages read before short figures were kept, or
+    # before two-page spreads were read page by page, are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -124,7 +125,8 @@ class RapidOCREngine:
 class TesseractEngine:
     name = "tesseract"
     model = "eng"
-    variant = "sparse-retry"          # part of the cache key: readings made before the table retry are read again
+    variant = "sparse-retry+spreads"   # part of the cache key: readings made before the table retry, or before
+    # two-page spreads were read page by page, are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -318,17 +320,15 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
     todo = [e for e in engines if engine_key(e) not in cached]
     if todo and callable(img):
         img = img()
-    if todo and img is not None and max(img.size) > MAX_SIDE:
-        from PIL import Image
-        k = MAX_SIDE / max(img.size)
-        img = img.resize((int(img.width * k), int(img.height * k)), Image.LANCZOS)
+    # the image is made small enough for the engines in read_page, after a two-page spread is cut in two: shrunk
+    # whole first, each page of a spread had half the size and both engines misread it (2026-11-30)
 
     def _read(e):
         if engine_key(e) in cached:
             text, conf = cached[engine_key(e)]
             return (text, float(conf)), None
         try:
-            res = e.read(img)
+            res = read_page(e, img)
         except Exception as x:          # an engine crash sends the page to review, never stops the run
             return None, f"{e.name} failed: {str(x)[:120]}"
         if on_read is not None:
@@ -374,6 +374,61 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
     return r
 
 
+SPREAD_RATIO = (1.3, 1.6)              # two portrait pages side by side: about 1.41 wide for 1 high
+
+
+def spread_gutter(img):
+    """x where a scan of two booklet pages side by side divides, or None. A landscape image about twice as wide as a
+    page, with a column near the middle that no text stroke crosses from top to bottom (white paper, or the smooth
+    shadow of the fold). A landscape table or drawing has lines or text across the middle and is read whole."""
+    import numpy as np
+    w, h = img.size
+    if not (SPREAD_RATIO[0] <= w / max(1, h) <= SPREAD_RATIO[1]):
+        return None
+    k = 600 / h
+    g = np.asarray(img.convert("L").resize((max(2, int(w * k)), 600)), dtype=np.int16)
+    edges = (np.abs(np.diff(g, axis=1)) > 40)[30:-30]        # strokes, not the margins' scanner noise
+    lo, hi = int(g.shape[1] * 0.42), int(g.shape[1] * 0.58)
+    # strokes in a window about 1.5 % of the width wide: the space between two letters is clear too, a gutter is wide
+    win = max(5, int(g.shape[1] * 0.015))
+    counts = np.convolve(edges.sum(axis=0), np.ones(win, dtype=int), mode="same")[lo:hi]
+    x = int(np.argmin(counts))
+    if counts[x] > 0.01 * edges.shape[0]:
+        return None
+    a = b = x                                                    # the middle of the clear run, not its first column
+    while a > 0 and counts[a - 1] <= counts[x]:
+        a -= 1
+    while b < len(counts) - 1 and counts[b + 1] <= counts[x]:
+        b += 1
+    x = (a + b) // 2
+    left, right = edges[:, :lo].sum(), edges[:, hi:].sum()
+    if min(left, right) < 0.15 * max(left, right, 1):           # a half with (almost) nothing on it: one page
+        return None
+    return int((lo + x + 1) / k)
+
+
+def _fit(img):
+    """The image no larger than MAX_SIDE on its longest side (measured best for RapidOCR; fits a small machine)."""
+    if img is None or not hasattr(img, "size") or max(img.size) <= MAX_SIDE:
+        return img
+    from PIL import Image
+    k = MAX_SIDE / max(img.size)
+    return img.resize((int(img.width * k), int(img.height * k)), Image.LANCZOS)
+
+
+def read_page(e, img, **kw):
+    """One engine's reading of a page image. Two booklet pages scanned side by side are read as two pages, left then
+    right: read whole, each line was taken across both pages, so the published text mixed them sentence by sentence
+    and the engines agreed on only 66 % (FPAA guide to FPAA101D/H, 2026-11-30)."""
+    x = None if img is None or not hasattr(img, "size") else spread_gutter(img)
+    if x is None:
+        return e.read(_fit(img), **kw)
+    w, h = img.size
+    a, b = e.read(_fit(img.crop((0, 0, x, h))), **kw), e.read(_fit(img.crop((x, 0, w, h))), **kw)
+    n = len(a[0]) + len(b[0])
+    return a[0] + "\n" + b[0], ((a[1] * len(a[0]) + b[1] * len(b[0])) / n if n else 0.0)
+
+
 SPARSE_RETRY_SHARE = 0.6               # Tesseract read under 60 % of the other engine's words: read the page again
 
 
@@ -397,7 +452,7 @@ def _retry_sparse(engines, got, img, fresh, on_read):
         if n_other < 40 or n_self >= SPARSE_RETRY_SHARE * n_other:
             continue
         try:
-            alt = e.read(img, psm=11)
+            alt = read_page(e, img, psm=11)
         except Exception:                                    # noqa: BLE001 - keep the first reading
             continue
         if len(alt[0].split()) > n_self:

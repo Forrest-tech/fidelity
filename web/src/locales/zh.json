@@ -155,11 +155,12 @@
       "colLast": "完成时间",
       "colTimeTip": "从开始运行到结束的实际时间（不含入库）",
       "colDownload": "下载",
-      "colDownloadTip": "所有文件下载用时相加（多个文件同时下载，所以可能比蒸馏用时还长）",
+      "colDownloadTip": "所有文件下载用时相加，后面是下载的总大小。多个文件同时下载，而且边下载边识别，所以下载不是瓶颈。",
       "colSpeedTip": "真正读取的文件，平均每页用时（一个读取进程）；复用缓存的文件不算",
       "colUpload": "上传入库",
       "colUploadTip": "入库（上传到输出文件夹）各次用时相加",
-      "reused": "复用缓存"
+      "reused": "复用缓存",
+      "openRoom": "打开蒸馏室「{{name}}」"
     },
     "sources": {
       "title": "数据源",
@@ -555,7 +556,8 @@
         "unsupported": "格式不支持",
         "duplicate": "重复文件",
         "other": "出错",
-        "network": "网络中断"
+        "network": "网络中断",
+        "drm": "受 DRM 保护"
       },
       "input": "输入",
       "output": "输出文件夹",
@@ -900,7 +902,8 @@
         "unreadable": "文件损坏或不是有效的文档。",
         "resources": "读取时电脑内存或磁盘空间不够。",
         "source_changed": "读取期间云盘里的文件被改动了，下次运行会读取新版本。",
-        "unsupported": "暂不支持这种文件类型。"
+        "unsupported": "暂不支持这种文件类型。",
+        "drm": "文件被厂商的 DRM 锁住（如 FileOpen、Vitrium），只能用厂商的阅读器打开。系统不破解 DRM，请提供没有 DRM 的版本。"
       },
       "emptyRoomHint": "空房间：还没有选输入文件夹",
       "setUp": "设置",

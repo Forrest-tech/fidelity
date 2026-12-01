@@ -102,8 +102,9 @@ export function OverviewPage() {
                 <thead><tr><th>{t("pages.distill.colRoom")}</th><th>{t("pages.distill.colState")}</th><th>{t("pages.distill.files")}</th><th>{t("pages.distill.rate")}</th><th>{t("pages.overview.colPages")}</th><th title={t("pages.overview.colTimeTip")}>{t("pages.overview.colTime")}</th><th title={t("pages.overview.colDownloadTip")}>{t("pages.overview.colDownload")}</th><th title={t("pages.overview.colSpeedTip")}>{t("pages.overview.colSpeed")}</th><th title={t("pages.overview.colUploadTip")}>{t("pages.overview.colUpload")}</th><th>{t("pages.overview.colPublished")}</th><th>{t("pages.distill.colAccuracyShort")}</th><th>{t("pages.overview.colLast")}</th></tr></thead>
                 <tbody>
                   {list.map((r) => (
-                    <tr key={r.id}>
-                      <td><Link to={`/distill?room=${r.id}`}><b>{r.name}</b></Link></td>
+                    <tr key={r.id} className="fx-rowlink" title={t("pages.overview.openRoom", { name: r.name })}
+                      onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) nav(`/distill?room=${r.id}`); }}>
+                      <td><Link className="fx-a" style={{ fontSize: 13 }} to={`/distill?room=${r.id}`}><b>{r.name}</b> <span aria-hidden="true">→</span></Link></td>
                       <td>
                         {r.job?.status === "running" ? <Pill tone="run">{t("pages.distill.runningPill")}</Pill>
                           : r.job?.status === "queued" ? <Pill tone="idle">{t("pages.distill.room.queued", { n: r.job.position ?? 1 })}</Pill>
@@ -115,7 +116,8 @@ export function OverviewPage() {
                       <td><span className="fx-row" style={{ gap: 6 }}><Bar pct={r.counts.rate} width={90} label={t("pages.distill.rate")} /><span className="fx-num fx-tiny">{Math.round(r.counts.rate)}%</span></span></td>
                       <td className="fx-num">{r.pages ? r.pages.toLocaleString() : "—"}</td>
                       <td className="fx-num">{r.runs?.seconds ? duration(r.runs.seconds) : "—"}</td>
-                      <td className="fx-num">{r.read?.download_seconds ? duration(r.read.download_seconds) : "—"}</td>
+                      <td className="fx-num">{r.read?.download_seconds ? <>{duration(r.read.download_seconds)}{r.read.download_bytes
+                        ? <span className="fx-muted fx-tiny"> · {mb(r.read.download_bytes)}</span> : null}</> : "—"}</td>
                       <td className="fx-num">{r.read?.pages ? t("pages.overview.speed", { n: (r.read.seconds / r.read.pages).toFixed(2) })
                         : r.read?.reused ? <span className="fx-muted fx-tiny">{t("pages.overview.reused")}</span> : "—"}</td>
                       <td className="fx-num">{r.publish_runs?.seconds ? duration(r.publish_runs.seconds) : "—"}</td>
@@ -141,4 +143,10 @@ function duration(sec: number): string {
   if (sec < 60) return `${Math.round(sec)}s`;
   if (sec < 3600) return `${Math.floor(sec / 60)}m ${String(Math.round(sec % 60)).padStart(2, "0")}s`;
   return `${Math.floor(sec / 3600)}h ${String(Math.round((sec % 3600) / 60)).padStart(2, "0")}m`;
+}
+
+/** 312 MB, 1.4 GB */
+function mb(bytes: number): string {
+  const m = bytes / 1048576;
+  return m >= 1024 ? `${(m / 1024).toFixed(1)} GB` : `${Math.round(m)} MB`;
 }

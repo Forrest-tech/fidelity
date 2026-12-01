@@ -756,7 +756,8 @@ def summary(room: dict) -> dict:
     read = [r for r in rows if r["outcome"] == "result" and _get(r, "read_seconds") and not _get(r, "reused") and r["pages"]]
     out["read"] = {"pages": sum(r["pages"] for r in read), "seconds": round(sum(_get(r, "read_seconds") for r in read), 1),
                    "reused": sum(1 for r in rows if _get(r, "reused")),
-                   "download_seconds": round(sum(_get(r, "download_seconds") or 0 for r in rows if r["outcome"] == "result"), 1)}
+                   "download_seconds": round(sum(_get(r, "download_seconds") or 0 for r in rows if r["outcome"] == "result"), 1),
+                   "download_bytes": sum(r["size"] or 0 for r in rows if r["outcome"] == "result" and _get(r, "download_seconds"))}
     # how long the room's runs took (overview, archive card): every finished, failed or interrupted run counts, since
     # its time was spent; a later run skips finished files, so pages are not counted twice. Publishing runs (their
     # payload names the publish plan) are counted apart: that is the upload time.

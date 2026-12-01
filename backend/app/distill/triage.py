@@ -23,13 +23,56 @@ DRAWING_MIN_VECTORS = 300
 OCR_LAYER_IMAGE_SHARE = 0.85  # a page this much covered by one picture, with text on it, is a scan with an OCR layer
 
 
+# Vendor DRM (owner's rule: never broken). Such a file opens only in the vendor's viewer: FileOpen encrypts it with its
+# own handler (/Filter/FOPN_...), so no PDF reader opens it; Vitrium leaves a decoy text layer of random words over
+# blank pages. Both were read as "not supported" or, worse, the decoy words were distilled (AS 2304:2019, AS
+# 2118.6:2026, 2026-11-30). They are listed as DRM-protected: a copy without DRM has to be supplied.
+_DRM_FILTER = re.compile(rb"/Filter\s*/(FOPN\w*|LCK\w*|LockLizard\w*|Vitrium\w*|DRM\w*)", re.IGNORECASE)
+_DRM_PRODUCER = re.compile(r"Vitrium|FileOpen|Locklizard|Haihaisoft", re.IGNORECASE)
+
+
+def drm_vendor(path: str, doc=None) -> str | None:
+    """The DRM system that protects this PDF, or None."""
+    if doc is not None:
+        meta = doc.metadata or {}
+        m = _DRM_PRODUCER.search(" ".join(str(meta.get(k) or "") for k in ("producer", "creator")))
+        if m:
+            return m.group(0)
+    try:
+        with open(path, "rb") as f:
+            head = f.read(1 << 16)
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - (1 << 16)))
+            tail = f.read()
+    except OSError:
+        return None
+    for chunk in (tail, head):
+        m = _DRM_FILTER.search(chunk)
+        if m:
+            name = m.group(1).decode("latin-1")
+            return "FileOpen" if name.upper().startswith("FOPN") else name
+    return None
+
+
+def _drm(vendor: str, pages: int | None = None) -> dict:
+    out = {"class": "drm", "drm": vendor,
+           "reason": "protected by %s DRM: it opens only in the vendor's viewer, and DRM is never broken" % vendor}
+    return {**out, "pages": pages} if pages else out
+
+
 def triage_pdf(path: str) -> dict:
     """Classify a PDF without modifying it. Returns {"class", "reason", ...}."""
     try:
         doc = pymupdf.open(path)
     except Exception as e:  # unreadable / corrupt
+        vendor = drm_vendor(path)
+        if vendor:
+            return _drm(vendor)
         return {"class": "unsupported", "reason": "cannot open: %s" % str(e)[:120]}
     try:
+        vendor = drm_vendor(path, doc)
+        if vendor:
+            return _drm(vendor, doc.page_count)
         if doc.needs_pass:
             return {"class": "protected", "reason": "password required"}
         if not (doc.permissions & pymupdf.PDF_PERM_COPY):   # unencrypted files report all permissions
@@ -40,7 +83,7 @@ def triage_pdf(path: str) -> dict:
             return {"class": "unsupported", "reason": "no pages"}
         step = max(1, n // SAMPLE_PAGES)
         sample = list(range(0, n, step))[:SAMPLE_PAGES]
-        chars = vectors = images = big = pictured = 0
+        chars = vectors = images = big = pictured = bare = 0
         for i in sample:
             pg = doc[i]
             text = len(pg.get_text().strip())
@@ -49,14 +92,22 @@ def triage_pdf(path: str) -> dict:
             images += len(pg.get_images())
             if max(pg.rect.width, pg.rect.height) >= DRAWING_MIN_SIDE_PT:
                 big += 1
-            if text >= SCAN_TEXT_CHARS and _picture_share(pg) >= OCR_LAYER_IMAGE_SHARE:
+            share = _picture_share(pg) if pg.get_images() else 0.0
+            if text >= SCAN_TEXT_CHARS and share >= OCR_LAYER_IMAGE_SHARE:
                 pictured += 1
+            elif text < SCAN_TEXT_CHARS and share >= OCR_LAYER_IMAGE_SHARE:
+                bare += 1                  # a page that is one picture and has no text of its own
         k = len(sample)
         info = {"pages": n, "avg_text_chars": round(chars / k, 1), "avg_vectors": round(vectors / k, 1)}
         if big >= k / 2 and vectors / k >= DRAWING_MIN_VECTORS:
             return {"class": "drawing", "reason": "large-format page with many vector elements", **info}
         if chars / k < SCAN_TEXT_CHARS:
             return {"class": "scan", "reason": "no usable text layer (%s images on sampled pages)" % images, **info}
+        # every page a picture, some with stray text on it (a marked-up scan: comments and clipped fragments, 70
+        # characters a page on average, FPAA101H 2026-11-30): a scan, read by OCR, not a text PDF with 11 empty pages
+        if pictured + bare >= k / 2 and bare >= 1 and pictured < k / 2:
+            return {"class": "scan", "reason": "scanned pages (%s of %s sampled pages are one full-page picture, %s of "
+                                               "them with no text): read by OCR" % (pictured + bare, k, bare), **info}
         if pictured >= k / 2:
             return {"class": "scan", "reason": "scanned pages with another program's OCR text layer (%s of %s sampled "
                                                "pages are one full-page picture): read again and verified" % (pictured, k),
@@ -96,11 +147,14 @@ def reads_protected_text(tri: dict) -> bool:
 
 def _picture_share(page) -> float:
     """The largest share of the page one picture covers (0 when it has none)."""
-    area = abs(page.rect) or 1.0
+    # the pictures' boxes are in the page's own (unrotated) space: against the turned page.rect a landscape picture on
+    # a page with /Rotate 90 covered only 71 % (FPAA101H, 2026-11-30), so a scan passed for a text PDF
+    box = page.cropbox if page.rotation % 180 else page.rect
+    area = abs(box) or 1.0
     best = 0.0
     try:
         for info in page.get_image_info():
-            r = pymupdf.Rect(info["bbox"]) & page.rect
+            r = pymupdf.Rect(info["bbox"]) & box
             best = max(best, abs(r) / area)
     except Exception:                                       # noqa: BLE001 - a page we cannot inspect counts as text
         return 0.0

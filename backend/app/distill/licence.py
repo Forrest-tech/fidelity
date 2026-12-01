@@ -73,7 +73,11 @@ _STAMP_LINE = re.compile(
     r"|^\s*Licensee:\s*[^\n]{1,80}$"
     # scans: "Copyrighted material distributed by SAI Global and licensed to <org> on 05/16/2023 00:18:50." (OCR'd,
     # so letters may be misread: "materjal", "to.UNSW.c.LIBRARY.on.")
-    r"|^\s*Copyrighted\s*mat\w*\s*distributed\s*by\b[^\n]{0,160}?licensed[^\n]{0,120}?\d{1,2}/\d{1,2}/\d{4}[\d:. ]*$",
+    r"|^\s*Copyrighted\s*mat\w*\s*distributed\s*by\b[^\n]{0,160}?licensed[^\n]{0,120}?\d{1,2}/\d{1,2}/\d{4}[\d:. ]*$"
+    # along the page edge of library copies (AS 2304-2011, 2026-11-30): "Copyrighted material licensed by SAI Global
+    # <licensee>. Accessed on 2020-02-14." and "Reproduction,distribution,storage or use on a network is prohibited."
+    r"|^\s*Copyrighted\s*material\s*licensed\s*by\b[^\n]{0,160}?Accessed\s*on\s*\d{4}-\d{2}-\d{2}\.?\s*$"
+    r"|^\s*Reproduction\s*,?\s*distribution\s*,?\s*storage\s*or\s*use\s*on\s*a\s*network\s*is\s*prohibited\.?\s*$",
     re.IGNORECASE)        # the vendor's cover page: "Licensee: <name>"
 # The vendor's notice on a copy past its licence period, drawn over every page on a full-page panel
 EXPIRED_RE = re.compile(r"^\s*This document has expired\.?(?:\s*To access the current docum\w*[^\n]{0,120})?\s*$", re.IGNORECASE)

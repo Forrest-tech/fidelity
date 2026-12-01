@@ -30,6 +30,24 @@ app = FastAPI(title="转换保真度评测系统 (Fidelity)", version=__import__
 
 from .auth.guard import GuardMiddleware
 app.add_middleware(GuardMiddleware)
+
+
+@app.middleware("http")
+async def _keep_session(request: Request, call_next):
+    """A session in use stays signed in: an API request that succeeded with a session cookie gets a renewed one, so
+    the session ends only after SESSION_SECONDS without use (owner, 2026-11-30)."""
+    response = await call_next(request)
+    from .auth import users as AU
+    token = request.cookies.get("fidelity_session")
+    path = request.url.path
+    if token and response.status_code < 400 and path.startswith("/api/") and not path.startswith("/api/v1/auth/"):
+        fresh = AU.renew_session(token)
+        if fresh:
+            t = AU.cookie_transport
+            response.set_cookie(t.cookie_name, fresh, max_age=t.cookie_max_age, path=t.cookie_path,
+                                domain=t.cookie_domain, secure=t.cookie_secure, httponly=t.cookie_httponly,
+                                samesite=t.cookie_samesite)
+    return response
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS, allow_credentials=True,

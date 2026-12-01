@@ -155,11 +155,12 @@
       "colLast": "Finished",
       "colTimeTip": "Wall-clock time of the runs (publishing not included)",
       "colDownload": "Download",
-      "colDownloadTip": "Download time of all files added up (files download in parallel, so it can exceed the run time)",
+      "colDownloadTip": "Download time of all files added up, then the size downloaded. Files download in parallel while others are being read, so downloading is not the bottleneck.",
       "colSpeedTip": "Seconds per page of the files really read (one reader); results rebuilt from the cache are left out",
       "colUpload": "Upload",
       "colUploadTip": "Time of the publishing runs added up",
-      "reused": "from cache"
+      "reused": "from cache",
+      "openRoom": "Open room “{{name}}”"
     },
     "sources": {
       "title": "Sources",
@@ -555,7 +556,8 @@
         "unsupported": "file type not handled",
         "duplicate": "duplicate",
         "other": "error",
-        "network": "network dropped"
+        "network": "network dropped",
+        "drm": "DRM-protected"
       },
       "input": "Input",
       "output": "Output folder",
@@ -900,7 +902,8 @@
         "unreadable": "The file is damaged or not a valid document.",
         "resources": "The machine ran out of memory or disk space while reading it.",
         "source_changed": "The file changed in the cloud while it was read; the next run reads the new version.",
-        "unsupported": "This file type is not handled yet."
+        "unsupported": "This file type is not handled yet.",
+        "drm": "The file is locked by a vendor's DRM (FileOpen, Vitrium…) and opens only in their viewer. DRM is never broken: please supply a copy without DRM."
       },
       "emptyRoomHint": "Empty: no input folder yet",
       "setUp": "Set up",
