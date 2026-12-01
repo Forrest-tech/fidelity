@@ -32,9 +32,11 @@ class FakeStore:
             del self.files[p]
 
 
-def make(tmp_path, run="r1", store=None):
+def make(tmp_path, run="r1", store=None, direct=False):
     st = store or FakeStore()
-    return st, Publisher(st, "/kb", "/staging", "/archive", run, str(tmp_path))
+    pub = Publisher(st, "/kb", "/staging", "/archive", run, str(tmp_path))
+    pub.direct = direct                     # these tests are about staging; direct placement is tested on its own
+    return st, pub
 
 
 def test_live_is_untouched_until_promote(tmp_path):
@@ -390,3 +392,30 @@ def test_a_batch_is_announced_before_dropbox_works_it_through(tmp_path):
     batches = []
     pub.promote(progress=lambda n, total, key=None, batch=None: batch and batches.append(batch))
     assert batches == [("deleting", 1), ("moving", 2)]
+
+
+
+def test_a_new_document_goes_straight_to_its_place_and_a_replacement_is_staged(tmp_path):
+    """Owner, 2026-12-01: staging every new file and then moving it again doubled a publish."""
+    st = BatchStore()
+    _, pub = make(tmp_path, store=st, direct=True)
+    st.files["/kb/2025/Old.pdf.md"] = b"old"
+    pub.stage("2025/New.pdf.md", {"": b"new doc"})
+    pub.stage("2025/Old.pdf.md", {"": b"new version"})
+    assert st.files["/kb/2025/New.pdf.md"] == b"new doc"                      # in place at once
+    assert st.files["/kb/2025/Old.pdf.md"] == b"old"                          # untouched until promote
+    assert st.files["/staging/r1/2025/Old.pdf.md"] == b"new version"
+    seen = []
+    pub.promote(progress=lambda n, total, key=None, batch=None: key and seen.append(key))
+    assert seen == ["2025/New.pdf.md", "2025/Old.pdf.md"]
+    assert st.files["/kb/2025/Old.pdf.md"] == b"new version" and st.batches == [("delete", 1), ("move", 1)]
+    pub.rollback()                                                            # undo removes the new one too
+    assert "/kb/2025/New.pdf.md" not in st.files and st.files["/kb/2025/Old.pdf.md"] == b"old"
+
+
+def test_a_document_whose_other_layout_is_in_the_library_is_staged(tmp_path):
+    st = BatchStore()
+    _, pub = make(tmp_path, store=st, direct=True)
+    st.files["/kb/2025/Big/ch1.md"] = b"chapter"                               # was a chapter folder
+    pub.stage("2025/Big.pdf.md", {"": b"one file now"})
+    assert "/kb/2025/Big.pdf.md" not in st.files and pub.docs["2025/Big.pdf.md"]["state"] == "staged"

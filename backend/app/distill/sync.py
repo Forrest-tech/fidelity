@@ -836,6 +836,10 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
     results = []
     seen_hash = {}
     pub = Publisher(dst.store, dest_root, stage_root, archive_root, stamp, os.path.join(a.work, "publish")) if dst else None
+    if pub:
+        # a run that publishes as it goes keeps every document in staging until the end: a source that changes
+        # during the run must stop it with nothing in the library (direct placement is for accepted results only)
+        pub.direct = False
     pending = []       # (rel, content_hash, doc) staged this run, promoted together at the end
     ledger = Ledger(os.path.join(a.work, "ledger.json"), src.label)
 
