@@ -942,11 +942,9 @@ def accept(room_id: str, user: str, rels=None, all_ok: bool = False, force: bool
     chosen = []
     if all_ok:
         chosen = [r for r in rows.values() if derive_state(r, room) == "ok"]
-        flagged = [r for r in chosen if _flagged(r)]
-        if flagged and not checked_flagged:
-            # requirements v3 H-2: accepting everything at once must not wave through places nobody looked at
-            raise RoomError(409, f"{len(flagged)} of these files still have flagged places "
-                                 f"({sum(_flagged(r) for r in flagged)} in all): check them, then confirm that you did")
+        # The places a file lists (formulas drawn as pictures, a page with a few characters missing) are shown in the
+        # confirmation as information. They never hold a file whose accuracy meets the threshold (owner's rule,
+        # 2026-11-29): a required "I looked at them" tick before accepting NCC volumes at 100 % only confused (2026-11-30).
     for rel in rels or []:
         r = rows.get(rel)
         if r is None:

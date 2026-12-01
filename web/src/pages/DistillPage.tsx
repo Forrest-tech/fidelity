@@ -368,7 +368,7 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
         width={420}
         footer={[
           <button key="c" className="fx-btn" onClick={() => setConfirm(false)}>{t("pages.distill.cancel")}</button>,
-          <button key="ok" className="fx-btn pri" style={{ marginLeft: 8 }} disabled={accept.isPending || (!!preview.data?.flagged?.files && !checked)} onClick={() => accept.mutate()}>{t("pages.distill.acceptConfirm")}</button>,
+          <button key="ok" className="fx-btn pri" style={{ marginLeft: 8 }} disabled={accept.isPending} onClick={() => accept.mutate()}>{t("pages.distill.acceptConfirm")}</button>,
         ]}
       >
         <div className="fx-stack" style={{ gap: 10 }}>
@@ -388,17 +388,13 @@ function AcceptPanel({ room, canEdit, onReview }: { room: Room; canEdit: boolean
             <span className="fx-tiny fx-muted">{t("pages.distill.compareHint")}</span>
           </div>
           {!!preview.data?.flagged?.files && (
-            <div className="fx-errnote" role="alert" style={{ display: "grid", gap: 6 }}>
+            <div className="fx-note" role="note" style={{ display: "grid", gap: 6 }}>
               <b>{t("pages.distill.flaggedTitle", { files: preview.data.flagged.files, places: preview.data.flagged.places })}</b>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {preview.data.flagged.examples.map((x) => (
                   <li key={x.rel} className="fx-tiny">{x.rel.split("/").pop()} — {t("pages.distill.flaggedPlaces", { count: x.places })}</li>
                 ))}
               </ul>
-              <label className="fx-row fx-tiny" style={{ gap: 6 }}>
-                <input type="checkbox" className="fx-cb" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-                <span>{t("pages.distill.flaggedChecked")}</span>
-              </label>
             </div>
           )}
           <div className="fx-tiny fx-muted">{t("pages.distill.rollbackHint")}</div>
