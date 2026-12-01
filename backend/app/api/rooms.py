@@ -142,7 +142,8 @@ def delete(room_id: str):
 
 @router.post("/rooms/{room_id}/run")
 def run(room_id: str, body: RunIn | None = None):
-    jid = _guard(R.submit_run, room_id, bool(body and body.force), (body.only or "").strip() or None if body else None)
+    jid = _guard(R.submit_run, room_id, bool(body and body.force), (body.only or "").strip() or None if body else None,
+                 now=True)                       # a person clicked Run: start now, sharing the cores
     return {"job": jid, "queue": R.queue_view()}
 
 
@@ -187,6 +188,7 @@ def park(room_id: str, body: ParkIn):
 @router.post("/rooms/{room_id}/front")
 def front(room_id: str):
     _guard(R.move_to_front, room_id)
+    R._wake_queue()
     return R.queue_view()
 
 
