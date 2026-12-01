@@ -106,9 +106,7 @@ class RapidOCREngine:
             # table lost its header row of lengths and its DN 6 / DN 8 rows (AS/NZS 5601.1:2022 Table F.13,
             # 2026-11-30). Below 0.5 only such short figures are kept (see SHORT_FIGURE); other text needs 0.5.
             kw = {"use_angle_cls": False, "rec_batch_num": 1, "text_score": LOW_SCORE}
-            threads = int(os.environ.get("FIDELITY_OCR_THREADS") or 0)   # set when several files are read at once
-            if threads > 0:
-                kw["intra_op_num_threads"] = threads
+            _limit_onnx_threads(int(os.environ.get("FIDELITY_OCR_THREADS") or 0))
             RapidOCREngine._eng = RapidOCR(rec_model_path=en, **kw) if en else RapidOCR(**kw)
             RapidOCREngine.model = "en" if en else "ch"
         res, _ = RapidOCREngine._eng(np.asarray(img.convert("RGB")))
@@ -120,6 +118,24 @@ class RapidOCREngine:
             if txt.strip():
                 lines.append((min(p[1] for p in box), min(p[0] for p in box), txt.strip(), conf))
         return _join_lines(lines)
+
+
+def _limit_onnx_threads(threads: int):
+    """RapidOCR 1.2.3 builds its onnxruntime sessions with default options and ignores a thread count passed to it:
+    every session took all cores and spun while idle, so 11 readers ran 127 busy threads on 12 cores (load 133,
+    2026-12-01). Its SessionOptions are replaced by ones with a fixed thread count and no spinning."""
+    import onnxruntime as ort
+    from rapidocr_onnxruntime import utils as RU
+
+    def options():
+        o = ort.SessionOptions()
+        if threads > 0:
+            o.intra_op_num_threads = threads
+        o.inter_op_num_threads = 1
+        o.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        o.add_session_config_entry("session.inter_op.allow_spinning", "0")
+        return o
+    RU.SessionOptions = options
 
 
 class TesseractEngine:

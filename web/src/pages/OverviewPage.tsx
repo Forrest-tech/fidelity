@@ -53,8 +53,8 @@ export function OverviewPage() {
   const canEdit = me?.role === "reviewer" || me?.role === "admin";
   return (
     <div className="fx-stack">
-      <PageHeader title={t("pages.overview.title")} desc={t("pages.overview.intro")}
-        extra={canEdit && <button className="fx-btn pri" onClick={() => nav("/distill?new=1")}>+ {t("pages.distill.newRoom")}</button>} />
+      {/* no "+ New room" here: the overview shows how things stand; rooms are made on the Distill page (owner, 2026-12-01) */}
+      <PageHeader title={t("pages.overview.title")} desc={t("pages.overview.intro")} />
       <GettingStarted rooms={all} />
       {!all.length ? (
         <EmptyState title={t("pages.overview.emptyRooms")} hint={t("pages.overview.emptyRoomsHint")} />
