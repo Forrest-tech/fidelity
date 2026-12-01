@@ -45,6 +45,8 @@ class RoomPatch(BaseModel):
 class RunIn(BaseModel):
     force: bool = False
     only: str | None = None            # read again just the files whose name contains this ('a|b': either), e.g. after a fix
+    rels: list[str] | None = None      # rerun: read just these files again
+    problems: bool = False             # rerun: read again every file below the threshold, not processable or not done
 
 
 class AcceptIn(BaseModel):
@@ -142,8 +144,13 @@ def delete(room_id: str):
 
 @router.post("/rooms/{room_id}/run")
 def run(room_id: str, body: RunIn | None = None):
+    rels = None
+    if body and body.problems:
+        rels = _guard(R.problem_rels, room_id)
+    elif body and body.rels:
+        rels = body.rels
     jid = _guard(R.submit_run, room_id, bool(body and body.force), (body.only or "").strip() or None if body else None,
-                 now=True)                       # a person clicked Run: start now, sharing the cores
+                 now=True, rels=rels)            # a person clicked Run: start now, sharing the cores
     return {"job": jid, "queue": R.queue_view()}
 
 

@@ -548,3 +548,17 @@ def test_a_run_that_ends_leaves_no_file_marked_busy_or_publishing():
     con.close()
     R.end_activity(r["id"])
     assert {R.derive_state(f, R.get_room(r["id"])) for f in R._files(r["id"])} == {"ok"}
+
+
+def test_the_problem_files_are_the_ones_a_rerun_takes():
+    from app import db
+    from app.jobs import rooms as R
+    r = R.create_room("P2", "t")
+    con = db.trust_rw()
+    for rel, acc, outcome in (("/good.pdf", 99.8, "result"), ("/low.pdf", 90.0, "result"), ("/drm.pdf", None, "unprocessable")):
+        R.apply_event(con, r["id"], "j", {"t": 1.0, "type": "file", "rel": rel, "kind": "pdf", "outcome": outcome,
+                                          "accuracy": acc, "diffs": 0, "number_diffs": 0, "parts": {}, "pages": 1,
+                                          "reason": "drm" if outcome == "unprocessable" else ""})
+    con.commit()
+    con.close()
+    assert R.problem_rels(r["id"]) == ["/drm.pdf", "/low.pdf"]

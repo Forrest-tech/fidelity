@@ -745,6 +745,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="distill and verify, upload nothing")
     ap.add_argument("--force", action="store_true", help="re-distill even if the ledger says the file is up to date")
     ap.add_argument("--only", default=None, help="only files whose name contains this text ('a|b': either)")
+    ap.add_argument("--only-list", default=None, help="a JSON list of the files to read again (rerun); the rest stay")
     ap.add_argument("--publish-protected-metadata", action="store_true",
                     help="publish a metadata-only entry for protected files (they are always listed in the report)")
     ap.add_argument("--rollback", default=None, metavar="RUN", help="undo a published run: restore the previous versions (from Dropbox deleted files, or the old archive folder)")
@@ -753,6 +754,11 @@ def main(argv=None):
     ap.add_argument("--control", default=None, help="the room's list of files a person paused (JSON, read while the run goes)")
     ap.add_argument("--live", default=None, help="keep every file's step in this JSON file while the run goes (web interface)")
     a = ap.parse_args(argv)
+    a.only_set = None
+    if a.only_list:                                # rerun: just these files, read again (owner, 2026-12-01)
+        with open(a.only_list, encoding="utf-8") as f:
+            a.only_set = set(json.load(f))
+        a.force = True
     if a.control:                                  # set before the readers start: they inherit it
         from . import control
         os.environ[control.ENV] = a.control
@@ -862,6 +868,8 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
             ev.emit("file", rel=rel, kind=kind_of(rel), outcome="unprocessable", reason=code, detail=SC.REASONS[code])
             continue
         if a.only and not any(o and o in name for o in a.only.split("|")):
+            continue
+        if getattr(a, "only_set", None) is not None and rel not in a.only_set:
             continue
         # Every file is distilled and published under its own name, also one with the same content as another
         # (the owner, 2026-11-28: "we are responsible for every file we are given"). Same content is only noted;

@@ -541,6 +541,9 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
     onSuccess: (r) => { if (r !== "asked") { setSwitching(null); refresh(); } },
   });
   const run = useMutation({ mutationFn: () => api(`/rooms/${room.id}/run`, json({})), onSuccess: refresh });
+  // rerun: only the files that do not meet the threshold, cannot be processed or are not done; the rest stay
+  const rerun = useMutation({ mutationFn: (rels?: string[]) => api(`/rooms/${room.id}/run`, json(rels ? { rels } : { problems: true })), onSuccess: refresh });
+  const problems = room.counts.below + room.counts.unprocessable + room.counts.pending;
   // edited folders that are not saved yet: leaving the page asks first
   useUnsaved(`room-${room.id}`, canEdit && (source !== loc(room.source) || dest !== loc(room.dest))
     ? () => save.mutateAsync({ source, dest: dest || null }).then((r) => {
@@ -552,7 +555,7 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
   const parkFile = useMutation({ mutationFn: (rel: string) => api(`/rooms/${room.id}/park`, json({ rels: [rel], on: true })), onSuccess: refresh });
   const isPath = (v: string) => v.trim().startsWith("/");
   const overlap = isPath(source) && isPath(dest) && (isUnder(dest, source) || isUnder(source, dest));
-  const err = (save.error || run.error || cancel.error || pause.error || parkFile.error) as Error | null;
+  const err = (save.error || run.error || rerun.error || cancel.error || pause.error || parkFile.error) as Error | null;
   const j = room.job;
   const live = j?.status === "running" ? j.live : undefined;
   return (
@@ -577,8 +580,12 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
             ) : active ? (
               <button className="fx-btn" disabled>{j?.status === "queued" ? t("pages.distill.waiting") : t("pages.distill.runningBtn")}</button>
             ) : (
-              <button className="fx-btn pri" disabled={!room.source || run.isPending} onClick={() => run.mutate()}>
-                {j?.status === "interrupted" ? t("pages.distill.resume") : j?.status === "error" ? t("pages.distill.retry") : room.counts.total ? t("pages.distill.runAgain") : t("pages.distill.start")}
+              <button className="fx-btn pri" disabled={!room.source || run.isPending || rerun.isPending}
+                title={j?.status !== "interrupted" && room.counts.total && problems ? t("pages.distill.rerunWhy") : undefined}
+                onClick={() => (j?.status !== "interrupted" && room.counts.total && problems ? rerun.mutate(undefined) : run.mutate())}>
+                {j?.status === "interrupted" ? t("pages.distill.resume")
+                  : room.counts.total && problems ? t("pages.distill.rerunProblems", { count: problems })
+                  : room.counts.total ? t("pages.distill.runAgain") : t("pages.distill.start")}
               </button>
             )}
           </div>
@@ -617,7 +624,7 @@ function RoomBody({ room, canEdit, focusFile, focusState }: { room: Room; canEdi
       <RoomFiles roomId={room.id} live={active || room.counts.publishing > 0} counts={room.counts} filter={filter} onFilter={setFilter}
         progress={live} threshold={room.threshold}
         focusFile={focusFile} onCompare={room.dest ? setComparing : undefined} onFix={setFixing} onReview={(rel) => nav(`/review?room=${room.id}&rel=${encodeURIComponent(rel)}`)} canEdit={canEdit}
-        onRetry={canEdit && !active ? () => run.mutate() : undefined} />
+        onRetry={canEdit && !active ? (rels?: string[]) => (rels ? rerun.mutate(rels) : run.mutate()) : undefined} />
       <AcceptPanel room={room} canEdit={canEdit} onReview={() => setFilter("ok")} />
       <CompareDrawer roomId={room.id} rel={comparing} onClose={() => setComparing(null)} />
       <FixDrawer roomId={room.id} rel={fixing} canEdit={canEdit} threshold={room.threshold} onClose={() => setFixing(null)} />

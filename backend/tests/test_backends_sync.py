@@ -600,3 +600,16 @@ def test_a_file_that_could_not_be_read_is_looked_at_again_and_a_good_result_is_n
                                "/good.pdf": {"content_hash": "h2", "pipeline": R.PIPELINE_VERSION, "verdict": "PASS"}})
     assert SY._skip(a, None, rl, "/bad.pdf", "h1") is False
     assert SY._skip(a, None, rl, "/good.pdf", "h2") is True
+
+
+def test_a_rerun_reads_the_listed_files_again_and_leaves_the_rest(world, tmp_path, capsys):
+    """Owner, 2026-12-01: rerun what is not good; what meets the threshold is not distilled again."""
+    import json
+    src, store, run = world
+    assert run() == 0
+    capsys.readouterr()
+    lst = tmp_path / "rerun.json"
+    lst.write_text(json.dumps(["/Guide.md"]))
+    assert run("--only-list", str(lst)) == 0
+    out = capsys.readouterr().out
+    assert "[/Guide.md]" in out and "[/Note.md]" not in out           # read again although unchanged; the other not

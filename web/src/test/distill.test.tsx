@@ -776,3 +776,40 @@ describe("cores for distilling", () => {
     await waitFor(() => expect(calls.filter((x) => x.url.endsWith("/queue/capacity")).map((c) => JSON.parse(String(c.init?.body)))).toContainEqual({ points: null }));
   });
 });
+
+describe("rerun", () => {
+  it("reruns only the problem files from the room's main button", async () => {
+    const calls = api("admin", [room()]);
+    renderApp("/distill");
+    const b = await screen.findByRole("button", { name: "Rerun problem files (3)" });     // 1 below, 1 cannot, 1 not done
+    await userEvent.setup().click(b);
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/rooms/r1/run"));
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ problems: true });
+    });
+  });
+
+  it("reruns the selected files", async () => {
+    const calls = api("admin", [room()]);
+    renderApp("/distill");
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    await u.click(await screen.findByText("Flat"));
+    await u.click(await screen.findByRole("checkbox", { name: /^Select .*b\.pdf$/ }));
+    await u.click(await screen.findByRole("button", { name: "Rerun 1 selected" }));
+    await waitFor(() => {
+      const c = calls.find((x) => x.url.endsWith("/rooms/r1/run"));
+      expect(JSON.parse(String(c?.init?.body))).toEqual({ rels: ["/2003/amend/b.pdf"] });
+    });
+  });
+});
+
+describe("filtering by state", () => {
+  it("has a chip for the published files too", async () => {
+    const rows = [file("/a.pdf", "published", { accuracy: 99.9 }), file("/b.pdf", "below", { accuracy: 90 })];
+    api("admin", [room({ counts: counts({ total: 2, published: 1, below: 1, finished: 2, rate: 100 }) })],
+      (url) => (url.includes("/files") ? { body: { total: rows.length, files: rows } } : undefined));
+    renderApp("/distill");
+    const chips = await screen.findByRole("group", { name: "Filter by state" });
+    expect(within(chips).getByRole("button", { name: /^Accepted 1/ })).toBeInTheDocument();
+  });
+});
