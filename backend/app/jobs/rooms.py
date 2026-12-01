@@ -305,15 +305,18 @@ def delete_room(room_id: str):
     get_room(room_id)
     if active_job(room_id):
         raise RoomError(409, "stop the current run first")
+    # A room with results may be deleted too (owner, 2026-11-30: test rooms could only be archived). What goes: the
+    # room, its file list and its local results on this machine. What stays: everything in the input and output
+    # folders (published files are not touched), and the run history.
     con = db.trust_rw()
     try:
-        if con.execute("SELECT COUNT(*) FROM room_file WHERE room_id=? AND outcome IS NOT NULL", (room_id,)).fetchone()[0]:
-            raise RoomError(409, "this room has results; archive it instead of deleting it")
         con.execute("DELETE FROM room_file WHERE room_id=?", (room_id,))
         con.execute("DELETE FROM room WHERE id=?", (room_id,))
         con.commit()
     finally:
         con.close()
+    import shutil
+    shutil.rmtree(S.room_dir(room_id), ignore_errors=True)     # its own work folder only, never the shared caches
 
 
 # ------------------------------------------------------------------ file state

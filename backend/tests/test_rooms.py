@@ -452,3 +452,23 @@ def test_a_run_can_read_just_some_files_again():
     from app.jobs import sync_job as S
     cmd = S.command(p)
     assert cmd[cmd.index("--only") + 1] == p["only"]
+
+
+def test_a_room_with_results_can_be_deleted_and_only_its_own_work_folder_goes(tmp_path):
+    """Owner, 2026-11-30: test rooms with results could only be archived. Deleting one removes the room, its file list
+    and its own work folder; the shared caches stay."""
+    import os
+    from app import db
+    from app.jobs import rooms as R, sync_job as S
+    r = R.create_room("Test", "t")
+    con = db.trust_rw()
+    R.apply_event(con, r["id"], "j1", {"t": 1.0, "type": "file", "rel": "/a.pdf", "kind": "pdf", "outcome": "result",
+                                       "accuracy": 99.5, "diffs": 0, "number_diffs": 0, "parts": {}, "pages": 3})
+    con.commit()
+    con.close()
+    work = S.room_dir(r["id"])
+    os.makedirs(os.path.join(work, "out"), exist_ok=True)
+    shared = os.path.join(os.path.dirname(os.path.dirname(work)), "cache")
+    os.makedirs(shared, exist_ok=True)
+    R.delete_room(r["id"])
+    assert r["id"] not in [x["id"] for x in R.list_rooms()] and not os.path.exists(work) and os.path.isdir(shared)
