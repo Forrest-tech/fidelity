@@ -104,7 +104,7 @@ export function OverviewPage() {
                   {list.map((r) => (
                     <tr key={r.id} className="fx-rowlink" title={t("pages.overview.openRoom", { name: r.name })}
                       onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) nav(`/distill?room=${r.id}`); }}>
-                      <td><Link className="fx-a" style={{ fontSize: 13 }} to={`/distill?room=${r.id}`}><b>{r.name}</b> <span aria-hidden="true">→</span></Link></td>
+                      <td><Link className="fx-a" style={{ fontSize: 13 }} to={`/distill?room=${r.id}`}><b>{r.name}</b></Link></td>
                       <td>
                         {r.job?.status === "running" ? <Pill tone="run">{t("pages.distill.runningPill")}</Pill>
                           : r.job?.status === "queued" ? <Pill tone="idle">{t("pages.distill.room.queued", { n: r.job.position ?? 1 })}</Pill>
