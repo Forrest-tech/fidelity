@@ -270,6 +270,17 @@ def _skip(a, ledger, rledger, rel, content_hash, known=None) -> bool:
     return a.dry_run or e["verdict"] not in ("PASS", "METADATA") or ledger.up_to_date(rel, content_hash, R.PIPELINE_VERSION)
 
 
+def _promote_progress(live):
+    """Moving staged documents into the library takes a while for hundreds of them: the page and the log say how far
+    it is (it stood at '603 of 603 done' for half an hour, 2026-12-01)."""
+    def step(n, total):
+        if live is not None:
+            live.set(promoting=[n, total])
+        if n == 1 or n % 25 == 0 or n == total:
+            print(f"  moving into the library {n}/{total}", flush=True)
+    return step
+
+
 def _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live=None) -> int:
     """Send results that a person accepted. They are staged, checked and promoted together, like a normal run, and
     the previous versions go to the storage's history (Dropbox deleted files), so the same --rollback undoes it."""
@@ -331,7 +342,7 @@ def _publish_accepted(a, src, dst, ev, dest_root, stage_root, archive_root, live
     if pending:
         replaces = {k: [k[:-len(".pdf.md")]] if k.endswith(".pdf.md") else [k + ".pdf.md"] for _, _, k, _ in pending}
         pub.by = ", ".join(sorted({it.get("by") for _, it, _, _ in pending if it.get("by")}))   # for the release note
-        pub.promote(replaces=replaces)
+        pub.promote(replaces=replaces, progress=_promote_progress(live))
         for rel, it, key, n in pending:
             ledger.record(rel, it["content_hash"], R.PIPELINE_VERSION, "PASS", f"{dest_root}/{key}", n)
             ev.emit("published", rel=rel, files=n, run=stamp)
@@ -869,7 +880,7 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
         for _, _, d in pending:
             k = d["key"]
             replaces[k] = [k[:-len(".pdf.md")]] if k.endswith(".pdf.md") else [k + ".pdf.md"]
-        pub.promote(replaces=replaces)
+        pub.promote(replaces=replaces, progress=_promote_progress(live))
         for rel_, h_, d in pending:
             ledger.record(rel_, h_, R.PIPELINE_VERSION, "PASS", d["dest"], d["uploaded"])
         report["published_run"] = stamp

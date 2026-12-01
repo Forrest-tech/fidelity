@@ -296,3 +296,22 @@ def test_the_system_page_lists_releases_newest_first(tmp_path, monkeypatch):
         (rel / f"{n:04d}-r{n}.json").write_text(json.dumps({"release": n, "run": f"r{n}"}), encoding="utf-8")
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
     assert [r["release"] for r in SYS.releases(limit=2)["releases"]] == [3, 2]
+
+
+def test_promoting_many_documents_lists_the_folders_once_and_says_how_far_it_is(tmp_path):
+    """2026-12-01: 603 documents sat silently after 'staged' for half an hour: two requests per document."""
+    st, pub = make(tmp_path)
+    st.files["/kb/2025/Old.pdf.md"] = b"old"
+    for i in range(30):
+        pub.stage(f"2025/D{i}.pdf.md", {"": f"doc {i}".encode()})
+    pub.stage("2025/Old.pdf.md", {"": b"new"})
+    calls = []
+    real = st.list
+    st.list = lambda path: calls.append(path) or real(path)
+    seen = []
+    pub.promote(progress=lambda n, total: seen.append((n, total)))
+    assert st.files["/kb/2025/D7.pdf.md"] == b"doc 7" and st.files["/kb/2025/Old.pdf.md"] == b"new"
+    assert seen[0] == (1, 31) and seen[-1] == (31, 31)
+    per_doc = [p for p in calls if p not in ("/staging/r1", "/kb")]
+    assert len(per_doc) <= 31 * 2          # only the moves' own checks; before: about 4 listings per document
+    assert calls.count("/staging/r1") == 1 and calls.count("/kb") == 1
