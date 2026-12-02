@@ -48,7 +48,7 @@ Note:     Decision support only — not a substitute for a licensed practitioner
 - **Source names the original document, never the Markdown copy**: the path under `Md_Library/` without a
   leading `_Drawings and pictures/` and without the final `.md`. Example: `Md_Library/2025/NCC 2025 Volume One.pdf.md`
   → `2025/NCC 2025 Volume One.pdf`. Web snapshots: page title and `source_url`.
-- **PDF page** = the `src:` value of the nearest `<!-- unit: … -->` marker *before* the quoted text. Never a printed
+- **PDF page** = the `src:` value of the nearest unit marker (the line that starts `unit: p`) *before* the quoted text. Never a printed
   or table-of-contents page, never approximate; if not found, write "page not found".
 - **Read**: size from `wc -c`; never write "downloaded" for a file you did not download.
 - **Edition**: from the front matter; `edition_status: superseded` → "SUPERSEDED by [superseded_by]".
@@ -87,7 +87,7 @@ One source document is one file: `X.pdf` → `X.pdf.md` (many are 0.3–2 MB). T
 `### E1D2 Fire hydrants · p.278` (state variations: `### NSW C2D4 …`); scans (`flags: [ocr]`) have no headings.
 
 **Search inside files**: `rg -n "^### D2D13 " "Md_Library"` or `rg -il "floor waste" "Md_Library"`; read about 60 lines
-around the hit; page of line L: `awk -v L=[L] 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' [file]`.
+around the hit; page of line L: `awk -v L=[L] 'NR<=L && /unit: p[0-9]/{u=$0} NR==L{print u; exit}' [file]`.
 
 ## 6. Editions
 Answer from the current edition unless the question names an older one. Quote a superseded edition only when asked,

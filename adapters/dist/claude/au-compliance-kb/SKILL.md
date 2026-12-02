@@ -53,7 +53,7 @@ Note:     Decision support only — not a substitute for a licensed practitioner
 - **Source names the original document, never the Markdown copy**: the path under `Md_Library/` without a
   leading `_Drawings and pictures/` and without the final `.md`. Example: `Md_Library/2025/NCC 2025 Volume One.pdf.md`
   → `2025/NCC 2025 Volume One.pdf`. Web snapshots: page title and `source_url`.
-- **PDF page** = the `src:` value of the nearest `<!-- unit: … -->` marker *before* the quoted text. Never a printed
+- **PDF page** = the `src:` value of the nearest unit marker (the line that starts `unit: p`) *before* the quoted text. Never a printed
   or table-of-contents page, never approximate; if not found, write "page not found".
 - **Read**: size from `wc -c`; never write "downloaded" for a file you did not download.
 - **Edition**: from the front matter; `edition_status: superseded` → "SUPERSEDED by [superseded_by]".
@@ -98,7 +98,7 @@ file names with `path` = `[root]/Md_Library` (standard number, topic word, organ
 100 KB and every file in `Australian Standards/`, `Code/`, `2025/`, `NCC2022/`:
 1. get a temporary download link and download it with a command;
 2. `grep -n "^### E1D2 " f.md` (scans: `grep -n "E1D2" f.md`), print about 60 lines around the hit;
-3. page of line L: `awk -v L=[L] 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' f.md`.
+3. page of line L: `awk -v L=[L] 'NR<=L && /unit: p[0-9]/{u=$0} NR==L{print u; exit}' f.md`.
 Only web snapshots and other files under 100 KB may be fetched whole.
 
 **Not found? Download and search again before you say so**: the file the map names, searched by clause number and by
