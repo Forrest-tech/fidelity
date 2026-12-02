@@ -63,13 +63,21 @@ description: {{ h.skill_description }}
 ## 2. Answer format (every answer, every time)
 ```
 Answer:   <answer based on the library text>
-Source:   <file path>, <clause>, <page or section>
+Source:   <ORIGINAL file path, e.g. NCC 2025 .pdf>, <clause>, PDF page <N>
 Read:     <file name> — downloaded and searched, <size> bytes / fetched whole (small file)
 Status:   verified / pending review
 Edition:  <standard and year> — current, or SUPERSEDED by <newer edition>; Jurisdiction: <NSW / VIC / national>
 Note:     Decision support only — not a substitute for a licensed practitioner's judgement.
 📁 Saved: <logs>/<file name>
 ```
+**Source names the original document, never the Markdown copy** — the person checking opens the PDF, not the `.md`.
+Its path is the front matter's `source_filename` in the same folder as the copy you read: take the path under
+`{{ LF or '<root>' }}/`, drop `_Drawings and pictures/` if it leads, and drop the final `.md`. Example: you read
+`{{ LF or '<root>' }}/2025/NCC 2025 Volume One.pdf.md` → cite `2025/NCC 2025 Volume One.pdf`, PDF page 278. The first
+folder is the source folder's name. The `src:` page number is the page of the PDF file (what a PDF reader's page box
+shows), not the number printed on the page. Never write a `.md` path in Answer or Source; `.md` names belong only in
+**Read**. Web snapshots: cite the page title and `source_url` instead.
+
 Every line is required, in this order. **Edition** comes from the file's front matter: when `edition_status` is
 `superseded`, write "SUPERSEDED by" and the `superseded_by` edition — also when the user asked for that older edition.
 For web snapshots add: `Web reference: <organisation> — <page title> / URL / retrieved <date> ⚠️ may have changed`.
@@ -149,8 +157,8 @@ If the question is not in English, translate it to English technical terms first
   the page (or section name) to cite. **Cite the nearest marker *before* the quoted text** — never a page number
   from a table of contents, a printed page number inside the text, or another clause. Clause headings also show their
   page. Never write an approximate page ("≈ p.25", "pp.20–30"): find the marker.
-- **Citation**: document + clause ID + page, e.g. `NCC 2025 Volume One, D2D13(2), p.229` or
-  `AS/NZS 3500.1:2021, Clause 5.3.3.3, p.40`.
+- **Citation**: document + clause ID + page, then the original file (section 2), e.g. `NCC 2025 Volume One, D2D13(2),
+  PDF page 229 — 2025/NCC 2025 Volume One.pdf`. Never cite a `.md` file.
 - **Editions**: `edition` names the edition a file is. Answer from the current edition unless the question names an
   older one. A file with `edition_status: superseded` (it names its `superseded_by` and starts with a notice) may be
   quoted only when asked about that edition, and the answer must say it is superseded and by what. If the question
