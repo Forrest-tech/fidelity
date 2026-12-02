@@ -539,6 +539,8 @@
         "waitsFor": "after “{{name}}” writes the same documents",
         "waitsForLong": "“{{name}}” is writing some of the same documents to this library; this starts as soon as it is done (one document cannot be written twice at once). Publishes of different documents run together; it has nothing to do with the cores."
       },
+      "archiveInside": "{{count}} file(s) inside, {{docs}} of them documents, distilled in {{folder}}/",
+      "archiveNothing": "{{count}} file(s) inside, none in a format Fidelity reads (CAD, Revit, programs…): nothing to distil",
       "state": {
         "pending": "Not distilled",
         "processing": "Processing",
@@ -547,7 +549,8 @@
         "unprocessable": "Cannot be processed",
         "publishing": "Accepting",
         "published": "Accepted",
-        "skipped": "Not for the library"
+        "skipped": "Not for the library",
+        "archive": "Archive, the files inside are distilled on their own"
       },
       "reason": {
         "download": "download failed",
