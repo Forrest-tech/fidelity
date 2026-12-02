@@ -35,7 +35,7 @@ def test_each_engine_reads_the_left_page_then_the_right_page_at_full_size():
         def read(self, img, **kw):
             seen.append(img.size)
             return ("L" if len(seen) == 1 else "R"), 0.9
-    text, conf = O.read_page(E(), _spread(w=2800, h=1980))
+    text, conf = O.read_page(E(), _spread(w=6000, h=3960))
     assert text == "L\nR" and conf == 0.9
     assert all(max(s) == O.MAX_SIDE for s in seen) and len(seen) == 2              # each half shrunk on its own
 
@@ -112,3 +112,61 @@ def test_the_library_copy_stamps_are_recognised_and_ordinary_sentences_are_not()
     assert L.is_stamp_line("Copyrighted material licensed by SAI Global TAFE NSW (TAFE Library Services). Accessed on 2020-02-14.")
     assert L.is_stamp_line("Reproduction,distribution,storage or use on a network is prohibited.")
     assert not L.is_stamp_line("Reproduction of Table 4.1 is permitted for design purposes.")
+
+
+# ------------------------------------------------------------------ drawing or document, unreadable text layer (1.0.43)
+def _pdf(tmp_path, name, pages, size=(842, 595), text="", vectors=0, rotate=False):
+    doc = pymupdf.open()
+    for _ in range(pages):
+        pg = doc.new_page(width=size[0], height=size[1])
+        for i in range(vectors):
+            pg.draw_line((10 + i % 400, 10 + i % 300), (30 + i % 400, 60 + i % 300))
+        y = 40
+        for line in text.split("\n"):
+            pg.insert_text((30, y), line, fontsize=6)
+            y += 8
+    f = tmp_path / name
+    doc.save(f)
+    return str(f)
+
+
+PROSE = "\n".join("The unit shall be installed so that the discharge is visible and the trap is accessible. " * 2 for _ in range(30))
+
+
+def test_a3_pages_of_prose_are_a_document_and_an_a1_sheet_of_labels_is_a_drawing(tmp_path):
+    """AS 2252.2, Billi and Thermann were filed as drawings because A3 and tabloid are over the old 1000 pt line; the
+    A1 sprinkler plan with 4,500 characters is a sheet whatever its text."""
+    a3_doc = _pdf(tmp_path, "brochure.pdf", 4, size=(1191, 842), text=PROSE, vectors=400)
+    assert T.triage_pdf(a3_doc)["class"] == "text"
+    a3_sheet = _pdf(tmp_path, "sheet.pdf", 1, size=(1191, 842), text="DN 100 PVC\nSTACK 2", vectors=800)
+    assert T.triage_pdf(a3_sheet)["class"] == "drawing"
+    a1_sheet = _pdf(tmp_path, "a1.pdf", 1, size=(2384, 1684), text=PROSE, vectors=800)
+    assert T.triage_pdf(a1_sheet)["class"] == "drawing"
+    one_busy_page = _pdf(tmp_path, "mixed.pdf", 1, size=(1191, 842), text=PROSE, vectors=0)   # no vector elements: not a drawing
+    assert T.triage_pdf(one_busy_page)["class"] == "text"
+
+
+def test_a_text_layer_of_control_characters_is_read_by_ocr(tmp_path):
+    """AS 1289.5.2.1: the font has no character map, the text layer is \\x00\\x01\\x02 on most pages."""
+    junk = "\n".join("".join(chr(1 + (i * 7 + j) % 30) for j in range(60)) for i in range(20))
+    doc = pymupdf.open()
+    for _ in range(6):
+        pg = doc.new_page()
+        pg.insert_text((30, 60), "fallback", fontsize=8)
+    f = tmp_path / "garbled.pdf"
+    doc.save(f)
+    assert T._garbled(junk) and not T._garbled(PROSE) and not T._garbled("")
+    assert T._garbled("".join(chr(c) for c in range(1, 30)) * 5)
+    assert not T._garbled("Table 3.1 | 25 | 40 | 63 | 100\n3.1 Pipe sizes in mm")        # digits and symbols are not garbage
+
+
+def test_the_agreement_is_the_share_of_the_published_words_the_other_engine_confirms():
+    """Tesseract's dot leaders, rules, the licence watermark and its extra marks are not differences (2026-12-01)."""
+    published = "Table 4.1 Pipe sizes\nDN 100 must be installed\nSee clause 5.2"
+    other = "Table 4.1 Pipe sizes .......... ... |\nDN 100 must be installed ______\nSee clause 5.2 — - |\nCopyrighted material distributed by SAI Global and licensed to EXAMPLE - LIBRARY on 05/16/2023 00:18:50."
+    same, diffs = O.agreement(published, other)
+    assert same == 1.0 and diffs == []
+    half = O.agreement("alpha beta gamma delta", "alpha beta zzz yyy")[0]
+    assert half == 0.5                                                          # 2 of the 4 published words
+    assert O.agreement("", "")[0] == 1.0 and O.agreement("", "some words")[0] == 0.0
+    assert O.agreement("a b c d", "a b c d e f g h i j")[0] == 1.0                # extra words in the other reading

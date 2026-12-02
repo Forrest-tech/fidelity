@@ -20,9 +20,12 @@ def test_a_scan_with_ordinary_agreement_meets_whatever_the_threshold():
     assert R.is_scan(row(89.6, SCAN)) and R.derive_state(row(89.6, SCAN), ROOM) == "ok"
 
 
-def test_a_scan_the_engines_hardly_agree_on_stays_for_a_person():
-    assert R.derive_state(row(79.9, SCAN), ROOM) == "below"
-    assert R.derive_state(row(80.0, SCAN), ROOM) == "ok"            # the floor itself is enough
+def test_a_scan_the_engines_hardly_agree_on_is_published_too():
+    """Owner, 2026-12-01: everything that can be distilled is published. Under 80 % its file says so (reading: low)."""
+    assert R.derive_state(row(79.9, SCAN), ROOM) == "ok"
+    assert R.derive_state(row(2.0, SCAN), ROOM) == "ok"
+    assert R.publish_folder(row(79.9, SCAN)) == ""                                   # a poor scan keeps its place ...
+    assert R.publish_folder(row(49.9, SCAN)) == "_Drawings and pictures"             # ... a picture goes to its folder
 
 
 def test_a_text_pdf_is_still_judged_by_its_accuracy():

@@ -21,7 +21,10 @@ from dataclasses import dataclass, field
 AGREE = 0.995          # share of words both engines read identically
 CONF = 0.90            # mean engine confidence
 RENDER_DPI = 300
-MAX_SIDE = 1400        # longest image side fed to an engine: measured best for RapidOCR, and fits a 4 GB machine
+# Longest image side fed to an engine. 1400 px (a 4 GB machine's choice) is about 120 dpi for A4 and 85 dpi for an A3 sheet:
+# the small print of product sheets was lost (2026-12-01, agreement 0.52 -> 0.85 on an A3 sheet at 2800 px); on A4 pages
+# with known text it changes nothing (word precision 99.6 -> 99.4 %, recall 98.4 -> 98.3 %) and costs 0.4 s a page.
+MAX_SIDE = 2800
 
 # RapidOCR ships a Chinese recognition model; English documents need the English one (PP-OCRv3 en,
 # Apache-2.0). It is downloaded once by scripts/fetch_ocr_models.py, pinned by revision and SHA-256.
@@ -278,11 +281,23 @@ def _typo(s: str) -> str:
     return s.translate(_TYPO).replace("--", "—")
 
 
+def _content(tokens):
+    """The tokens that are text: with a letter or a digit. Dot leaders, rules and stray marks are not."""
+    return [w for w in tokens if any(ch.isalnum() for ch in w)]
+
+
 def agreement(a: str, b: str):
-    """Share of words read identically by both engines, and the spans where they differ."""
-    wa, wb = _WORD.findall(_typo(a)), _WORD.findall(_typo(b))
-    if not wa and not wb:
-        return 1.0, []
+    """Share of the PUBLISHED reading's words (engine A) that engine B confirms, and the spans where they differ.
+
+    It was `same / max(words of A, words of B)` over all tokens: Tesseract reads about 10 % more "words" than RapidOCR
+    (dot leaders of a contents page, table rules, the licence watermark), and each of them counted as a difference.
+    Measured on 39 pages with known text (AS/NZS 5601.1): the published reading is 99.2 % right, the old figure said
+    81.3 %, this one 89.1 %; the pages the old figure put under 80 % were 98.1 % right (2026-12-01)."""
+    from . import licence as L
+    strip = lambda t: "\n".join(ln for ln in t.split("\n") if not L.is_stamp_line(ln))        # noqa: E731
+    wa, wb = _content(_WORD.findall(_typo(strip(a)))), _content(_WORD.findall(_typo(strip(b))))
+    if not wa:
+        return (1.0 if not wb else 0.0), []
     sm = difflib.SequenceMatcher(None, wa, wb, autojunk=False)
     same = sum(bl.size for bl in sm.get_matching_blocks())
     diffs = []
@@ -290,10 +305,10 @@ def agreement(a: str, b: str):
         if op == "equal":
             continue
         if "".join(wa[i1:i2]) == "".join(wb[j1:j2]):    # same characters, only spacing differs ("25 m." / "25m.")
-            same += max(i2 - i1, j2 - j1)
+            same += i2 - i1
             continue
         diffs.append((" ".join(wa[i1:i2]), " ".join(wb[j1:j2])))
-    return min(1.0, same / max(len(wa), len(wb))), diffs
+    return min(1.0, same / len(wa)), diffs
 
 
 def decide(page: int, readings: dict, corrected: str, corrections: list) -> PageOCR:

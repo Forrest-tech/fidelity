@@ -138,8 +138,8 @@ def _clear_previous(out_root: str, rel_dir: str, name: str, fn: str):
             pass
 
 
-LOW_READING_AGREEMENT = 0.5
-LOW_READING_NOTICE = ("> **Picture or poor scan.** The two OCR engines agree on only {pct} % of the words, so this text "
+LOW_READING_AGREEMENT = 0.8
+LOW_READING_NOTICE = ("> **Poor scan or picture.** The two OCR engines agree on only {pct} % of the words, so this text "
                       "may contain errors. Check the source file before relying on it.")
 
 
