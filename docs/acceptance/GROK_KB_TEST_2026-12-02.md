@@ -68,19 +68,38 @@ against the source PDF.
 | # | Question (needs) | Round 1: old skill | Round 2: new skill |
 |---|---|---|---|
 | 1 | Overflow relief gully, NSW (AS/NZS 3500.2 cl 4.6.6.6/4.6.6.7, Table 4.6.6.6, NSW Note 1/2026, NCC 2025 Vol 3 NSW and WA C2D4) | correct; WA page "approx. p.366–367"; 2 m 17 s | correct; WA p.367 exact; 1 m 47 s |
-| 2 | Aged-care heated water (NCC 2025 Vol 3 B2D5 and NSW B2D5, AS/NZS 3500.4:2021 cl 1.11.2, NSW Note 3/2026) | correct; 1 m 54 s | ROUND2_Q2 |
+| 2 | Aged-care heated water (NCC 2025 Vol 3 B2D5 and NSW B2D5, AS/NZS 3500.4:2021 cl 1.11.2, NSW Note 3/2026) | correct; 1 m 54 s | correct, now quotes NCC 2022 Vol 3 NSW B2D5 p.219 (the edition in force in NSW) and NCC 2025 p.237; about 1 m 50 s |
 | 3 | Class 6 shop hydrants and hose reels (NCC 2025 E1D2/E1D3, AS 2419.1:2021 Table 2.2.5(B), Tables 2.2.6) | correct; 1 m 30 s | correct; 1 m 25 s |
-| 4 | Gutters (AS/NZS 3500.3:2021 Table 3.3.4, cl 3.3.5.1, NCC 2025 F1P1, F1D3) | correct; 1 m 40 s | ROUND2_Q4 |
-| 5 | Accessible parking (NCC 2025 D4D6 and its referenced-documents schedule, AS/NZS 2890.6:2009 cl 2.2.1 and 2.4, AS 2890.6:2022) | values correct; 2022 cited with table-of-contents pages p.4 and p.17–18 (right: p.10, p.23); 1 m 28 s | values correct, 2022 headroom detail right; 2022 cited by clause without page; 1 m 28 s |
-| 6 | Unenclosed shower (Housing Provisions 2022 cl 10.2.2, 10.2.18; AS 3740-2010 cl 3.13.5; edition gap) | correct; AS 3740 page "≈ pp.25–26" (right: p.26); 2 m 14 s | ROUND2_Q6 |
+| 4 | Gutters (AS/NZS 3500.3:2021 Table 3.3.4, cl 3.3.5.1, NCC 2025 F1P1, F1D3) | correct; 1 m 40 s | correct, but added "no material change indicated" about the 2025 edition, which is not held; 2 m 11 s. **Round 3: "not found"** — Grok read the 390 KB and 2 MB files with the connector's fetch, which truncates, instead of a download link and `grep` |
+| 5 | Accessible parking (NCC 2025 D4D6 and its referenced-documents schedule, AS/NZS 2890.6:2009 cl 2.2.1 and 2.4, AS 2890.6:2022) | values correct; 2022 cited with table-of-contents pages p.4 and p.17–18 (right: p.10, p.23); 1 m 28 s | values correct, 2022 headroom detail right; 2022 cited by clause without page; 1 m 28 s. Round 3: pages given ("approx. pp.10–11 & 23–24", right pages inside the ranges) |
+| 6 | Unenclosed shower (Housing Provisions 2022 cl 10.2.2, 10.2.18; AS 3740-2010 cl 3.13.5; edition gap) | correct; AS 3740 page given as "p.24–25 (unit src: p.26)"; 2 m 7 s. Round 3: AS 3740 cited at p.24 (the printed page number on scan page 26) |
 | 7 | Gas flue terminal clearances (AS/NZS 5601.1:2013 Figure 6.2, 2022 Table 6.9.3, NCC 2025 schedule) | current values correct; **claimed 2013 differs** (window 1500 → 300, eaves 500 → 300): read from a copy whose table lost its fan-assisted column; 1 m 58 s | correct, "no difference", best copy (+A4-2020) used; about 1 m 50 s |
-| 8 | Floor waste gully (AS/NZS 3500.2 cl 4.6.7.6/4.6.7.7, Table 4.6.7.7, NCC C1D2/C2D2, NSW Note 2/2023) | correct (read the shifted table right: DN 100 at 88° = 150 mm, confirmed in the PDF); 1 m 57 s | ROUND2_Q8 |
+| 8 | Floor waste gully (AS/NZS 3500.2 cl 4.6.7.6/4.6.7.7, Table 4.6.7.7, NCC C1D2/C2D2, NSW Note 2/2023) | correct (read the shifted table right: DN 100 at 88° = 150 mm, confirmed in the PDF); 1 m 57 s | correct; NCC 2022 C1D2 p.130 / C2D2 p.136; 1 m 31 s |
 | 9 | Edition not held (AS/NZS 3500.1:2025) and what the held edition says | said 2025 not held, but **did not find the 2021 edition** (cl 3.3.4, 500 kPa); 1 m 45 s | correct: 2025 not held; 2021 cl 3.3.4 p.26, 500 kPa; 1 m 11 s |
 | 10 | Reflux valve (AS/NZS 3500.2 cl 4.5.2, NCC 2025 Vol 3 NSW C2D4(c)(d), NSW Note 2/2026) | correct, but the NSW variation was quoted from the web note, not from NCC Vol 3; 1 m 20 s | correct; NSW C2D4 quoted from NCC Vol 3 p.247–248, figures p.250; about 1 m 40 s |
 
-Scoring (each required value, clause and page counts as one fact; 103 facts in all):
-- Round 1: SCORE_R1
-- Round 2: SCORE_R2
+Scoring: each required value, clause and page is one fact (101 facts for the ten questions). "Wrong" is a stated
+fact that the library does not support (a wrong value, a wrong or approximate page, an unsupported claim);
+"missing" is a required fact not given.
+
+| Run | Skill | Facts | Correct | Wrong | Missing | Accuracy |
+|---|---|---:|---:|---:|---:|---:|
+| Round 1, questions 1–10 | installed skill (2026-11-25 layout) | 101 | 90 | 7 | 4 | 89.1 % |
+| Round 2, questions 1–10 | regenerated skill (trial) | 101 | 97 | 2 | 2 | 96.0 % |
+| Round 3, questions 4–6 | + "every citation has a page", "say only what the library shows" | 32 | 19 | 3 | 10 | 59 % |
+
+Answer time: 1 m 11 s – 2 m 17 s per answer (Grok "Fast", the only mode without a paid plan).
+
+**The 99 % target is not reached.** The regenerated skill removed the errors that came from the skill itself (wrong
+copy, missing edition, web note instead of the NCC, stale layout). What is left comes from the library and from
+Grok's choice of tool, and does not go away by rewording the skill (round 3 shows it varies from run to run):
+1. **Large files and the connector.** The Dropbox connector's fetch truncates large files; Grok sometimes uses it
+   instead of a download link and loses the whole answer (round 3, question 4). The library keeps one file per
+   document up to 3,000,000 characters (BASELINE OUT-2, the owner's decision of 2026-11-30).
+2. **Pages in scanned copies.** OCR text keeps the printed page numbers and has no clause headings, so Grok cites the
+   printed number (AS 3740 "p.24" on scan page 26; AS 2890.6:2022 table-of-contents pages).
+3. **Table extraction.** A table can lose or shift a column (AS 5601.1-2013(+A2) Figure 6.2); the skill now reads the
+   best copy, but the defect stays in the other copies.
 
 ## 5. What is still open (HANDOFF_PLAN)
 
