@@ -39,6 +39,9 @@ description: AU compliance knowledge base (plumbing, drainage, fire, NCC, AS/NZS
 ```
 One source line per quote. A web note that repeats a clause is quoted separately. Quote a table with every row;
 never cut rows to "…"; keep "≥", "≤" and units as printed.
+**Tables, however long, are quoted in full**: every row and every column, exactly as printed in the library copy, not
+summarised, reformatted or re-worded. If the user asks about one row or value, answer that first, then quote the whole
+table after the answer, with its source line directly under it. Quotes are exact words, never a paraphrase.
 
 **Then:**
 ```
@@ -57,6 +60,7 @@ Note:     Decision support only — not a substitute for a licensed practitioner
   or table-of-contents page, never approximate; if not found, write "page not found".
 - **Read**: size from `wc -c`; never write "downloaded" for a file you did not download.
 - **Edition**: from the front matter; `edition_status: superseded` → "SUPERSEDED by [superseded_by]".
+- **NSW projects**: say which NCC edition applies: NCC 2022 until 2027-05-01 (NCC 2025 is adopted from then).
 - Nothing found: `Answer: Not found in the knowledge base. Searched: [terms]. Downloaded: [files]`.
 
 ## 3. Save every answer
