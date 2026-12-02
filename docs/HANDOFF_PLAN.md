@@ -117,4 +117,4 @@
 - [ ] Editions: copies of one edition disagree (AS/NZS 5601.1:2013 marked superseded in one room, current in another; std_id "AS 001" etc. given to manufacturer files in n2_Technical). Edition detection should look across rooms of one library and only at standards.
 - [ ] Dropbox `/Library_Installation/md_library_staging/20261201-151414/` still holds 428 staged files from the 2026-12-01 publish (the drawings); clean up after the publish of drawings is confirmed complete, and find why staging was left.
 - [ ] Scanned copies have no clause headings, so citations from them are harder (Grok cited table-of-contents pages from AS 2890.6:2022).
-
+- [x] Owner decision 2026-12-02: keep one file per document; the skill makes Grok download and search standards instead of fetching them (2.0.1). Retest: 2 of 3 runs correct, one still fetched and answered "not found" (report §6). — ✅ 2026-12-02

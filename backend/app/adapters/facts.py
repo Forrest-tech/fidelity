@@ -188,8 +188,10 @@ def key_editions(lib: dict, series: list) -> list:
             best = sorted(ds, key=lambda d: ("ocr" in d["flags"], "markup" in d["path"].lower(),
                                              (d["accuracy"] or 0) < 95, -d.get("size", 0), d["path"]))[0]
             sup = sorted({d["superseded_by"] for d in ds if d["edition_status"] == "superseded" and d["superseded_by"]})
+            size = best.get("size", 0)
             out.append({"series": s["id"], "title": s.get("title", ""), "edition": ed, "path": best["path"],
-                        "ocr": "ocr" in best["flags"], "copies": len(ds), "superseded_by": ", ".join(sup),
+                        "size_label": f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{max(1, round(size / 1e3))} KB",
+                        "ocr": "ocr" in best["flags"], "copies": len(ds), "superseded_by": ", ".join(sup), "keep_old": bool(s.get("keep_old")),
                         "called_up_by": next((d["called_up_by"] for d in ds if d["called_up_by"]), "")})
     return out
 

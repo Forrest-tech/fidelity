@@ -79,7 +79,8 @@ Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md
     script that prints a short summary. Never restart production (the start script) while the owner may be running:
     merge, and say that the owner updates when idle.
 12. **What the library is for** (owner, 2026-11-30): the distilled Markdown is a knowledge base that Grok and other chat
-    tools search. What matters most is that the tool finds the exact clause **fast and completely** (no omissions) with
+    tools search. An answer cites the original document (PDF path and page), never the `.md` copy: a person who doubts an
+    answer opens the original (owner, 2026-12-02). What matters most is that the tool finds the exact clause **fast and completely** (no omissions) with
     a citation anyone can trace; about 99 % text accuracy is enough, not perfection. Decide file layout, front matter
     and the skill by what makes retrieval faster and more complete, and measure it in Grok (time, steps, correct
     figure, correct clause and table, format), not by OCR scores. Good answers must accumulate (verified answers, see
