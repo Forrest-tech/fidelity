@@ -64,9 +64,9 @@ Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md
 8. **Every file is distilled and published.** The system is responsible for every file it is given: a file with
    the same content, or the same edition, as another one under a different name is distilled and published like
    any other. Never skip or hold back a file because another copy "covers" it; edition and duplicate detection are
-   information only (2026-11-28). Exception (owner, 2026-12-01): drawings (labels of one project, no clauses) and pictures whose OCR
-   engines agree on under 50 % are distilled but not published to the library: chat tools would take a project's
-   numbers for rules or read garbage. They show in grey, not as problems.
+   information only (2026-11-28). Drawings (labels of one project, no clauses) and pictures whose OCR engines agree on
+   under 50 % are distilled and published too, in their own folder `_Drawings and pictures/` so that nobody takes a
+   project's numbers for rules (owner, 2026-12-01, replacing the earlier "not published" exception; BASELINE Q-3).
 9. **The threshold is about accuracy only** (owner, 2026-11-29). Number differences and rule checks are places a
    person may look at in Compare & review; they cost accuracy but never hold a file whose accuracy meets the threshold.
 10. Free / open-source components only; use the best-rated existing component for each job rather than writing one.
@@ -85,8 +85,9 @@ Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md
     figure, correct clause and table, format), not by OCR scores. Good answers must accumulate (verified answers, see
     `docs/KB_PLAN.md`) without letting wrong ones in. Scans are read with RapidOCR + Tesseract inside Docker: no local
     OCR service, no extra engine. A scan's percentage is the two engines' agreement, never an error rate. A scan is not judged by the accuracy threshold: agreement ≥ 80 % counts as reached and is published with the
-   rest; below 80 % (blank, photo, broken scan) waits for a person. A fixed "99 %" per scan was rejected: it is a
-   sample measurement, not a per-file figure, and would let a broken scan through (owner, 2026-11-30).
+   rest; under 80 % it is published too, with `reading: low` and a notice at the top of the file (owner, 2026-12-01,
+   replacing the earlier hold for a person; BASELINE Q-2). A fixed "99 %" per scan was rejected: it is a sample measurement,
+   not a per-file figure, and would let a broken scan through (owner, 2026-11-30).
 
 ## 3. Where it runs
 
