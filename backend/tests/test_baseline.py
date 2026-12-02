@@ -54,3 +54,26 @@ def test_a_missing_test_would_be_caught(tmp_path):
     p = ROOT / "backend" / "tests" / "test_pr_rules.py"
     assert re.search(r"def test_version_not_raised_fails_also_when_equal\b", p.read_text())
     assert not re.search(r"def test_version_not_raised\b", p.read_text())
+
+
+# Wordings the owner replaced that also stood in CLAUDE.md's standing rules (2026-12-02: rules 8 and 12 still said
+# drawings are not published and low scans wait for a person, after the baseline had changed). CLAUDE.md wins over the
+# baseline, so a stale rule there misleads every new agent. When a "Replaced" row changes something CLAUDE.md states,
+# add the old wording here.
+STALE_IN_CLAUDE = (
+    "but not published to the library",
+    "They show in grey",
+    "waits for a person",
+)
+
+
+def test_claude_md_does_not_keep_wordings_the_baseline_replaced():
+    rules = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    kept = [p for p in STALE_IN_CLAUDE if p in rules]
+    assert not kept, f"CLAUDE.md still says {kept}: update the rule to match docs/BASELINE.md (or the baseline)"
+
+
+def test_baseline_ids_named_in_claude_md_exist():
+    current = set(ROW.findall(_section(_text(), "current")))
+    named = set(re.findall(r"BASELINE ([A-Z]+-\d+)", (ROOT / "CLAUDE.md").read_text(encoding="utf-8")))
+    assert named and named <= current, f"CLAUDE.md names baseline lines that do not exist: {named - current}"
