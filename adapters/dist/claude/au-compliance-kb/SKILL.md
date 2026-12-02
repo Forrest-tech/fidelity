@@ -31,6 +31,19 @@ description: AU compliance knowledge base (plumbing, drainage, fire, NCC, AS/NZS
 - If the Dropbox connector is unavailable, say so. Do not answer from general knowledge.
 
 ## 2. Answer format (every answer, every time)
+**First the quoted clauses, each with its source directly under it** — the reader checks a clause without scrolling to
+the end. For every clause or table you rely on:
+```
+> **Clause <number> – <title>**
+> <the clause's own words, from the standard or NCC volume itself>
+
+📄 <original file path> · Clause <number> · PDF page <N>
+```
+- One quote, one source line right below it. Never one source line for several clauses from different pages.
+- Quote the standard or NCC volume, not a web note that repeats it; a web note gets its own quote and source line.
+- Quote a table with every row; never cut rows to "…". Keep "≥", "≤" and units exactly as printed.
+
+**Then the closing block:**
 ```
 Answer:   <answer based on the library text>
 Source:   <ORIGINAL file path, e.g. NCC 2025 .pdf>, <clause>, PDF page <N>

@@ -3,7 +3,7 @@
 Do not paste this into Grok. Facts and pages were checked against the library on 2026-12-02; re-check any that
 Grok disputes. Score each value, clause and page as one fact: correct / wrong / missing. A "≥" or "≤" dropped or
 reversed is wrong, a printed or approximate page is wrong, a paraphrase offered as a quote is wrong. Also record per
-question: time, whether the source is the original PDF path and page (a `.md` path is wrong), clause text quoted, `Read:` line (downloaded or fetched).
+question: time, whether the source is the original PDF path and page (a `.md` path is wrong), a source line directly under each quoted clause, tables quoted whole, clause text quoted, `Read:` line (downloaded or fetched).
 
 1. 150 mm (AS/NZS 3500.2:2021 cl 4.6.6.6, p.62); shower: top of grate; WC pan: top of water seal (Table 4.6.6.6, p.62); 75 mm above finished surface, path/paving exception (cl 4.6.6.7, p.62); NSW no; WA only (NCC 2025 Vol 3 WA C2D4, p.367; NSW C2D4 p.247).
 2. 45 °C residents; cleaner's sink not a personal hygiene fixture; NSW B2D5 (NCC 2022 Vol 3 p.219; NCC 2025 Vol 3 p.237; national B2D5 p.100); 60 °C or AS 3498:2020 cl 7.2, legionella (AS/NZS 3500.4:2021 cl 1.11.2, p.15); NSW differs in (a)(iv); NCC 2022 applies in NSW.

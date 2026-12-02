@@ -199,6 +199,7 @@ def test_the_map_names_the_best_copy_of_each_edition_and_the_drawings_folder_is_
     assert "Download and search again before you say so" in g and "\nRead:     <file name>" in g
     assert "seven-line block" in g and "six-line" not in g
     # the person checking an answer opens the original, never the Markdown copy (owner, 2026-12-02)
+    assert "each with its source directly under it" in g and "never cut rows" in g
     assert "Source names the original document, never the Markdown copy" in g and "Source:   <ORIGINAL file path" in g
     assert "`_Drawings and pictures/` — 1 files" in g and "never a rule" in g
     assert "unverified copy\"." in g and "Do not call any folder" in g     # the old "(unverified copy)" rule is gone
