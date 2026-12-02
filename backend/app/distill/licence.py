@@ -83,9 +83,48 @@ _STAMP_LINE = re.compile(
 EXPIRED_RE = re.compile(r"^\s*This document has expired\.?(?:\s*To access the current docum\w*[^\n]{0,120})?\s*$", re.IGNORECASE)
 
 
+# Vendor stamps found anywhere in a line, not only as a line of their own (2026-12-02, the published library: 75 files
+# still said "Licensed to <name> on 27-Jun-2018 …" 5,192 times, 135 files "Get permission to copy from or network this
+# publication www.saiglobal.com/licensing", 5 files "Authorised user: <name> (<e-mail>)"). The whole-line rule above
+# knew only dates written "19 July 2011" and missed a stamp glued to the text beside it.
+_DATE = r"(?:\d{1,2}[ -][A-Za-z]{3,9}[ -]\d[\dOQ]{3}|\d{1,2}/\d{1,2}/\d{4})"      # OCR reads 2017 as "2Q17"
+_INLINE = re.compile(
+    r"(?:Purchased\s*By\s*:\s*[^.\n]{1,80}\.\s*)?Licensed\s+to\s+[^\n]{2,120}?\s+on\s+" + _DATE +
+    r"(?:\s*[\d:]{5,8})?\.?(?:[ \t]*[^\n]{0,260}?\b(?:prohibited|use only|permitted)\b\.?)?(?:\s*\(\d{5,}\)\.?)?"
+    r"|Copyrighted\s*mat\w*\s*(?:distributed|licensed)\s*by\s*SAI\s*Global[^\n]{0,200}?"
+    r"(?:on\s*" + _DATE + r"(?:\s*[\d:]{5,8})?|Accessed\s*on\s*\d{4}-\d{2}-\d{2})\.?"
+    r"|Reproduction\s*,?\s*distribution\s*,?\s*storage\s*or\s*use\s*on\s*a\s*network\s*is\s*prohibited\.?"
+    r"|Authori[sz]ed\s*user\s*:\s*[^\n()@]{0,60}?\(?[\w.+-]+@[\w-]+(?:\.[\w-]+)+\)?\.?"
+    r"|Get\s+permission\s+to\s+copy\s+from\s+(?:or\s+network\s+)?this\s+publication\s+\S+/licensing\S*"
+    r"|Accessed\s+by\s+[^\n]{3,90}?\s+on\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}"
+    r"(?:\s*\[[A-Z ]+\]|\s*\(Document currency not guaranteed when printed\))?",
+    re.IGNORECASE)
+
+
+def scrub(text: str) -> str:
+    """The text without any vendor licence stamp, wherever it is printed: the stamp is cut out of its line, a line left
+    empty by that is dropped, and nothing else changes. The licensee's name and e-mail are never published (IN-5)."""
+    if not _INLINE.search(text):
+        return text
+    out = []
+    for ln in text.split("\n"):
+        cut = _INLINE.sub("", ln)
+        if cut == ln:
+            out.append(ln)
+            continue
+        cut = re.sub(r"[ \t]{2,}", " ", cut).rstrip()
+        if cut.strip(" .;,"):
+            out.append(cut.lstrip() if not ln[:1].isspace() else cut)
+    return "\n".join(out)
+
+
 def is_stamp_line(text: str) -> bool:
     """True for a line that is nothing but a vendor licence stamp or the "document has expired" notice."""
-    return bool(text) and bool(_STAMP_LINE.match(text) or EXPIRED_RE.match(text))
+    if not text:
+        return False
+    if _STAMP_LINE.match(text) or EXPIRED_RE.match(text):
+        return True
+    return text.strip() != "" and _INLINE.search(text) is not None and not _INLINE.sub("", text).strip(" .;,\t")
 
 
 def summary(page_texts: list[str]) -> dict | None:

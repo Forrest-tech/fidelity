@@ -17,27 +17,42 @@ FM = '---\ndocument: "Guide"\naudit_status: pending_review\nverified: "REVIEW - 
 def test_a_result_that_did_not_pass_says_so_when_a_person_accepts_it():
     out = AC.accept_markdown(FM, "wang@example.com", "2026-11-20T10:00:00+11:00", 97.4, forced=True)
     assert "audit_status: human_accepted" in out and "pending_review" not in out
-    assert 'accepted_by: "wang@example.com"' in out and "accuracy: 97.4" in out
-    assert "accepted by wang@example.com on 2026-11-20" in out and "did not pass the automatic checks" in out
+    assert 'accepted_by: "a reviewer"' in out and "accuracy: 97.4" in out
+    assert "accepted by a reviewer on 2026-11-20" in out and "did not pass the automatic checks" in out
+    assert "wang" not in out                       # who it was stays in Fidelity; the library goes to chat tools
     assert out.endswith("\nBody 12 mm.\n")
+
+
+def test_a_published_file_never_names_the_reviewer_or_carries_a_vendor_stamp():
+    body = ("\n<!-- unit: p0002 | src: p.2 | chars: 9 | flags: - -->\n"
+            "Licensed to EXAMPLE ENGINEERS on 27-Jun-2018. 1 user personal license only. Copying, copy/pasting, storage "
+            "& distribution or use on network prohibited. 5.2 Gas meters shall be accessible.\n"
+            "Get permission to copy from or network this publication www.example.com/licensing\n"
+            "Reproduction, distribution, storage or use on a network is prohibited. Authorised user: Jane Example "
+            "(jane.example@uni.example.edu.au).\nBody 12 mm.\n")
+    out = AC.accept_markdown(FM.split("\n\nBody")[0] + "\n" + body, "owner@example.com", "t", 99.6, forced=False)
+    assert "@" not in out and "owner" not in out
+    assert "Licensed to" not in out and "Authorised user" not in out and "Get permission" not in out
+    assert "Jane Example" not in out and "EXAMPLE ENGINEERS" not in out
+    assert "5.2 Gas meters shall be accessible." in out and "Body 12 mm." in out and "src: p.2" in out
 
 
 def test_a_result_that_qualified_keeps_its_status_and_only_records_the_acceptance():
     text = FM.replace("pending_review", "auto_verified")
     out = AC.accept_markdown(text, "wang", "t", 99.6, forced=False)
-    assert "audit_status: auto_verified" in out and 'accepted_by: "wang"' in out
+    assert "audit_status: auto_verified" in out and 'accepted_by: "a reviewer"' in out
 
 
 def test_accepting_twice_does_not_duplicate_lines_and_text_without_front_matter_is_left_alone():
     once = AC.accept_markdown(FM, "a", "t1", 90.0, True)
     twice = AC.accept_markdown(once, "b", "t2", 91.0, True)
-    assert twice.count("accepted_by:") == 1 and twice.count("accuracy:") == 1 and 'accepted_by: "b"' in twice
+    assert twice.count("accepted_by:") == 1 and twice.count("accuracy:") == 1 and "t2" in twice
     assert AC.accept_markdown("no front matter\n", "a", "t", 1.0, True) == "no front matter\n"
 
 
 def test_a_names_quotes_cannot_break_the_front_matter():
-    out = AC.accept_markdown(FM, 'x" y', "t", 1.0, True)
-    assert 'accepted_by: "x\\" y"' in out
+    out = AC.accept_markdown(FM, 'x" y', 't"x', 1.0, True)
+    assert 'accepted_at: "t\\"x"' in out and 'x" y' not in out
 
 
 def test_live_key_drops_the_local_pending_marker():
@@ -91,7 +106,7 @@ def test_accepted_results_are_published_with_the_acceptance_recorded_and_can_be_
     assert run("--room-dir", room, "--publish-from", plan, "--events", ev) == 0
     live = {k: v for k, v in store.files.items() if k.startswith("/out/")}
     assert set(live) == {"/out/src/Guide.md.md", "/out/src/Note.md.md"}
-    assert b'accepted_by: "wang@example.com"' in live["/out/src/Guide.md.md"]
+    assert b'accepted_by: "a reviewer"' in live["/out/src/Guide.md.md"] and b"wang@" not in live["/out/src/Guide.md.md"]
     assert {e["rel"] for e in _events(ev) if e["type"] == "published"} == {"/Guide.md", "/Note.md"}
     # the same --rollback as for a normal run undoes it
     stamp = next(e["run"] for e in _events(ev) if e["type"] == "published")

@@ -110,3 +110,11 @@
 - [ ] 界面打磨（参考 shadcn 风格，不改功能）：等负责人说数据蒸馏完再做，先给前后对比截图。
 - [ ] GitGuardian：旧提交里有以前的 e2e 测试密码（一次性测试库），负责人按测试凭据关闭。
 - [x] CLAUDE.md 第 8、12 条与基线 Q-3、Q-2 对齐（图纸和图片入库、低一致度扫描件带说明入库）；`test_baseline.py` 检查 CLAUDE.md 不再留着被取代的说法。 — ✅ 2026-12-02（1.0.47）
+- [x] Library count check, Grok test of the skill with 10 cross-document questions, stamp/e-mail leak fixed, skill regenerated from the current library. — ✅ 2026-12-02 (2.0.0): 1,940 published files = 1,940 Markdown files (path by path); report `docs/acceptance/GROK_KB_TEST_2026-12-02.md`.
+- [ ] Owner, after updating: in each of the 5 rooms click 「更新已发布文件的版本标注」 once, so every published file is sent again without stamps and without the reviewer's e-mail (no distilling).
+- [ ] Owner: after reading the report, replace the content of Grok skill `au-compliance-kb` with `adapters/dist/grok/au-compliance-kb.md` (the trial skill `au-compliance-kb-trial` already holds it), then disable the trial.
+- [ ] Extraction: a table can lose a column (AS 5601.1-2013(+A2) Figure 6.2: the fan-assisted values sit loose below the table; AS/NZS 3500.2:2021 Table 4.6.7.7: header shifted). Find the root cause in table extraction and measure how many tables are affected.
+- [ ] Editions: copies of one edition disagree (AS/NZS 5601.1:2013 marked superseded in one room, current in another; std_id "AS 001" etc. given to manufacturer files in n2_Technical). Edition detection should look across rooms of one library and only at standards.
+- [ ] Dropbox `/Library_Installation/md_library_staging/20261201-151414/` still holds 428 staged files from the 2026-12-01 publish (the drawings); clean up after the publish of drawings is confirmed complete, and find why staging was left.
+- [ ] Scanned copies have no clause headings, so citations from them are harder (Grok cited table-of-contents pages from AS 2890.6:2022).
+

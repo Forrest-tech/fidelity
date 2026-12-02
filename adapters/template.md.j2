@@ -91,45 +91,35 @@ The library has **{{ "{:,}".format(f.files) }} `.md` files** for **{{ "{:,}".for
 {% for name, n in f.top_folders.items() -%}
 - `{{ name }}/` — {{ n }} files{% if h.folder_descriptions.get(name) %} — {{ h.folder_descriptions[name] }}{% endif %}
 {% endfor %}
-{% if f.editions_held -%}
-**Editions held** — open the folder shown; folder names do not always start with "AS" (search by these paths, not by
-the designation alone). An edition not listed here is not in the library.
-{% for e in f.editions_held -%}
-- {{ e.edition }}{% if e.edition_status == 'superseded' %} (superseded{% if e.superseded_by %} by {{ e.superseded_by }}{% endif %}){% endif %} — `{{ e.path }}`
-{% endfor %}
-{% endif -%}
-Every source document is **either one file or one folder**, at the same place as the source:
-- **Small document** → one file named after the source: `X.pdf` → `X.pdf.md`.
-- **Large document** → a folder named after the document → one sub-folder per Section or Schedule
-  (e.g. `10 Section D Access and egress/`, `20 Schedule 5 New South Wales/`) → one **chapter file** per Part. Each
-  chapter file name shows the document, a sequence number, the chapter, the clause range and the pages, e.g.
-  `NCC 2025 Volume One · 045 Part D2 Provision for escape [D2D1–D2D23] p224-236.md`.
-  A clause ID tells you its Part (D2D13 → Part D2; S5C11 → Specification 5). **Pick the one file whose name covers
-  the clause or topic and read only that file.**
-- **Australian Standards** (e.g. AS/NZS 3500) → a folder per edition year (`AS 3500/2021/`) → the document folder →
-  one sub-folder per Section (`05 Section 5 Installation of cold water services/`) → a few files, each holding
-  consecutive clause groups, e.g. `AS NZS 3500.1-2021 · 012 5.1 Scope – 5.4 [5.1–5.4.3] p30-45.md`. The name shows the
-  clause range and pages: clause 5.3.3.3 is in the file of `Section 5` whose `[first–last]` range includes it. A
-  Section folder usually holds 1–3 files, so list it and fetch the one file. Appendices are named `Appendix A …`.
-- **State and territory variations** are in the `Schedule <n> <State>` sub-folders, named by Section with the clause
-  range they change (e.g. `Section D Access and egress [D2D1–D4D1]` under `Schedule 5 New South Wales`).
-- **Defined terms** (italic in the text) are in the glossary files, named by letter range
-  (e.g. `· Glossary (A–D) p615-626.md`).
-- Each chapter file ends with **Cross-references**: clauses cited in the file that live in other files, with the
-  file name — follow these instead of listing folders again.
+**One document is one file**, at the same place as its source: `X.pdf` → `X.pdf.md` (only a document over
+3,000,000 characters is split into chapter files whose names start with the document name). Large files are
+normal: the NCC volumes are about 2 MB each, many standards 0.3–2 MB.
+- **Clause headings** in text-layer files are Markdown headings with their page, e.g. `### 4.6.6.6 Height of overflow
+  point below lowest fixture · p.62` or `### E1D2 Fire hydrants · p.278`. State variations are headed by their
+  state, e.g. `### NSW C2D4 General requirements · p.247`.
+- **Scanned copies** (`flags: [ocr …]`) have no Markdown headings: search for the clause number as plain text.
+- **Printed page numbers** inside the text (e.g. a line `122` or `AS 2890.6:2022 12`) and table-of-contents numbers
+  are **not** the pages to cite; see section 6.
 
 {% if C -%}
-**Keep it cheap.** Dropbox search matches **file names**, not the text inside. Listing a folder costs about
-330 tokens per entry, so list a chapter folder **once**, choose by name, then fetch one file.
-1. **Use the Library map (section 10) first**: it shows which sub-folder holds each clause range and page
-   range, so you can list that one sub-folder directly instead of the whole document folder.
-2. **Find files** otherwise: several short searches with `path` = `{{ LIB }}`: standard numbers (`3500.2`),
-   topic words (`floor waste`, `gully`), organisation names (`Sydney Water`), Part numbers (`Part D2`).
-3. If searches miss, list the relevant document folder and pick the chapter by name.
-4. If the question is not in English, translate it to English technical terms first.
+**Finding the file.** Dropbox search matches **file names**, not the text inside.
+1. **Use the map in section 10 first** for the main standards and the NCC: it names the file to open for each
+   edition. Do not conclude that an edition is not held before checking it.{% if f.folders %} Split documents:
+   Use the Library map in section 10 and list only the sub-folder that covers the clause.{% endif %}
+2. Otherwise run several short searches with `path` = `{{ LIB }}`: standard numbers (`3500.2`), topic words
+   (`floor waste`, `gully`), organisation names (`Sydney Water`). If searches miss, list the folder the map or
+   section 5 points to and pick the file by name.
+3. If the question is not in English, translate it to English technical terms first.
+
+**Reading a large file.** Do not paste a whole large file into the chat. Get a temporary download link for it and
+search it with commands, e.g. `grep -n "^### E1D2 " f.md` (text copies) or `grep -n "E1D2" f.md`, then print about
+60 lines around the hit. Find the page of a hit at line L with
+`awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' f.md` — the `src:` value in that marker is the page.
+Small files (web snapshots, memos) can be fetched whole.
 {%- else -%}
-**Search inside files.** You can search the text directly, e.g. `rg -n "D2D13" "{{ LF or '.' }}"` or
-`rg -il "floor waste" "{{ LF or '.' }}"`; then read only the matching chapter file.
+**Search inside files.** You can search the text directly, e.g. `rg -n "^### D2D13 " "{{ LF or '.' }}"` or
+`rg -il "floor waste" "{{ LF or '.' }}"`; then read about 60 lines around the hit. Find the page of a hit at line L with
+`awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' <file>`.
 If the question is not in English, translate it to English technical terms first.
 {%- endif %}
 
@@ -139,7 +129,8 @@ If the question is not in English, translate it to English technical terms first
 - **Unit markers**: each page (or section, sheet, slide) starts with
   `<!-- unit: p0065 | src: p.65 | chars: … | flags: … -->` and ends with `<!-- /unit -->`. The value after `src:` is
   the page (or section name) to cite. **Cite the nearest marker *before* the quoted text** — never a page number
-  from a table of contents or another clause. Clause headings also show their page.
+  from a table of contents, a printed page number inside the text, or another clause. Clause headings also show their
+  page. Never write an approximate page ("≈ p.25", "pp.20–30"): find the marker.
 - **Citation**: document + clause ID + page, e.g. `NCC 2025 Volume One, D2D13(2), p.229` or
   `AS/NZS 3500.1:2021, Clause 5.3.3.3, p.40`.
 - **Editions**: `edition` names the edition a file is. Answer from the current edition unless the question names an
@@ -180,12 +171,14 @@ If the question is not in English, translate it to English technical terms first
 The maintainers review these reports; confirmed errors are fixed and added to the regression test set.
 
 ## 10. Library facts (generated {{ generated }} from the library itself)
-{% if f.latest_editions -%}
-**Latest published edition held**
-{% for d in f.latest_editions -%}
-- {{ d.std_id }}: {{ d.std_year }} — `{{ d.path }}`
+{% if f.key_editions -%}
+**Main standards — every edition held, and the file to open** (best copy first; "+N copies" means other copies of the
+same edition exist, see rule "Several copies"). An edition not listed here is not in the library.
+{% for e in f.key_editions -%}
+{% if loop.first or e.series != loop.previtem.series %}- **{{ e.series }}**{% if e.title %} {{ e.title }}{% endif %}:
+{% endif %}  - {{ e.edition }}{% if e.superseded_by %} (superseded by {{ e.superseded_by }}){% endif %}{% if e.called_up_by %} (called up by {{ e.called_up_by }}){% endif %} — `{{ e.path }}`{% if e.ocr %} (scan){% endif %}{% if e.copies > 1 %} +{{ e.copies - 1 }} copies{% endif %}
 {% endfor %}
-{%- endif %}
+{% endif -%}
 {% if f.drafts -%}
 **Drafts held (not in force)**
 {% for d in f.drafts -%}
@@ -194,8 +187,10 @@ The maintainers review these reports; confirmed errors are fixed and added to th
 {%- else -%}
 **Drafts held**: none.
 {% endif %}
-{% if f.unreadable_formulas -%}
+{% if f.unreadable_formulas and f.unreadable_formulas|length <= 20 -%}
 **Documents with unreadable formulas (rule 7.1 applies)**: {% for d in f.unreadable_formulas %}{{ d.document }}{% if not loop.last %}; {% endif %}{% endfor %}.
+{% elif f.unreadable_formulas -%}
+**Documents with unreadable formulas**: {{ "{:,}".format(f.unreadable_formulas|length) }} documents carry `unreadable_formula` in their `flags` (among them every NCC volume); rule 7.1 applies to the text marked ⚠️ in them.
 {% endif %}
 {% if f.pending_review and f.pending_review|length <= 20 -%}
 **Documents with pending-review parts**: {% for d in f.pending_review %}{{ d.document }}{% if not loop.last %}; {% endif %}{% endfor %}.

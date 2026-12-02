@@ -66,18 +66,35 @@ def _flags(fm: dict) -> set:
     return {f.strip() for f in fm.get("flags", "").strip("[]").split(",") if f.strip()}
 
 
+DRAWINGS = "_Drawings and pictures"     # published, but labels of one project, never rules (BASELINE Q-3)
+
+
+def _accuracy(fm: dict):
+    try:
+        return float(fm.get("accuracy", ""))
+    except ValueError:
+        return None
+
+
 def scan(root: str) -> dict:
-    """Walk a local copy of the library. Paths are reported relative to `root` with '/'."""
+    """Walk a local copy of the library. Paths are reported relative to `root` with '/'.
+
+    `_Drawings and pictures/` is counted as a top folder but its files are not documents a rule can be quoted from;
+    other folders starting with "_" (_pending, _staging) are not library."""
     docs = {}                 # (relative source path) -> document record
     files = 0
     top = collections.Counter()
     for dirpath, dirs, fns in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if not d.startswith("_"))      # _pending, _staging are not library
+        at_root = os.path.abspath(dirpath) == os.path.abspath(root)
+        dirs[:] = sorted(d for d in dirs if not d.startswith("_") or (at_root and d == DRAWINGS))
         for fn in sorted(fns):
             if not fn.endswith(".md"):
                 continue
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if rel.startswith(DRAWINGS + "/"):
+                top[DRAWINGS] += 1
+                continue
             fm = front_matter(full)
             files += 1
             top[rel.split("/")[0] if "/" in rel else "."] += 1
@@ -89,8 +106,10 @@ def scan(root: str) -> dict:
                 "std_kind": fm.get("std_kind", ""), "status": fm.get("status", ""),
                 "edition_status": fm.get("edition_status", ""), "jurisdiction": fm.get("jurisdiction", ""),
                 "edition": fm.get("edition", ""), "superseded_by": fm.get("superseded_by", ""),
+                "called_up_by": fm.get("called_up_by", ""), "accuracy": _accuracy(fm),
                 "files": [], "flags": set(), "audit": set()})
             d["files"].append(rel)
+            d["size"] = d.get("size", 0) + os.path.getsize(_longpath(full))
             d["flags"] |= _flags(fm)
             d["audit"].add(fm.get("audit_status", ""))
     out_docs = []
@@ -143,6 +162,36 @@ def summarise(lib: dict) -> dict:
         "ocr": [d for d in docs if "ocr" in d["flags"]],
         "jurisdictions": sorted({d["jurisdiction"] for d in docs if d["jurisdiction"]}),
     }
+
+
+_STANDARDS_TOP = ("Australian Standards/", "Code/", "2025/", "NCC2022/")
+
+
+def key_editions(lib: dict, series: list) -> list:
+    """Where each edition of the main standard series is, one line per edition (2026-12-02: the library holds up to
+    seven copies of one edition, with amendments, markups and scans; Grok missed AS/NZS 3500.1:2021 by file-name search
+    and read the one copy whose table had lost a column). The best copy is a text copy (not OCR) with the highest
+    accuracy; the others are counted so a table that looks broken can be read in another copy."""
+    out = []
+    for s in series:
+        pat = re.compile(r"(?<![\d.])" + re.escape(s["id"]) + r"(?![\d])")
+        groups = collections.OrderedDict()
+        for d in lib["documents"]:
+            if not d["path"].startswith(_STANDARDS_TOP) or not d["edition"] or d["status"].upper().startswith("DRAFT"):
+                continue
+            if not pat.search(d["edition"]):
+                continue
+            groups.setdefault(d["edition"], []).append(d)
+        for ed, ds in sorted(groups.items(), key=lambda kv: (kv[0].split(":")[0], kv[0].split(":")[-1])):
+            # a text copy before a scan; then the fullest text (an amendment sheet or an extract is a small file of the
+            # same edition), counting only copies that reproduce their source well
+            best = sorted(ds, key=lambda d: ("ocr" in d["flags"], "markup" in d["path"].lower(),
+                                             (d["accuracy"] or 0) < 95, -d.get("size", 0), d["path"]))[0]
+            sup = sorted({d["superseded_by"] for d in ds if d["edition_status"] == "superseded" and d["superseded_by"]})
+            out.append({"series": s["id"], "title": s.get("title", ""), "edition": ed, "path": best["path"],
+                        "ocr": "ocr" in best["flags"], "copies": len(ds), "superseded_by": ", ".join(sup),
+                        "called_up_by": next((d["called_up_by"] for d in ds if d["called_up_by"]), "")})
+    return out
 
 
 def resolve(lib: dict, source_filename: str):

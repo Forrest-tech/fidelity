@@ -44,6 +44,7 @@ def render(library_root: str, out_dir: str, tools_wanted=None, adapters_dir: str
     house, tools = load_config(adapters_dir, house_overlay)
     lib = F.scan(library_root)
     summary = F.summarise(lib)
+    summary["key_editions"] = F.key_editions(lib, house.get("key_series") or [])
     starts, missing = [], []
     for s in house.get("starting_points") or []:
         d = F.resolve(lib, s["source"])

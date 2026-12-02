@@ -67,7 +67,6 @@ def test_render_all_packs(tmp_path):
     assert grok.startswith("---\nname: au-compliance-kb\n") and not codex.startswith("---")
     for text in (grok, codex):
         assert "{{" not in text and "{%" not in text
-        assert "AS/NZS 3500.2: 2021" in text                                # latest edition, generated
         assert "NCC 2025 PCD" in text and "Drafts held (not in force)" in text
         assert "AS/NZS 3500.2:2021 (sanitary plumbing & drainage): `Code/3500/AS NZS 3500.2-2021.pdf.md`" in text
         assert "`2025/NCC 2025 Volume One/` (chapter folder, 2 files)" in text
@@ -112,7 +111,7 @@ def test_trial_overlay_reads_a_root_that_is_the_library_itself(tmp_path):
     assert "otherwise `/Library_Installation_Chat_Logs`. Create it" in g
     assert "Md_Library" not in g and "`<root>/` (or" not in g and "_Chat_Logs`\n   (a sibling" not in g
     c = (out / "codex" / "AGENTS.md").read_text(encoding="utf-8")
-    assert "it is the library itself" in c and 'rg -n "D2D13" "."' in c and "Read only inside `<root>`." in c
+    assert "it is the library itself" in c and 'rg -n "^### D2D13 " "."' in c and "Read only inside `<root>`." in c
 
 
 def test_without_overlay_the_everyday_skill_is_unchanged(tmp_path):
@@ -155,3 +154,45 @@ def test_every_edition_held_is_listed_with_its_folder_even_when_case_differs(tmp
     assert s["editions_held"] == [{"edition": "AS/NZS 3500.1:2018", "edition_status": "superseded",
                                    "superseded_by": "AS/NZS 3500.1:2021",
                                    "path": "AS 3500/2018/3500.1-2018  Water services-unlocked/"}]
+
+
+def test_the_map_names_the_best_copy_of_each_edition_and_the_drawings_folder_is_counted_not_quoted(tmp_path):
+    """2026-12-02 (Grok test of the whole library): Grok did not find AS/NZS 3500.1:2021 by file-name search, and it
+    compared editions from the one copy of AS 5601.1-2013 whose table had lost a column. The skill now maps each edition
+    of the main series to its best copy: a text copy before a scan, the full text before an amendment sheet or a
+    markup, and says how many other copies exist."""
+    root = tmp_path / "lib"
+    std = root / "Australian Standards" / "AS 5601"
+    std.mkdir(parents=True)
+    def doc(name, edition, flags="[]", acc=99.0, body="x", status="published", sup=""):
+        (std / name).write_text(fm(document=name, std_id="AS/NZS 5601.1", std_year=edition[-4:], status="Published edition",
+                                   edition=edition, edition_status=status, superseded_by=sup, audit_status="auto_verified",
+                                   flags=flags, accuracy=acc, source_filename=name[:-3],
+                                   source_relative_path="Australian Standards/AS 5601/" + name[:-3]) + body * 500,
+                                encoding="utf-8")
+    doc("AS 5601.1-13_Amet 1-15.pdf.md", "AS/NZS 5601.1:2013", acc=100.0, body="a", sup="AS/NZS 5601.1:2022", status="superseded")
+    doc("AS NZS 5601.1-2013(+A4-2020).pdf.md", "AS/NZS 5601.1:2013", acc=99.2, body="full text " * 40)
+    doc("AS 5601.1-2013 Markup.pdf.md", "AS/NZS 5601.1:2013", acc=99.9, body="full text " * 80)
+    doc("AS-NZS_5601.1-2022 Printed.pdf.md", "AS/NZS 5601.1:2022", flags="[ocr]", acc=88.0)
+    (root / "n2_Technical").mkdir()
+    (root / "n2_Technical" / "Job 003.jpg.md").write_text(fm(document="Job 003", edition="AS 5601.1:2013", std_id="AS 003",
+                                                             source_filename="Job 003.jpg"), encoding="utf-8")
+    drw = root / "_Drawings and pictures" / "n2_Technical"
+    drw.mkdir(parents=True)
+    (drw / "sheet.pdf.md").write_text(fm(document="sheet"), encoding="utf-8")
+    lib = F.scan(str(root))
+    assert lib["top_folders"]["_Drawings and pictures"] == 1 and all("sheet" not in d["path"] for d in lib["documents"])
+    m = F.key_editions(lib, [{"id": "5601.1", "title": "Gas installations"}])
+    assert [(e["edition"], e["path"], e["copies"], e["ocr"]) for e in m] == [
+        ("AS/NZS 5601.1:2013", "Australian Standards/AS 5601/AS NZS 5601.1-2013(+A4-2020).pdf.md", 3, False),
+        ("AS/NZS 5601.1:2022", "Australian Standards/AS 5601/AS-NZS_5601.1-2022 Printed.pdf.md", 1, True)]
+    assert m[0]["superseded_by"] == "AS/NZS 5601.1:2022"
+    assert F.key_editions(lib, [{"id": "5601"}]) == [] or all("5601.1" in e["edition"] for e in F.key_editions(lib, [{"id": "5601.1"}]))
+    out = tmp_path / "d"
+    B.render(str(root), str(out), ["grok"])
+    g = (out / "grok" / "au-compliance-kb.md").read_text(encoding="utf-8")
+    assert "  - AS/NZS 5601.1:2013 (superseded by AS/NZS 5601.1:2022) — `Australian Standards/AS 5601/AS NZS 5601.1-2013(+A4-2020).pdf.md` +2 copies" in g
+    assert "`AS-NZS_5601.1-2022 Printed.pdf.md`" not in g and "AS-NZS_5601.1-2022 Printed.pdf.md` (scan)" in g
+    assert "`_Drawings and pictures/` — 1 files" in g and "never a rule" in g
+    assert "unverified copy\"." in g and "Do not call any folder" in g     # the old "(unverified copy)" rule is gone
+    assert "Job 003" not in g
