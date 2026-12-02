@@ -109,3 +109,19 @@ Grok's choice of tool, and does not go away by rewording the skill (round 3 show
   in another), and manufacturer files in `n2_Technical` get standard numbers ("AS 001").
 - 428 staged files left in `md_library_staging`.
 - Owner: re-send each room's published files; replace the everyday Grok skill with the trial after review.
+
+## 6. Owner's decision and the large-file rule (2.0.1)
+
+The owner keeps one file per document (2026-12-02). The skill now says: standards and NCC volumes are never read with
+the connector's fetch (Grok reported that it cuts a file off at about 20,000 characters); download them with a link
+and search them. Retest in Grok with the trial skill:
+
+| Question | Result | Time |
+|---|---|---|
+| 4 (AS/NZS 3500.3 390 KB, NCC 2025 Vol One 2 MB), run A | correct, all pages right (p.27, p.341, p.345); wrote "≤ 5 % AEP" where the table and the source PDF say "≥ 5" | 1 m 40 s |
+| 4, run B | **"not found"** — fetched again despite the rule, then searched the truncated result | 2 m 41 s |
+| 2 (NCC 2022 and 2025 Vol 3, AS/NZS 3500.4) | correct, all pages right | 1 m 18 s |
+
+The rule helps but does not force Grok's choice of tool: one run in three still lost the answer. Splitting large
+documents into smaller files would remove the cause; the owner decided against it, so the risk stays and is
+documented here.

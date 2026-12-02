@@ -111,11 +111,18 @@ normal: the NCC volumes are about 2 MB each, many standards 0.3–2 MB.
    section 5 points to and pick the file by name.
 3. If the question is not in English, translate it to English technical terms first.
 
-**Reading a large file.** Do not paste a whole large file into the chat. Get a temporary download link for it and
-search it with commands, e.g. `grep -n "^### E1D2 " f.md` (text copies) or `grep -n "E1D2" f.md`, then print about
-60 lines around the hit. Find the page of a hit at line L with
-`awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' f.md` — the `src:` value in that marker is the page.
-Small files (web snapshots, memos) can be fetched whole.
+**Reading a file — standards and NCC volumes never with fetch.** A document is one file, and the standards and
+NCC volumes are large (0.3–2 MB). The connector's fetch cuts a large file off, so the
+clause you need may be missing (2026-12-02: Grok answered "not found" for AS/NZS 3500.3:2021 and NCC 2025 Volume One
+after a fetch). For every file over 100 KB, and for every file in `Australian Standards/`, `Code/`, `2025/` and
+`NCC2022/`:
+1. get a temporary download link for it and download it with a command;
+2. search it, e.g. `grep -n "^### E1D2 " f.md` (text copies) or `grep -n "E1D2" f.md` (scans), and print about
+   60 lines around the hit;
+3. find the page of a hit at line L with `awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' f.md` —
+   the `src:` value in that marker is the page.
+Only web snapshots (`n0_Web_Reference/`) and other files under 100 KB may be fetched whole. Never answer "not found"
+from a fetched text that may have been cut off: download the file and search it first.
 {%- else -%}
 **Search inside files.** You can search the text directly, e.g. `rg -n "^### D2D13 " "{{ LF or '.' }}"` or
 `rg -il "floor waste" "{{ LF or '.' }}"`; then read about 60 lines around the hit. Find the page of a hit at line L with
