@@ -2,6 +2,7 @@
 """Distillation rooms: file states, thresholds, folder roll-ups, the queue (priority, capacity, output conflicts), the API."""
 import asyncio
 import json
+import os
 
 import pytest
 from fastapi.testclient import TestClient
@@ -595,3 +596,17 @@ def test_drawings_and_pictures_are_published_and_a_rerun_leaves_fixed_reasons_al
     assert st["/brochure.pdf"] == "below"                                    # a text PDF is judged by its accuracy
     assert R.problem_rels(r["id"]) == ["/brochure.pdf", "/net.pdf"]
     assert R.summary(room)["problems"] == 2
+
+
+def test_split_missing_results_goes_back_to_not_distilled(tmp_path):
+    r = _room(source=SRC, dest=DST)
+    _load(r["id"], [_file_event("/a.pdf", 99.0, out_dir="n/a.pdf.md"), _file_event("/b.pdf", 99.0, out_dir="n/b.pdf.md")])
+    out = os.path.join(R.S.room_dir(r["id"]), "out", "n")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "a.pdf.md"), "w") as f:
+        f.write("x")
+    items = [{"rel": "/a.pdf", "out_dir": "n/a.pdf.md"}, {"rel": "/b.pdf", "out_dir": "n/b.pdf.md"}]
+    ok, gone = R._split_missing(r["id"], items)
+    assert [i["rel"] for i in ok] == ["/a.pdf"] and [i["rel"] for i in gone] == ["/b.pdf"]
+    rows = {x["rel"]: x for x in R._files(r["id"])}
+    assert rows["/b.pdf"]["outcome"] is None and rows["/a.pdf"]["outcome"] == "result"
