@@ -125,3 +125,8 @@ and search them. Retest in Grok with the trial skill:
 The rule helps but does not force Grok's choice of tool: one run in three still lost the answer. Splitting large
 documents into smaller files would remove the cause; the owner decided against it, so the risk stays and is
 documented here.
+
+**With "download and search again before not found" and a `Read:` line in every answer** (owner, 2026-12-02):
+question 4 run twice, both complete and correct (1 m 35 s, 1 m 27 s); both downloaded the files and reported byte sizes
+that match the library exactly (404,885 and 2,144,335). Two runs are a small sample, and the retry step itself was
+not exercised because neither run came up empty.
