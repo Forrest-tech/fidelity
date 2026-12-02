@@ -865,7 +865,10 @@ def _distill_run(a, src, dst, ev, live, workers, downloads, src_name, stamp, out
                 n = len(opened["members"])
                 print(f"archive opened: {n} document(s) in {AR.folder_of(rel)}/  [{rel}]", flush=True)
                 ev.emit("file", rel=rel, kind=kind_of(rel), outcome="skipped", reason="unpacked",
-                        detail=f"{n} document(s) inside, distilled in {AR.folder_of(rel).rsplit('/', 1)[-1]}/")
+                        detail=(f"{opened.get('count', n)} file(s) inside, {n} of them documents, distilled in "
+                                f"{AR.folder_of(rel).rsplit('/', 1)[-1]}/" if n else
+                                f"{opened.get('count', 0)} file(s) inside, none a format Fidelity reads (CAD, Revit, "
+                                f"programs…): nothing to distil"))
             continue
         if not rel.lower().endswith(SUPPORTED):
             why = SC.not_a_document(rel)
