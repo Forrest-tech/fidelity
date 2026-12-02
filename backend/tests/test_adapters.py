@@ -106,12 +106,12 @@ def test_trial_overlay_reads_a_root_that_is_the_library_itself(tmp_path):
     g = (out / "grok" / "au-compliance-kb.md").read_text(encoding="utf-8")
     assert g.startswith("---\nname: au-compliance-kb-trial\ndescription: Trial copy.\n---")
     assert "that folder is\n   the library itself" in g
-    assert "`path` to `<root>` (or a sub-folder of it)" in g and "`path` = `<root>` (" in g
-    assert "`Library: <root> · Chat logs: <logs>`" in g
+    assert "`path` to `[root]` (or a sub-folder of it)" in g and "`path` = `[root]` (" in g
+    assert "`Library: [root] · Chat logs: [logs]`" in g
     assert "otherwise `/Library_Installation_Chat_Logs`. Create it" in g
-    assert "Md_Library" not in g and "`<root>/` (or" not in g and "_Chat_Logs`\n   (a sibling" not in g
+    assert "Md_Library" not in g and "`[root]/` (or" not in g and "_Chat_Logs`\n   (a sibling" not in g
     c = (out / "codex" / "AGENTS.md").read_text(encoding="utf-8")
-    assert "it is the library itself" in c and 'rg -n "^### D2D13 " "."' in c and "Read only inside `<root>`." in c
+    assert "it is the library itself" in c and 'rg -n "^### D2D13 " "."' in c and "Read only inside `[root]`." in c
 
 
 def test_without_overlay_the_everyday_skill_is_unchanged(tmp_path):
@@ -119,8 +119,8 @@ def test_without_overlay_the_everyday_skill_is_unchanged(tmp_path):
     B.render(library(tmp_path), str(out), ["grok"])
     g = (out / "grok" / "au-compliance-kb.md").read_text(encoding="utf-8")
     assert "name: au-compliance-kb\n" in g and "(the folder that contains `Md_Library/`)" in g
-    assert "`path` to `<root>/Md_Library` (or a sub-folder of it)" in g
-    assert "otherwise `<root>_Chat_Logs`\n   (a sibling folder next to `<root>`). Create it" in g
+    assert "`path` to `[root]/Md_Library` (or a sub-folder of it)" in g
+    assert "otherwise `[root]_Chat_Logs`\n   (a sibling folder next to `[root]`). Create it" in g
 
 
 def test_a_long_pending_review_list_is_summarised_by_folder(tmp_path):
@@ -196,11 +196,11 @@ def test_the_map_names_the_best_copy_of_each_edition_and_the_drawings_folder_is_
     # standards are never read with the connector's fetch, which cuts large files off (owner, 2026-12-02: keep one
     # file per document; the skill makes Grok download and search instead)
     assert "standards and NCC volumes never with fetch" in g and "download it with a command" in g and len(g) < 17000
-    assert "Download and search again before you say so" in g and "\nRead:     <file name>" in g
+    assert "Download and search again before you say so" in g and "\nRead:     [file name]" in g
     assert "seven-line block" in g and "six-line" not in g
     # the person checking an answer opens the original, never the Markdown copy (owner, 2026-12-02)
     assert "each quoted clause with its source directly under it" in g and "never cut rows" in g
-    assert "Source names the original document, never the Markdown copy" in g and "Source:   <ORIGINAL file path" in g
+    assert "Source names the original document, never the Markdown copy" in g and "Source:   [ORIGINAL file path" in g
     assert "`_Drawings and pictures/` — " in g and "never a rule" in g
     assert "unverified copy\"." in g and "Do not call any folder" in g     # the old "(unverified copy)" rule is gone
     assert "Job 003" not in g

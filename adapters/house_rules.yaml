@@ -8,7 +8,7 @@ skill_description: >-
   Trading). Use whenever the user asks an Australian compliance question or wants clause citations.
   Reads the distilled library (Markdown) and saves every answer to a chat-log folder.
 
-default_root: /Library_Installation          # knowledge-base root; the library is <root>/Md_Library
+default_root: /Library_Installation          # knowledge-base root; the library is [root]/Md_Library
 library_folder: Md_Library
 log_timezone: America/Toronto
 log_timezone_label: Toronto local time (America/Toronto, ET)
