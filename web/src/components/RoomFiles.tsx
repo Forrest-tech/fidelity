@@ -154,15 +154,26 @@ const COLOR: Record<FileState, string> = {
 };
 
 /** The state of one file, in the design's words: a percentage when there is a result, a reason when there is none. */
-export function StateTag({ state, accuracy, detail, title }: { state: FileState; accuracy?: number | null; detail?: string; title?: string }) {
+export function StateTag({ state, accuracy, detail, title, label }: { state: FileState; accuracy?: number | null; detail?: string; title?: string; label?: string }) {
   const { t } = useTranslation();
   const pct = (state === "ok" || state === "below") && accuracy != null ? ` ${accuracy}%` : "";
   return (
     <span className={`fx-pill p-${TONE[state]}`} title={title}>
-      {t(`pages.distill.state.${state}`)}{pct}
+      {label ?? t(`pages.distill.state.${state}`)}{pct}
       {detail ? ` · ${detail}` : ""}
     </span>
   );
+}
+
+/** An archive's row says what it is, not "Not for the library": the documents inside are distilled on their own.
+ * The server writes its counts as an English sentence (sync.py); they are put back into the reader's language. */
+export function archiveDetail(detail: string | null | undefined, t: (k: string, o?: Record<string, unknown>) => string): string | undefined {
+  if (!detail) return undefined;
+  const some = /^(\d+) file\(s\) inside, (\d+) of them documents, distilled in (.+?)\/?$/.exec(detail);
+  if (some) return t("pages.distill.archiveInside", { count: Number(some[1]), docs: Number(some[2]), folder: some[3] });
+  const none = /^(\d+) file\(s\) inside, none a format/.exec(detail);
+  if (none) return t("pages.distill.archiveNothing", { count: Number(none[1]) });
+  return detail;
 }
 
 const storeKey = (room: string) => `fidelity.distill.open.${room}`;
@@ -601,7 +612,7 @@ export function RoomFiles({
                     : f.state === "skipped" && f.covered_by ? t(`pages.distill.cover.${cover}`, { name: base(f.covered_by) })
                     : f.state === "published" && f.covered_by ? t("pages.distill.edition.alsoPublished", { name: base(f.covered_by) })
                     : f.state === "skipped" && f.reason === "duplicate" ? t("pages.distill.dupOf", { name: base((f.detail || "").replace(/^same content as /, "")) })
-                    : f.state === "skipped" && f.reason === "unpacked" && f.detail ? `${t("pages.distill.reason.unpacked")} · ${f.detail}`
+                    : f.state === "skipped" && f.reason === "unpacked" ? archiveDetail(f.detail, t)
                     : f.state === "skipped" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
                     : f.state === "unprocessable" && f.reason ? t(`pages.distill.reason.${f.reason}`, { defaultValue: f.reason })
                     : f.state === "below" && f.checks ? t("pages.distill.ruleChecks", { count: f.checks })
@@ -616,8 +627,9 @@ export function RoomFiles({
                       ? t("pages.distill.underThreshold", { thr: threshold })
                     : f.state === "below" && f.diffs ? t("pages.distill.diffs", { count: f.diffs }) : undefined;
                   const autoFixed = !f.checks && !!f.corrected ? t("pages.distill.autoFixed", { count: f.corrected }) : "";
+                  const label = f.state === "skipped" && f.reason === "unpacked" ? t("pages.distill.state.archive") : undefined;
                   const tip = [
-                    `${t(`pages.distill.state.${f.state}`)}${detail ? ` · ${detail}` : ""}`,
+                    `${label ?? t(`pages.distill.state.${f.state}`)}${detail ? ` · ${detail}` : ""}`,
                     f.state === "skipped" && f.covered_by ? t(`pages.distill.coverLong.${cover}`)
                       : f.reason ? t(`pages.distill.reasonLong.${f.reason}`, { defaultValue: "" }) : "",
                     autoFixed,
@@ -625,7 +637,7 @@ export function RoomFiles({
                   return (
                     <CellTip text={tip}>
                       <span className="fx-row" style={{ gap: 6, minWidth: 0, maxWidth: "100%", flexWrap: "nowrap" }}>
-                        <StateTag state={f.state} detail={detail} />
+                        <StateTag state={f.state} detail={detail} label={label} />
                         {autoFixed && <span className="fx-tiny fx-muted">{autoFixed}</span>}
                       </span>
                     </CellTip>

@@ -539,6 +539,8 @@
         "waitsFor": "等「{{name}}」写完同一批文档",
         "waitsForLong": "「{{name}}」正在往同一个资料库写入其中几份相同的文档，写完马上开始（同一份文档不能同时写两次）。写不同文档的入库会同时进行；这和处理器核无关。"
       },
+      "archiveInside": "里面 {{count}} 个文件，其中 {{docs}} 个是文档，在「{{folder}}/」里单独蒸馏",
+      "archiveNothing": "里面 {{count}} 个文件，都不是 Fidelity 能读的格式（CAD、Revit、程序等），没有要蒸馏的",
       "state": {
         "pending": "未蒸馏",
         "processing": "处理中",
@@ -547,7 +549,8 @@
         "unprocessable": "无法处理",
         "publishing": "入库中",
         "published": "已入库",
-        "skipped": "不入库"
+        "skipped": "不入库",
+        "archive": "压缩包，里面的文件单独蒸馏"
       },
       "reason": {
         "download": "下载失败",

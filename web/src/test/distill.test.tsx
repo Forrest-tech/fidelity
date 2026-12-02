@@ -843,6 +843,34 @@ describe("rerun feedback", () => {
   });
 });
 
+describe("an archive in the file list", () => {
+  it("names an archive as an archive whose files are distilled on their own, not as not for the library", async () => {
+    const rows = [
+      file("/Content.7z", "skipped", { reason: "unpacked", detail: "7 file(s) inside, 5 of them documents, distilled in Content/" }),
+      file("/plans.zip", "skipped", { reason: "unpacked", detail: "4 file(s) inside, none a format Fidelity reads (CAD, Revit, programs…): nothing to distil" }),
+      file("/clip.mp4", "skipped", { reason: "media" }),
+    ];
+    api("admin", [room()], (url) => (url.includes("/files") ? { body: { total: rows.length, files: rows } } : undefined));
+    renderApp("/distill");
+    expect(await screen.findByText(/^Archive, the files inside are distilled on their own · 7 file\(s\) inside, 5 of them documents, distilled in Content\/$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Archive, the files inside are distilled on their own · 4 file\(s\) inside, none in a format/)).toBeInTheDocument();
+    // a video is still not for the library; the archives are not
+    expect(screen.getAllByText(/^Not for the library ·/)).toHaveLength(1);
+  });
+
+  it("puts an archive's counts into Chinese", async () => {
+    const { archiveDetail } = await import("../components/RoomFiles");
+    const zh = (await import("../locales/zh.json")).default as Record<string, any>;
+    const t = (k: string, o?: Record<string, unknown>) =>
+      String(k.split(".").reduce((a: any, x) => a[x], zh)).replace(/\{\{(\w+)\}\}/g, (_, n) => String(o?.[n]));
+    expect(archiveDetail("7 file(s) inside, 5 of them documents, distilled in Content/", t)).toBe("里面 7 个文件，其中 5 个是文档，在「Content/」里单独蒸馏");
+    expect(archiveDetail("4 file(s) inside, none a format Fidelity reads (CAD, Revit, programs…): nothing to distil", t)).toMatch(/^里面 4 个文件，都不是/);
+    expect(archiveDetail("something else", t)).toBe("something else");
+    expect(archiveDetail(undefined, t)).toBeUndefined();
+    expect(zh.pages.distill.state.archive).toBe("压缩包，里面的文件单独蒸馏");
+  });
+});
+
 describe("collapsed room header", () => {
   it("shows accepted, not-for-the-library and the file total", async () => {
     api("reviewer", [room({ counts: counts({ total: 10, published: 4, skipped: 3, below: 2, finished: 10, rate: 100 }) })]);
