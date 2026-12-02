@@ -158,6 +158,8 @@ def clean(monkeypatch):
     con.commit()
     con.close()
     monkeypatch.setenv("FIDELITY_CAPACITY_POINTS", "2")
+    # these results have no files on disk; the missing-result handling is tested in test_rooms.py
+    monkeypatch.setattr(R, "_split_missing", lambda room_id, items: (items, []))
 
 
 def _file(rel, acc, **kw):

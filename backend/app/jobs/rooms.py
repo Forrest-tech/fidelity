@@ -1176,9 +1176,36 @@ def accept(room_id: str, user: str, rels=None, all_ok: bool = False, force: bool
             raise RoomError(409, f"{r['rel']}: its result is missing; run the room again")
         items.append({"rel": r["rel"], "folder": publish_folder(r), "out_dir": r["out_dir"], "content_hash": r["content_hash"], "accuracy": r["accuracy"],
                       "forced": derive_state(r, room) == "below", "by": user, "edition": _edition_out(r.get("edition"))})
+    items, gone = _split_missing(room_id, items)
+    if gone and not items:
+        raise RoomError(409, f"the results of {len(gone)} file(s) are no longer on this machine; they are marked to be "
+                             "distilled again: press Run again, then accept them")
     if not items:
         raise RoomError(409, "nothing to accept")
-    return _queue_publish(room, items, user)
+    return {**_queue_publish(room, items, user), "gone": len(gone)}
+
+
+def _split_missing(room_id: str, items: list):
+    """Items whose distilled result is no longer in the room's work folder (cleaned up, a copied volume) cannot be
+    sent. They go back to "not distilled yet" so the next run reads them, instead of failing the whole publish."""
+    from ..distill import run as RN
+    ok, gone = [], []
+    for it in items:
+        base = RN.longpath(os.path.join(S.room_dir(room_id), "out", it["out_dir"]))
+        if os.path.isfile(base) or (os.path.isdir(base) and os.listdir(base)):
+            ok.append(it)
+        else:
+            gone.append(it)
+    if gone:
+        con = db.trust_rw()
+        try:
+            for it in gone:
+                con.execute("UPDATE room_file SET outcome=NULL, out_dir=NULL, activity=NULL, updated_at=? "
+                            "WHERE room_id=? AND rel=?", (db.now(), room_id, it["rel"]))
+            con.commit()
+        finally:
+            con.close()
+    return ok, gone
 
 
 def restamp(room_id: str) -> dict:
