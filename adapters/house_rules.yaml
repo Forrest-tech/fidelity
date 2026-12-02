@@ -15,24 +15,57 @@ log_timezone_label: Toronto local time (America/Toronto, ET)
 
 # What each top-level library folder holds (shown next to the generated file counts).
 folder_descriptions:
-  Code: standards text, older conversions (unverified, see house rules)
-  NCC2022: NCC / PCA volumes (2022 edition; older conversions, unverified)
-  "2025": NCC 2025 volumes and drafts (distilled, one file per Part)
-  AS 3500: AS/NZS 3500 series, one folder per edition year (distilled; per Section, files of consecutive clauses)
-  n2_Technical: technical memos, manufacturer documents, defect reports (older conversions, unverified)
-  n0_Web_Reference: snapshots of NSW Fair Trading, Sydney Water, ABCB, ABCB NCC, Jemena web pages (older conversions, unverified)
+  Australian Standards: standards and codes, one file per document; often several copies of one edition (amendments, markups, scans)
+  Code: the core working set — AS/NZS 3500 Parts 1–4 (2021), AS 2419.1, AS 2441, AS 2118, AS 2304, AS/NZS 5601.1, NCC 2022, WSA codes
+  "2025": NCC 2025 Volumes One, Two and Three (one file each); `ss/` holds the 2025 drafts (not in force)
+  NCC2022: NCC 2022 volumes (as amended 2023-05-01) and the 2022 previews
+  n2_Technical: technical memos, manufacturer documents, defect reports, calculators (supporting only, never a rule)
+  n0_Web_Reference: snapshots of NSW Fair Trading, Sydney Water, ABCB, ABCB NCC and Jemena web pages (supporting only)
+  _Drawings and pictures: project drawings and photos — labels and dimensions of one project, never a rule; do not cite as a requirement
+
+# Standard series the skill maps edition by edition (where each edition's best copy is). Other standards: search by
+# number in `Australian Standards/`.
+key_series:
+  - {id: "3500.0", title: "Plumbing and drainage — glossary"}
+  - {id: "3500.1", title: "Water services"}
+  - {id: "3500.2", title: "Sanitary plumbing and drainage"}
+  - {id: "3500.3", title: "Stormwater drainage"}
+  - {id: "3500.4", title: "Heated water services"}
+  - {id: "5601.1", title: "Gas installations — general"}
+  - {id: "5601.2", title: "Gas installations — LP Gas in caravans and boats"}
+  - {id: "2419.1", title: "Fire hydrant installations — system design"}
+  - {id: "2441", title: "Fire hose reels"}
+  - {id: "2118.1", title: "Automatic fire sprinkler systems — general"}
+  - {id: "2118.6", title: "Combined sprinkler and hydrant systems"}
+  - {id: "2304", title: "Water storage tanks for fire protection"}
+  - {id: "2444", title: "Portable fire extinguishers"}
+  - {id: "1851", title: "Routine service of fire protection systems"}
+  - {id: "1670.1", title: "Fire detection and alarm systems"}
+  - {id: "1668.1", title: "Ventilation — fire and smoke control"}
+  - {id: "1668.2", title: "Ventilation — mechanical ventilation"}
+  - {id: "1428.1", title: "Design for access and mobility"}
+  - {id: "2890.1", title: "Off-street car parking"}
+  - {id: "2890.6", title: "Off-street parking for people with disabilities"}
+  - {id: "3740", title: "Waterproofing of domestic wet areas"}
+  - {id: "3000", title: "Electrical installations (Wiring Rules)"}
+  - {id: "4032.1", title: "Thermostatic mixing valves"}
 
 # Jurisdiction and timing rules (owner facts, not derivable from the files).
 rules:
   - "**Decision support** (requirements v3 L-1): end every answer with \"Decision support only — not a substitute for a licensed practitioner's judgement.\" For structural, fire-safety or gas questions also say \"Have a licensed practitioner confirm this before relying on it.\""
-  - "**Unverified folders** (requirements v3 C-2): `Code/`, `NCC2022/`, `n0_Web_Reference/` and `n2_Technical/` are older conversions whose source files are not available, so their text has not been checked against the original. When you cite them, add \"(unverified copy)\". For a document that is also in `2025/` or `AS 3500/`, use that distilled copy."
-  - "**Scanned-only editions** (requirements v3 C-3): `AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable/` and `AS 3500/2021/AS-NZS_3500.4-2021 Printed Converted to Searchable/` were made from a printed copy with a machine-read (OCR) text layer, and were checked only against that text layer — not against an electronic edition or by a person. Their `verified: PASS` does not mean the same as for the other AS 3500 files. When you quote a figure from them, add \"(scanned copy — check the figure on the page image)\", and prefer another edition when it gives the same requirement."
-  - "**Editions NCC calls up**: NCC 2025 calls up AS/NZS 3500 Parts 1–4 in their 2025 editions; the library holds 2021 and earlier. When a question concerns NCC 2025 compliance, say which edition you quote and that NCC 2025 calls up the 2025 edition."
+  - "**Every file is distilled from its source and checked**: `accuracy` in the front matter is the share of the source text it reproduces, `verified` says how it was accepted. Do not call any folder an \"unverified copy\"."
+  - "**Scanned copies** (`flags` containing `ocr`): the text was read from page images. Prefer a text copy of the same edition when the map in section 10 has one; when you quote a figure from a scan, add \"(scanned copy — check the figure on the source page)\"."
+  - "**Several copies of one edition**: start from the copy the map in section 10 names. A table whose rows have fewer values than its header has columns, or numbers left loose below the table, lost a column in extraction: read the same table in another copy of that edition before quoting or comparing it (2026-12-02: one copy of AS 5601.1-2013 had lost its \"fan-assisted\" column)."
+  - "**Editions NCC calls up**: NCC 2025 calls up AS/NZS 3500 Parts 1–4 in their 2025 editions; the library holds 2021 and earlier. When a question concerns NCC 2025 compliance, say which edition you quote and that NCC 2025 calls up the 2025 edition. A file's `called_up_by` line names the NCC clause that calls up that very edition (e.g. AS/NZS 2890.6:2009 for NCC 2025 D4D6)."
   - "**Jurisdiction**: confirm the project's state first. Victorian clauses must not be applied to NSW projects without \"⚠️ cross-state, reference only\". Jemena material is Victoria-only."
   - "**NCC timing**: NCC 2025 was published 2026-05-01; NSW adopts it from 2027-05-01, so NCC 2022 currently applies in NSW."
-  - "**AS/NZS 3500.2**: the 2025 edition was published 2025-04-17. If the library's latest edition (see Library facts) is older, warn \"library is one edition behind; check the 2025 edition\"."
-  - "**Web snapshots** (`n0_Web_Reference`): always give the retrieval date (`retrieved_date`) and warn \"web content may have changed; check the current version\"."
-  - "**Cross-check**: standards text comes first; web snapshots and manufacturer documents are supporting only. For NSW questions also check `n0_Web_Reference/NSW Fair Trading - Building Commission/` and the state amendments in `n0_Web_Reference/ABCB NCC (ncc.abcb.gov.au)/`."
+  - "**AS/NZS 3500.2**: the 2025 edition was published 2025-04-17. If the library's latest edition (see section 10) is older, warn \"library is one edition behind; check the 2025 edition\"."
+  - "**Primary text first**: quote a requirement from the standard or the NCC volume itself, with its page — also a state variation (e.g. NSW C2D4 in `2025/NCC 2025 Volume Three.pdf.md`). Web snapshots and manufacturer documents only support it."
+  - "**Web snapshots** (`n0_Web_Reference`): always give the retrieval date (`retrieved_date`) and warn \"web content may have changed; check the current version\". Their `audit_status` is `pending_review`: write Status: pending review for them."
+  - "**Cross-check**: for NSW questions also check `n0_Web_Reference/NSW Fair Trading - Building Commission/` and the NSW variations in the NCC volume."
+  - "**Library only**: answer from the library; never from a web search or memory. Before saying an edition is not held, check the map in section 10."
+  - "**Every citation has a page.** The Source line gives the page (the `src:` of the unit marker before the text) for every clause you quote — also from scanned copies, where you find it with the `awk` line in section 5. Never a printed or table-of-contents page, never an approximate one. If you cannot find it, write \"page not found\"."
+  - "**Say only what the library shows.** Do not guess what an edition the library does not hold says, or whether it changed anything (2026-12-02: \"no material change indicated\" about AS/NZS 3500.3:2025, which is not held). Say it is not held, and stop there."
 
 # Starting points: named by SOURCE file name; the generator finds where each one now lives
 # (a single file, or a chapter folder after splitting) and drops any that are not in the library.

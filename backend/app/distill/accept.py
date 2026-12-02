@@ -16,6 +16,12 @@ def _yaml(s: str) -> str:
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+# What a published file says about the person who accepted it. Who it was stays in Fidelity (room_file.confirmed_by,
+# the audit log); the library is read by outside chat tools, so it never carries a name or an e-mail address (owner's
+# rule 6; 1,937 published files said "accepted by <owner's e-mail>", found 2026-12-02).
+REVIEWER = "a reviewer"
+
+
 def accept_markdown(text: str, who: str, when: str, accuracy, forced: bool, edition: dict | None = None) -> str:
     """Return `text` with its front matter updated for a human acceptance.
 
@@ -27,6 +33,8 @@ def accept_markdown(text: str, who: str, when: str, accuracy, forced: bool, edit
     edition: the file's edition in the library (distill/editions.py). Its lines replace any earlier ones, and a
     superseded edition gets a one-line notice at the top of the body, so an answer drawn from it says so."""
     from . import editions as ED
+    from . import licence as L
+    who = REVIEWER if who else ""
     stamp = ED.stamp_lines(edition)
     stamp_keys = {ln.split(":", 1)[0] for ln in stamp}
     m = _FM.match(text)
@@ -56,7 +64,7 @@ def accept_markdown(text: str, who: str, when: str, accuracy, forced: bool, edit
         seen.add(key)
     out += [f"accuracy: {accuracy}" if accuracy is not None else "accuracy: null",
             f"accepted_by: {_yaml(who)}", f"accepted_at: {_yaml(when)}"] + stamp
-    body = text[m.end():]
+    body = L.scrub(text[m.end():])                             # last guard: no vendor stamp reaches the library
     if body.startswith(ED.BANNER_MARK):                         # an earlier notice: replaced (or dropped) below
         body = body.split("\n", 2)[2] if body.count("\n") >= 2 else ""
     if stamp:

@@ -30,6 +30,34 @@ def test_whole_stamp_lines_and_the_expired_notice_are_recognised():
     assert not L.is_stamp_line(STAMP_2011 + " 5.2.8 Gas meters shall be installed")
 
 
+def test_stamps_in_other_date_forms_or_glued_to_the_text_are_cut_out_and_nothing_else_is():
+    # the published library on 2026-12-02: "on 27-Jun-2018" was not recognised, a stamp glued to a clause stayed in,
+    # and the copy's authorised user was published with an e-mail address
+    glued = ("Licensed to EXAMPLE ENGINEERS on 27-Jun-2018. 1 user personal license only. Copying, copy/pasting, "
+             "storage & distribution or use on network prohibited. Get permission to copy from or network this "
+             "publication www.example.com/licensing 5.2.8 Gas meters shall be installed")
+    assert L.scrub(glued) == "5.2.8 Gas meters shall be installed"
+    assert L.is_stamp_line(glued.rsplit(" 5.2.8", 1)[0]) and not L.is_stamp_line(glued)
+    ocr = ("Licensed to EXAMPLE ENGINEERS on 18-Aug-2Q17.1 user personal license only. Copying, copy/pasting, storage "
+           "& distribution or use on network prohibited.")
+    assert L.scrub("A1 EXAMPLE 1\n" + ocr + "\nProblem") == "A1 EXAMPLE 1\nProblem"
+    net = ("Licensed to Mr John Example on 24 January 2018. 3 concurrent user network licenses. Copying of 50% only "
+           "for internal use documents permitted. (10000003).Get permission to copy from this publication "
+           "www.example.com/licensing Australian Standard")
+    assert L.scrub(net) == "Australian Standard"
+    user = ("Copyrighted material distributed by SAI Global and licensed to EXAMPLE ENGINEERS on 03-Feb-2020. "
+            "Reproduction, distribution, storage or use on a network is prohibited. Authorised user: Jane Example "
+            "(jane.example@uni.example.edu.au).")
+    assert L.scrub("Table 6.9.3\n" + user + "\nMinimum clearances, mm") == "Table 6.9.3\nMinimum clearances, mm"
+    assert L.scrub("Reproduction, distribution, storage or use on a network is prohibited. "
+                   "Authorised user: z0000000@ad.example.edu.au.\nNext") == "Next"
+    # ordinary text is left exactly as it was, also text about licences and a manufacturer's e-mail address
+    for keep in ("The installation shall be licensed to the relevant authority on request.",
+                 "Contact sales@example.com.au for the licence.", "  | 5.2 | indented row |",
+                 "Licensed to operate since 2001.", "line one\n\nline two\n"):
+        assert L.scrub(keep) == keep
+
+
 def test_the_summary_keeps_kind_date_and_pages_but_never_the_licensee():
     s = L.summary([STAMP_2013, "text", STAMP_2013 + "\n" + EXPIRED, EXPIRED])
     assert s["stamp_pages"] == 2 and s["expired_notice_pages"] == 2 and s["date"] == "7 August 2013" and s["kind"] == "personal"

@@ -48,79 +48,43 @@ After **each** answer, create a new file in `<logs>`:
 
 ## 4. House rules
 - **Decision support** (requirements v3 L-1): end every answer with "Decision support only — not a substitute for a licensed practitioner's judgement." For structural, fire-safety or gas questions also say "Have a licensed practitioner confirm this before relying on it."
-- **Unverified folders** (requirements v3 C-2): `Code/`, `NCC2022/`, `n0_Web_Reference/` and `n2_Technical/` are older conversions whose source files are not available, so their text has not been checked against the original. When you cite them, add "(unverified copy)". For a document that is also in `2025/` or `AS 3500/`, use that distilled copy.
-- **Scanned-only editions** (requirements v3 C-3): `AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable/` and `AS 3500/2021/AS-NZS_3500.4-2021 Printed Converted to Searchable/` were made from a printed copy with a machine-read (OCR) text layer, and were checked only against that text layer — not against an electronic edition or by a person. Their `verified: PASS` does not mean the same as for the other AS 3500 files. When you quote a figure from them, add "(scanned copy — check the figure on the page image)", and prefer another edition when it gives the same requirement.
-- **Editions NCC calls up**: NCC 2025 calls up AS/NZS 3500 Parts 1–4 in their 2025 editions; the library holds 2021 and earlier. When a question concerns NCC 2025 compliance, say which edition you quote and that NCC 2025 calls up the 2025 edition.
+- **Every file is distilled from its source and checked**: `accuracy` in the front matter is the share of the source text it reproduces, `verified` says how it was accepted. Do not call any folder an "unverified copy".
+- **Scanned copies** (`flags` containing `ocr`): the text was read from page images. Prefer a text copy of the same edition when the map in section 10 has one; when you quote a figure from a scan, add "(scanned copy — check the figure on the source page)".
+- **Several copies of one edition**: start from the copy the map in section 10 names. A table whose rows have fewer values than its header has columns, or numbers left loose below the table, lost a column in extraction: read the same table in another copy of that edition before quoting or comparing it (2026-12-02: one copy of AS 5601.1-2013 had lost its "fan-assisted" column).
+- **Editions NCC calls up**: NCC 2025 calls up AS/NZS 3500 Parts 1–4 in their 2025 editions; the library holds 2021 and earlier. When a question concerns NCC 2025 compliance, say which edition you quote and that NCC 2025 calls up the 2025 edition. A file's `called_up_by` line names the NCC clause that calls up that very edition (e.g. AS/NZS 2890.6:2009 for NCC 2025 D4D6).
 - **Jurisdiction**: confirm the project's state first. Victorian clauses must not be applied to NSW projects without "⚠️ cross-state, reference only". Jemena material is Victoria-only.
 - **NCC timing**: NCC 2025 was published 2026-05-01; NSW adopts it from 2027-05-01, so NCC 2022 currently applies in NSW.
-- **AS/NZS 3500.2**: the 2025 edition was published 2025-04-17. If the library's latest edition (see Library facts) is older, warn "library is one edition behind; check the 2025 edition".
-- **Web snapshots** (`n0_Web_Reference`): always give the retrieval date (`retrieved_date`) and warn "web content may have changed; check the current version".
-- **Cross-check**: standards text comes first; web snapshots and manufacturer documents are supporting only. For NSW questions also check `n0_Web_Reference/NSW Fair Trading - Building Commission/` and the state amendments in `n0_Web_Reference/ABCB NCC (ncc.abcb.gov.au)/`.
+- **AS/NZS 3500.2**: the 2025 edition was published 2025-04-17. If the library's latest edition (see section 10) is older, warn "library is one edition behind; check the 2025 edition".
+- **Primary text first**: quote a requirement from the standard or the NCC volume itself, with its page — also a state variation (e.g. NSW C2D4 in `2025/NCC 2025 Volume Three.pdf.md`). Web snapshots and manufacturer documents only support it.
+- **Web snapshots** (`n0_Web_Reference`): always give the retrieval date (`retrieved_date`) and warn "web content may have changed; check the current version". Their `audit_status` is `pending_review`: write Status: pending review for them.
+- **Cross-check**: for NSW questions also check `n0_Web_Reference/NSW Fair Trading - Building Commission/` and the NSW variations in the NCC volume.
+- **Library only**: answer from the library; never from a web search or memory. Before saying an edition is not held, check the map in section 10.
+- **Every citation has a page.** The Source line gives the page (the `src:` of the unit marker before the text) for every clause you quote — also from scanned copies, where you find it with the `awk` line in section 5. Never a printed or table-of-contents page, never an approximate one. If you cannot find it, write "page not found".
+- **Say only what the library shows.** Do not guess what an edition the library does not hold says, or whether it changed anything (2026-12-02: "no material change indicated" about AS/NZS 3500.3:2025, which is not held). Say it is not held, and stop there.
 
 ## 5. How the library is laid out
-The library has **2,808 `.md` files** for **1,752 source documents**. Top folders:
-- `2025/` — 610 files — NCC 2025 volumes and drafts (distilled, one file per Part)
-- `AS 3500/` — 481 files — AS/NZS 3500 series, one folder per edition year (distilled; per Section, files of consecutive clauses)
-- `Code/` — 30 files — standards text, older conversions (unverified, see house rules)
-- `NCC2022/` — 8 files — NCC / PCA volumes (2022 edition; older conversions, unverified)
-- `n0_Web_Reference/` — 87 files — snapshots of NSW Fair Trading, Sydney Water, ABCB, ABCB NCC, Jemena web pages (older conversions, unverified)
-- `n2_Technical/` — 1592 files — technical memos, manufacturer documents, defect reports (older conversions, unverified)
+The library has **1,594 `.md` files** for **1,594 source documents**. Top folders:
+- `2025/` — 5 files — NCC 2025 Volumes One, Two and Three (one file each); `ss/` holds the 2025 drafts (not in force)
+- `Australian Standards/` — 720 files — standards and codes, one file per document; often several copies of one edition (amendments, markups, scans)
+- `Code/` — 33 files — the core working set — AS/NZS 3500 Parts 1–4 (2021), AS 2419.1, AS 2441, AS 2118, AS 2304, AS/NZS 5601.1, NCC 2022, WSA codes
+- `NCC2022/` — 8 files — NCC 2022 volumes (as amended 2023-05-01) and the 2022 previews
+- `_Drawings and pictures/` — 433 files — project drawings and photos — labels and dimensions of one project, never a rule; do not cite as a requirement
+- `n0_Web_Reference/` — 87 files — snapshots of NSW Fair Trading, Sydney Water, ABCB, ABCB NCC and Jemena web pages (supporting only)
+- `n2_Technical/` — 741 files — technical memos, manufacturer documents, defect reports, calculators (supporting only, never a rule)
 
-**Editions held** — open the folder shown; folder names do not always start with "AS" (search by these paths, not by
-the designation alone). An edition not listed here is not in the library.
-- AS 3500.1:1990 (superseded by AS/NZS 3500.1:2021) — `AS 3500/1990/AS3500.1 - 1990.pdf.md`
-- AS 3500.3:1990 (superseded by AS/NZS 3500.3:2021) — `AS 3500/1990/AS 3500.3-1990 National Plumbing and Drainage code/`
-- AS/NZS 3500.0:2003 (superseded by AS/NZS 3500.0:2021) — `AS 3500/2018/AS 3500.0 Plumbing and drainage - Glossary of terms/`
-- AS/NZS 3500.0:2021 — `AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable/`
-- AS/NZS 3500.1:2003 (superseded by AS/NZS 3500.1:2021) — `AS 3500/2003/AS 3500.1 Plumbing and drainage - Water services/`
-- AS/NZS 3500.1:2003 (superseded by AS/NZS 3500.1:2021) — `AS 3500/2003/AS NZS 3500.1-2003 Amdt 1-2005 Plumbing and drainage - Water services.pdf.md`
-- AS/NZS 3500.1:2003 (superseded by AS/NZS 3500.1:2021) — `AS 3500/2003/AS NZS 3500.1-2003 Amdt 2-2010 Plumbing and drainage - Water services.pdf.md`
-- AS/NZS 3500.1:2015 (superseded by AS/NZS 3500.1:2021) — `AS 3500/2015/AS 3500.1-2015/`
-- AS/NZS 3500.1:2018 (superseded by AS/NZS 3500.1:2021) — `AS 3500/2018/3500.1-2018  Plumbing and drainage - Water services-已解锁/`
-- AS/NZS 3500.1:2021 — `AS 3500/2021/AS NZS 3500.1-2021/`
-- AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2003/AS 3500.2 Plumbing and drainage - Sanitary plumbing and drainage/`
-- AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2003/AS 3500.2-2003 Plumbing and Drainage - Sanitary Plumbing and Drainage Amended/`
-- AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2003/AS NZS 3500.2-2003 Amdt 1-2005 Plumbing and drainage - Sanitary plumbing and drainage.pdf.md`
-- AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2003/AS NZS 3500.2-2003 Amdt 2-2006 Plumbing and drainage - Sanitary plumbing and drainage.pdf.md`
-- AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2003/AS NZS 3500.2-2003 Amdt 3-2010 Plumbing and drainage - Sanitary plumbing and drainage/`
-- AS/NZS 3500.2:2015 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2015/AS 3500.2-2015/`
-- AS/NZS 3500.2:2018 (superseded by AS/NZS 3500.2:2021) — `AS 3500/2018/3500.2-2018_V3  Plumbing and drainage - Sanitary plumbing and drainage-已解锁/`
-- AS/NZS 3500.2:2021 — `AS 3500/2021/AS NZS 3500.2-2021/`
-- AS/NZS 3500.3:2003 (superseded by AS/NZS 3500.3:2021) — `AS 3500/2003/AS 3500.3 Plumbing and Drainage - Stormwater Drainage/`
-- AS/NZS 3500.3:2003 (superseded by AS/NZS 3500.3:2021) — `AS 3500/2003/AS NZS 3500.3-2003 Amdt 1-2006 Plumbing and drainage - Stormwater drainage.pdf.md`
-- AS/NZS 3500.3:2003 (superseded by AS/NZS 3500.3:2021) — `AS 3500/2003/AS NZS 3500.3-2003 Amdt 2-2010 Plumbing and drainage - Stormwater drainage.pdf.md`
-- AS/NZS 3500.3:2015 (superseded by AS/NZS 3500.3:2021) — `AS 3500/2015/AS 3500.3-2015/`
-- AS/NZS 3500.3:2018 (superseded by AS/NZS 3500.3:2021) — `AS 3500/2018/3500.3-2018  Plumbing and drainage - Stormwater drainage/`
-- AS/NZS 3500.3:2021 — `AS 3500/2021/AS NZS 3500.3-2021/`
-- AS/NZS 3500.4:2003 (superseded by AS/NZS 3500.4:2021) — `AS 3500/2003/AS 3500.4 Plumbing and Drainage - Hot water supply systems/`
-- AS/NZS 3500.4:2003 (superseded by AS/NZS 3500.4:2021) — `AS 3500/2003/AS NZS 3500.4-2003 Amdt 1-2005 Plumbing and drainage - Heated water services.pdf.md`
-- AS/NZS 3500.4:2003 (superseded by AS/NZS 3500.4:2021) — `AS 3500/2003/AS NZS 3500.4-2003 Amdt 2-2010 Plumbing and drainage - Heated water services.pdf.md`
-- AS/NZS 3500.4:2015 (superseded by AS/NZS 3500.4:2021) — `AS 3500/2015/AS 3500.4-2015/`
-- AS/NZS 3500.4:2018 (superseded by AS/NZS 3500.4:2021) — `AS 3500/2018/3500.4-2018  Plumbing and drainage - Heated water services (Amendment 1 included)/`
-- AS/NZS 3500.4:2021 — `AS 3500/2021/AS-NZS_3500.4-2021 Printed Converted to Searchable/`
+**One document is one file**, at the same place as its source: `X.pdf` → `X.pdf.md` (only a document over
+3,000,000 characters is split into chapter files whose names start with the document name). Large files are
+normal: the NCC volumes are about 2 MB each, many standards 0.3–2 MB.
+- **Clause headings** in text-layer files are Markdown headings with their page, e.g. `### 4.6.6.6 Height of overflow
+  point below lowest fixture · p.62` or `### E1D2 Fire hydrants · p.278`. State variations are headed by their
+  state, e.g. `### NSW C2D4 General requirements · p.247`.
+- **Scanned copies** (`flags: [ocr …]`) have no Markdown headings: search for the clause number as plain text.
+- **Printed page numbers** inside the text (e.g. a line `122` or `AS 2890.6:2022 12`) and table-of-contents numbers
+  are **not** the pages to cite; see section 6.
 
-Every source document is **either one file or one folder**, at the same place as the source:
-- **Small document** → one file named after the source: `X.pdf` → `X.pdf.md`.
-- **Large document** → a folder named after the document → one sub-folder per Section or Schedule
-  (e.g. `10 Section D Access and egress/`, `20 Schedule 5 New South Wales/`) → one **chapter file** per Part. Each
-  chapter file name shows the document, a sequence number, the chapter, the clause range and the pages, e.g.
-  `NCC 2025 Volume One · 045 Part D2 Provision for escape [D2D1–D2D23] p224-236.md`.
-  A clause ID tells you its Part (D2D13 → Part D2; S5C11 → Specification 5). **Pick the one file whose name covers
-  the clause or topic and read only that file.**
-- **Australian Standards** (e.g. AS/NZS 3500) → a folder per edition year (`AS 3500/2021/`) → the document folder →
-  one sub-folder per Section (`05 Section 5 Installation of cold water services/`) → a few files, each holding
-  consecutive clause groups, e.g. `AS NZS 3500.1-2021 · 012 5.1 Scope – 5.4 [5.1–5.4.3] p30-45.md`. The name shows the
-  clause range and pages: clause 5.3.3.3 is in the file of `Section 5` whose `[first–last]` range includes it. A
-  Section folder usually holds 1–3 files, so list it and fetch the one file. Appendices are named `Appendix A …`.
-- **State and territory variations** are in the `Schedule <n> <State>` sub-folders, named by Section with the clause
-  range they change (e.g. `Section D Access and egress [D2D1–D4D1]` under `Schedule 5 New South Wales`).
-- **Defined terms** (italic in the text) are in the glossary files, named by letter range
-  (e.g. `· Glossary (A–D) p615-626.md`).
-- Each chapter file ends with **Cross-references**: clauses cited in the file that live in other files, with the
-  file name — follow these instead of listing folders again.
-
-**Search inside files.** You can search the text directly, e.g. `rg -n "D2D13" "Md_Library"` or
-`rg -il "floor waste" "Md_Library"`; then read only the matching chapter file.
+**Search inside files.** You can search the text directly, e.g. `rg -n "^### D2D13 " "Md_Library"` or
+`rg -il "floor waste" "Md_Library"`; then read about 60 lines around the hit. Find the page of a hit at line L with
+`awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' <file>`.
 If the question is not in English, translate it to English technical terms first.
 
 ## 6. Reading a file and citing it
@@ -129,7 +93,8 @@ If the question is not in English, translate it to English technical terms first
 - **Unit markers**: each page (or section, sheet, slide) starts with
   `<!-- unit: p0065 | src: p.65 | chars: … | flags: … -->` and ends with `<!-- /unit -->`. The value after `src:` is
   the page (or section name) to cite. **Cite the nearest marker *before* the quoted text** — never a page number
-  from a table of contents or another clause. Clause headings also show their page.
+  from a table of contents, a printed page number inside the text, or another clause. Clause headings also show their
+  page. Never write an approximate page ("≈ p.25", "pp.20–30"): find the marker.
 - **Citation**: document + clause ID + page, e.g. `NCC 2025 Volume One, D2D13(2), p.229` or
   `AS/NZS 3500.1:2021, Clause 5.3.3.3, p.40`.
 - **Editions**: `edition` names the edition a file is. Answer from the current edition unless the question names an
@@ -169,454 +134,108 @@ If the question is not in English, translate it to English technical terms first
    ```
 The maintainers review these reports; confirmed errors are fixed and added to the regression test set.
 
-## 10. Library facts (generated 2026-11-25 from the library itself)
-**Latest published edition held**
-- AS 2118.1: 2017 — `Code/Code/2118.1-2017 Automatic fire sprinkler systems.pdf.md`
-- AS 2118.2: 2010 — `Code/Code/AS 2118.2-2010 - Automatic fire sprinkler systems Part 2 Drencher systems.pdf.md`
-- AS 2118.6: 2026 — `Code/Code/AS-2118-6-2026.pdf.md`
-- AS 2304: 2011 — `Code/Code/AS 2304-2011 Water storage tanks for fire protection systems.pdf.md`
-- AS 2419.1: 2021 — `Code/Code/_AS 2419.1_2021_.pdf.md`
-- AS 2441: 2005 — `Code/Code/AS 2441-2005 Installation of fire hose reels.pdf.md`
-- AS 2444: 2001 — `Code/Code/AS 2444-2001 - Portable fire extinguishers and fire blankets - Selection and location.pdf.md`
-- AS 2941: 2013 — `n2_Technical/Manufacturers/Aline/Fire Pumps/APC AS 2941-2013 240V Jockey Pump Controller Manual.pdf.md`
-- AS 3500.1: 1990 — `AS 3500/1990/AS3500.1 - 1990.pdf.md`
-- AS 3500.3: 1990 — `AS 3500/1990/AS 3500.3-1990 National Plumbing and Drainage code/`
-- AS 5601.1: 2013 — `Code/Code/AS 5601.1-2013(+A2).pdf.md`
-- AS/NZS 3500.0: 2021 — `AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable/`
-- AS/NZS 3500.1: 2021 — `AS 3500/2021/AS NZS 3500.1-2021/`
-- AS/NZS 3500.2: 2021 — `AS 3500/2021/AS NZS 3500.2-2021/`
-- AS/NZS 3500.3: 2021 — `AS 3500/2021/AS NZS 3500.3-2021/`
-- AS/NZS 3500.4: 2021 — `AS 3500/2021/AS-NZS_3500.4-2021 Printed Converted to Searchable/`
-- NCC 2022: 2022 — `Code/Code/BCA 2022 (1)/ncc2022-combined-vol2-housing-provisions.pdf.md`
-- NCC 2022 Vol one: 2022 — `Code/Code/BCA 2022 (1)/ncc2022-volume-one.pdf.md`
-- NCC 2022 Vol three: 2022 — `Code/Code/BCA 2022 (1)/ncc2022-volume-three.pdf.md`
-- NCC 2022 Vol two: 2022 — `Code/Code/BCA 2022 (1)/ncc2022-volume-two.pdf.md`
-- NCC Volume One: 2025 — `2025/NCC 2025 Volume One/`
-- NCC Volume Three: 2025 — `2025/NCC 2025 Volume Three/`
-- NCC Volume Two: 2025 — `2025/NCC 2025 Volume Two/`
+## 10. Library facts (generated 2026-12-02 from the library itself)
+**Main standards — every edition held, and the file to open** (best copy first; "+N copies" means other copies of the
+same edition exist, see rule "Several copies"). An edition not listed here is not in the library.
+- **3500.0** Plumbing and drainage — glossary:
+  - AS/NZS 3500.0:2003 (superseded by AS/NZS 3500.0:2021) — `Australian Standards/AS 3500/2018/AS 3500.0 Plumbing and drainage - Glossary of terms.pdf.md` +1 copies
+  - AS/NZS 3500.0:2021 (called up by NCC 2025 A1G4) — `Australian Standards/AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable.pdf.md` (scan) +1 copies
+- **3500.1** Water services:
+  - AS 3500.1:1990 (superseded by AS/NZS 3500.1:2021) — `Australian Standards/AS 3500/1990/AS3500.1 - 1990.pdf.md` (scan)
+  - AS/NZS 3500.1:2003 (superseded by AS/NZS 3500.1:2021) — `Australian Standards/AS 3500/2003/AS 3500.1 Plumbing and drainage - Water services.pdf.md` +2 copies
+  - AS/NZS 3500.1:2015 (superseded by AS/NZS 3500.1:2021) — `Australian Standards/Fire/FPAS/3500.1-2015(+A1).pdf.md` +2 copies
+  - AS/NZS 3500.1:2018 (superseded by AS/NZS 3500.1:2021) (called up by NCC 2025 B5D6) — `Australian Standards/AS 3500/2018/3500.1-2018  Plumbing and drainage - Water services-已解锁.pdf.md` +1 copies
+  - AS/NZS 3500.1:2021 — `Australian Standards/AS NZS 3500.1-2021 Plumbing and Drainage Part 1 - Water Services.pdf.md` +4 copies
+- **3500.2** Sanitary plumbing and drainage:
+  - AS/NZS 3500.2:2003 (superseded by AS/NZS 3500.2:2021) — `Australian Standards/AS 3500/2003/AS 3500.2-2003 Plumbing and Drainage - Sanitary Plumbing and Drainage Amended.pdf.md` +4 copies
+  - AS/NZS 3500.2:2015 (superseded by AS/NZS 3500.2:2021) — `Australian Standards/AS 3500/2015/AS 3500.2-2015.pdf.md`
+  - AS/NZS 3500.2:2018 (superseded by AS/NZS 3500.2:2021) — `Australian Standards/AS 3500/2018/3500.2-2018_V3  Plumbing and drainage - Sanitary plumbing and drainage-已解锁.pdf.md` +1 copies
+  - AS/NZS 3500.2:2021 — `Australian Standards/AS NZS 3500.2-2021 Plumbing and Drainage Part 2 - Sanitary plumbing & Drainage.pdf.md` +3 copies
+- **3500.3** Stormwater drainage:
+  - AS 3500.3:1990 (superseded by AS/NZS 3500.3:2021) — `Australian Standards/AS 3500/1990/AS 3500.3-1990 National Plumbing and Drainage code.pdf.md`
+  - AS/NZS 3500.3:2003 (superseded by AS/NZS 3500.3:2021) — `Australian Standards/AS 3500/2003/AS 3500.3 Plumbing and Drainage - Stormwater Drainage.pdf.md` +2 copies
+  - AS/NZS 3500.3:2015 (superseded by AS/NZS 3500.3:2021) — `Australian Standards/AS 3500/2015/AS 3500.3-2015.pdf.md`
+  - AS/NZS 3500.3:2018 (superseded by AS/NZS 3500.3:2021) — `Australian Standards/AS 3500/2018/3500.3-2018  Plumbing and drainage - Stormwater drainage.pdf.md`
+  - AS/NZS 3500.3:2021 — `Australian Standards/AS NZS 3500.3-2021 Plumbing and Drainage Part 3 - Stormwater Drainage.pdf.md` +4 copies
+- **3500.4** Heated water services:
+  - AS/NZS 3500.4:2003 (superseded by AS/NZS 3500.4:2021) — `Australian Standards/AS 3500/2003/AS 3500.4 Plumbing and Drainage - Hot water supply systems.pdf.md` +2 copies
+  - AS/NZS 3500.4:2015 (superseded by AS/NZS 3500.4:2021) — `Australian Standards/AS 3500/2015/AS 3500.4-2015.pdf.md`
+  - AS/NZS 3500.4:2018 (superseded by AS/NZS 3500.4:2021) — `Australian Standards/AS 3500/2018/3500.4-2018  Plumbing and drainage - Heated water services (Amendment 1 included).pdf.md` +1 copies
+  - AS/NZS 3500.4:2021 — `Australian Standards/AS NZS 3500.4-2021 Plumbing and Drainage Part 4 - Heated Water Services.pdf.md` +3 copies
+- **5601.1** Gas installations — general:
+  - AS/NZS 5601.1:2013 (superseded by AS/NZS 5601.1:2022) — `Australian Standards/AS 5601/AS NZS 5601.1-2013(+A4-2020).pdf.md` +8 copies
+  - AS/NZS 5601.1:2022 (called up by NCC 2025 H6V3, J1V4) — `Australian Standards/AS 5601/5601.1-2022 Not in used yet/AS-NZS_5601.1-2022 Printed.pdf.md` (scan)
+- **5601.2** Gas installations — LP Gas in caravans and boats:
+  - AS/NZS 5601.2:2010 (superseded by AS/NZS 5601.2:2013) — `Australian Standards/AS 5601/AS 5601.2-2010.pdf.md`
+  - AS/NZS 5601.2:2013 — `Australian Standards/gas regulation/5601.2-2013(+A3).pdf.md` +6 copies
+- **2419.1** Fire hydrant installations — system design:
+  - AS 2419.1:1994 (superseded by AS 2419.1:2021) — `Australian Standards/Fire/Fire Hydrant/SS/AS 2419.1 1994 Fire hydrant installations - System design, installation and commissioning (superseded).pdf.md`
+  - AS 2419.1:2005 (superseded by AS 2419.1:2021) — `Australian Standards/AS 2419.1-2005 Fire hydrant installations.pdf.md` +8 copies
+  - AS 2419.1:2021 (called up by NCC 2025 B4D4, E1D2, I3D9, C3D13, Spec 18) — `Australian Standards/AS 2419.1-2021 Fire hydrant installations high res.pdf.md` +5 copies
+- **2441** Fire hose reels:
+  - AS 2441:2005 (called up by NCC 2025 B4D5, E1D3) — `Australian Standards/Fire/FPAS/2441-2005_R2018.pdf.md` +5 copies
+- **2118.1** Automatic fire sprinkler systems — general:
+  - AS 2118.1:1999 (superseded by AS 2118.1:2017) — `Australian Standards/AS 2118.1 Automatic Fire Sprinkler Systems.pdf.md` +1 copies
+  - AS 2118.1:2006 (superseded by AS 2118.1:2017) — `Australian Standards/Fire/Fire Sprinkler/AS 2118.1-2006(+A1).pdf.md` +1 copies
+  - AS 2118.1:2017 (called up by NCC 2025 C1V3, Spec 17, Spec 18) — `Australian Standards/AS 2118.1-2017 Automatic Fire Sprinkler Systems Part 1 General requirements.pdf.md` +11 copies
+- **2118.6** Combined sprinkler and hydrant systems:
+  - AS 2118.6:2012 — `Code/as_2118.6-2012.pdf.md` +6 copies
+- **2304** Water storage tanks for fire protection:
+  - AS 2304:2011 (superseded by AS 2304:2019) — `Code/AS 2304-2011 Water storage tanks for fire protection systems.pdf.md` +3 copies
+- **2444** Portable fire extinguishers:
+  - AS 2444:2001 (called up by NCC 2025 E1D3, E1D14, I3D11) — `Australian Standards/AS 2444-2001 Portable fire extinguishers and fire blankets - Selection and location.pdf.md` +2 copies
+- **1851** Routine service of fire protection systems:
+  - AS 1851:2012 — `Australian Standards/AS 1851-2012(+A1) Routine service of fire protection systems and equipment.pdf.md` +2 copies
+- **1670.1** Fire detection and alarm systems:
+  - AS 1670.1:2015 (superseded by AS 1670.1:2024) — `Australian Standards/Fire/FPAS/1670.1-2015(+A1).pdf.md` +1 copies
+  - AS 1670.1:2018 (superseded by AS 1670.1:2024) — `Australian Standards/AS 1670.1 2018 Fire detection, warning, control and intercom systems  Part 1 Fire.pdf.md` +1 copies
+  - AS 1670.1:2024 (called up by NCC 2025 C4D6, C4D7, C4D8, C4D9, E2D3, G4D7 …) — `Australian Standards/AS 1670.1 2024 Fire detection, warning, control and intercom systems Part 1.pdf.md`
+- **1668.1** Ventilation — fire and smoke control:
+  - AS 1668.1:2015 (called up by NCC 2025 E2D3, E2D4, E2D6, E2D7, E2D8, E2D9 …) — `Australian Standards/AS 1668.1 2015 The use of ventilation and air conditioning p1 Fire&smoke control in buildings.pdf.md` +2 copies
+  - AS/NZS 1668.1:2015 (called up by NCC 2025 E2D3, E2D4, E2D6, E2D7, E2D8, E2D9 …) — `Australian Standards/AS NZS 1668.1-2015 The use of ventilation and air conditioning in buildings - Fire and smoke control in build - PDF (Personal Use).pdf.md` +1 copies
+- **1668.2** Ventilation — mechanical ventilation:
+  - AS 1668.2:2012 (superseded by AS 1668.2:2024) — `Australian Standards/AS1668/AS 1668.2 2012 incorporating amdt 1&2.pdf.md` +3 copies
+  - AS 1668.2:2023 (superseded by AS 1668.2:2024) — `Australian Standards/AS1668.2 2023 Draft/DR_AS_1668.2_2023.pdf.md`
+  - AS 1668.2:2024 (called up by NCC 2025 F6D6, F6V1, F8D4, H4D7, H4V3, J6D4 …) — `Australian Standards/AS 1668.2 2024 The use of ventilation and airconditioning in buildings Part 2.pdf.md`
+- **1428.1** Design for access and mobility:
+  - AS 1428.1:2021 (called up by NCC 2025 D4D2, D4D3, D4D4, D4D7, E1D2, F4D5 …) — `Australian Standards/AS 1428.1 - 2021 Design for access and mobility, Part 1 General requirements for access new building work.pdf.md`
+- **2890.1** Off-street car parking:
+  - AS/NZS 2890.1:2004 — `Australian Standards/AS NZS 2890.1-2004 Parking facilities - Off-street car parking.pdf.md` +1 copies
+- **2890.6** Off-street parking for people with disabilities:
+  - AS 2890.6:2022 — `Australian Standards/AS 2890.6-2022.pdf.md` (scan)
+  - AS/NZS 2890.6:2009 (superseded by AS 2890.6:2022) (called up by NCC 2025 D4D6) — `Australian Standards/AS NZS 2890.6-2009 Parking facilities - Off-street parking for people with disabilities.pdf.md` +1 copies
+- **3740** Waterproofing of domestic wet areas:
+  - AS 3740:2010 — `Australian Standards/AS 3740-2010 Waterproofing of domestic wet areas.pdf.md` (scan)
+- **3000** Electrical installations (Wiring Rules):
+  - AS/NZS 3000:2018 — `Australian Standards/AS NZS 3000 2018_v6 Electrical installations.pdf.md` +2 copies
+- **4032.1** Thermostatic mixing valves:
+  - AS 4032.1:2005 — `Australian Standards/AS 4032.1-2005 Water supply - Valves for the control of heated water supply temperatures - Thermostatic mixin - PDF (Personal Use).pdf.md`
 
 **Drafts held (not in force)**
-- NCC 2025 PCD - Volume One — `2025/ss/NCC 2025 PCD - Volume One/`
-- NCC 2025 preview draft – Volume One — `2025/ss/NCC 2025 preview draft – Volume One/`
+- abcb-housing-provisions-Preview-2022 — `NCC2022/NCC 2022 Preview/abcb-housing-provisions-Preview-2022.pdf.md`
+- livable-housing-design-Preview-2022 — `NCC2022/NCC 2022 Preview/livable-housing-design-Preview-2022.pdf.md`
+- ncc-volume-one-Preview-2022 — `NCC2022/NCC 2022 Preview/ncc-volume-one-Preview-2022.pdf.md`
+- ncc-volume-three-Preview-2022 — `NCC2022/NCC 2022 Preview/ncc-volume-three-Preview-2022.pdf.md`
+- ncc-volume-two-Preview-2022 — `NCC2022/NCC 2022 Preview/ncc-volume-two-Preview-2022.pdf.md`
+- NCC 2025 PCD - Volume One — `2025/ss/NCC 2025 PCD - Volume One.pdf.md`
+- NCC 2025 preview draft – Volume One — `2025/ss/NCC 2025 preview draft – Volume One.pdf.md`
+- FRNSW - Public comment submissions - Access for fire brigade vehicles and firefighters Version 05 - All comments — `Australian Standards/Fire/FRNSW - Public comment submissions - Access for fire brigade vehicles and firefighters Version 05 - All comments.pdf.md`
+- CW_Indirect_FEAC_4pp_CW_Wineries_Case_Study_1018-LR-Draft — `n2_Technical/Mechanical/Seeley International/Seeley International Case Studies/CW_Indirect_FEAC_4pp_CW_Wineries_Case_Study_1018-LR-Draft.pdf.md`
 
-**Documents with unreadable formulas (rule 7.1 applies)**: NCC 2025 Volume One; NCC 2025 Volume Three; NCC 2025 Volume Two; NCC 2025 preview draft – Volume One; AS NZS 3500.2-2003 Amdt 1-2005 Plumbing and drainage - Sanitary plumbing and drainage; AS NZS 3500.4-2003 Amdt 2-2010 Plumbing and drainage - Heated water services; AS 3500.3-2015; 3500.3-2018  Plumbing and drainage - Stormwater drainage; AS NZS 3500.1-2021; AS NZS 3500.2-2021; AS NZS 3500.3-2021.
+**Documents with unreadable formulas**: 190 documents carry `unreadable_formula` in their `flags` (among them every NCC volume); rule 7.1 applies to the text marked ⚠️ in them.
 
-**Documents with pending-review parts**: 1,692 documents, by folder: `n2_Technical/` 1570, `n0_Web_Reference/` 84, `Code/` 30, `NCC2022/` 8. Each file's `audit_status` says which; apply section 8.
-
-**Library map** — chapter-folder documents, their sub-folders and the clauses and pages each covers.
-Go straight to the sub-folder that covers the clause or page; list only that sub-folder, then fetch one file.
-
-`2025/NCC 2025 Volume One/`
-- `(document root)` — p.1–68 · 14 files
-- `07 Section A Governing Requirements/` — A1G1–S3C6 · p.69–122 · 11 files
-- `08 Section B Structure/` — B1O1–S4C2 · p.123–136 · 3 files
-- `09 Section C Fire resistance/` — C1O1–S13C7 · p.137–211 · 14 files
-- `10 Section D Access and egress/` — D1O1–S16C6 · p.212–270 · 8 files
-- `11 Section E Services and equipment/` — E1O1–S25C6 · p.271–334 · 14 files
-- `12 Section F Health and amenity/` — F1O1–S29C3 · p.335–424 · 13 files
-- `13 Section G Ancillary provisions/` — G1O1–S43C14 · p.425–465 · 11 files
-- `14 Section I Special use buildings/` — I1D1–S32C6 · p.466–479 · 5 files
-- `15 Section J Energy efficiency/` — J1O1–S48C2 · p.480–609 · 23 files
-- `16 Schedule 1 Definitions/` — p.610–652 · 7 files
-- `17 Schedule 2 Referenced documents/` — p.652–669 · 2 files
-- `18 Schedule 3 Commonwealth of Australia/` — p.670–675 · 2 files
-- `19 Schedule 4 Australian Capital Territory/` — p.676–679 · 3 files
-- `20 Schedule 5 New South Wales/` — A2G2–J1V4 · p.680–762 · 18 files
-- `21 Schedule 6 Northern Territory/` — B1D4–G1D5 · p.763–784 · 10 files
-- `22 Schedule 7 Queensland/` — B1P3–J8D5 · p.785–795 · 8 files
-- `23 Schedule 8 South Australia/` — A6G7–I4D10 · p.796–832 · 16 files
-- `24 Schedule 9 Tasmania/` — A1G4–I17D2 · p.833–891 · 27 files
-- `25 Schedule 10 Victoria/` — A2G2–I4D2 · p.892–922 · 13 files
-- `26 Schedule 11 Western Australia/` — F9D1–I4D7 · p.923–937 · 10 files
-
-`2025/NCC 2025 Volume Three/`
-- `(document root)` — p.1–31 · 9 files
-- `07 Section A Governing requirements/` — A1G1–S3C6 · p.32–80 · 11 files
-- `08 Section B Water services/` — B1O1–B7D4 · p.81–130 · 8 files
-- `09 Section C Sanitary plumbing and drainage systems/` — C1O1–C3D7 · p.131–150 · 4 files
-- `10 Section D Excessive noise/` — D1O1–D1D3 · p.151–155 · 2 files
-- `11 Section E Facilities and ancillary additions/` — E1O1–E1D2 · p.155–157 · 2 files
-- `12 Schedule 1 Definitions/` — p.158–200 · 7 files
-- `13 Schedule 2 Referenced documents/` — p.200–217 · 2 files
-- `14 Schedule 3 Commonwealth of Australia/` — p.218–223 · 2 files
-- `15 Schedule 4 Australian Capital Territory/` — p.224–227 · 3 files
-- `16 Schedule 5 New South Wales/` — A2G2–C2D4 · p.228–257 · 9 files
-- `17 Schedule 6 Northern Territory/` — C2P2–D1D3 · p.258–265 · 6 files
-- `18 Schedule 7 Queensland/` — B1D2–B2D2 · p.266–271 · 6 files
-- `19 Schedule 8 South Australia/` — A6G7–C3D7 · p.272–285 · 8 files
-- `20 Schedule 9 Tasmania/` — A1G4–E4D3 · p.286–328 · 13 files
-- `21 Schedule 10 Victoria/` — A2G2–E4D2 · p.329–361 · 13 files
-- `22 Schedule 11 Western Australia/` — B2D5–C2D4 · p.362–372 · 7 files
-
-`2025/NCC 2025 Volume Two/`
-- `(document root)` — p.1–34 · 9 files
-- `07 Section A Governing requirements/` — A1G1–S3C6 · p.35–83 · 11 files
-- `08 Section H Class 1 and 10 buildings/` — H1O1–S44C4 · p.84–163 · 11 files
-- `09 Schedule 1 Definitions/` — p.164–206 · 7 files
-- `10 Schedule 2 Referenced documents/` — p.206–224 · 2 files
-- `11 Schedule 3 Commonwealth of Australia/` — p.224–226 · 2 files
-- `12 Schedule 4 Australian Capital Territory/` — p.227–230 · 3 files
-- `13 Schedule 5 New South Wales/` — A2G2–H7D4 · p.231–253 · 8 files
-- `14 Schedule 6 Northern Territory/` — H2P4–H6D2 · p.254–264 · 5 files
-- `15 Schedule 7 Queensland/` — H1P2–H7D4 · p.265–272 · 6 files
-- `16 Schedule 8 South Australia/` — A6G7–H10D4 · p.273–290 · 8 files
-- `17 Schedule 9 Tasmania/` — A1G4–H7D2 · p.291–300 · 6 files
-- `18 Schedule 10 Victoria/` — A2G2–H2D6 · p.301–317 · 6 files
-- `19 Schedule 11 Western Australia/` — H3D7–H10D2 · p.318–330 · 8 files
-
-`AS 3500/1990/AS 3500.3-1990 National Plumbing and Drainage code/`
-- `(document root)` — p.1–45 · 7 files
-- `04 SECTION 1 SCOPE AND GENERAL/` — p.8–9 · 1 files
-- `05 SECTION 2 MATERIALS AND PRODUCTS/` — p.9–12 · 1 files
-- `06 SECTION 3 DESIGN/` — p.12–18 · 1 files
-- `07 SECTION 4 APPURTENANCES/` — p.18–25 · 1 files
-- `08 SECTION 5 EXCAVATION, BEDDING, SUPPORT AND BACK/` — p.25–31 · 1 files
-- `09 SECTION 6 PIPEWORK/` — p.31–34 · 1 files
-- `10 SECTION 7 PUMPED DISCHARGE/` — p.34–35 · 1 files
-- `11 SECTION 8 TESTING OF STORMWATER INSTALLATIONS/` — p.35–37 · 1 files
-- `14 APPENDIX C - CLASSIFICATION OF BUILDINGS AND STR/` — p.40–42 · 1 files
-- `15 APPENDIX D - SIMPLIFIED RATIONAL METHOD/` — p.42–44 · 1 files
-
-`AS 3500/2003/AS 3500.1 Plumbing and drainage - Water services/`
-- `(document root)` — p.1–114 · 6 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–12 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.12–17 · 1 files
-- `05 SECTION 3 SIZING OF WATER SERVICES/` — p.17–22 · 1 files
-- `06 SECTION 4 CROSS-CONNECTION CONTROL AND BACKFLOW/` — p.22–32 · 1 files
-- `07 SECTION 5 INSTALLATION OF COLD WATER SERVICES/` — p.32–50 · 1 files
-- `08 SECTION 6 FIRE SERVICES/` — p.50–52 · 1 files
-- `09 SECTION 7 IRRIGATION AND LAWN˚WATERING SYSTEMS/` — p.52–58 · 1 files
-- `10 SECTION 8 WATER STORAGE TANKS/` — p.58–67 · 1 files
-- `11 SECTION 9 NON-DRINKING WATER SERVICES/` — p.67–71 · 1 files
-- `12 SECTION 10 WATER FOR SANITARY FLUSHING/` — p.71–77 · 1 files
-- `13 SECTION 11 PUMPS/` — p.77–78 · 1 files
-- `14 SECTION 12 WATER REQUIREMENTS FOR HAEMODIALYSIS/` — p.78–79 · 1 files
-- `15 SECTION 13 INSTALLATION OF WATER METERS/` — p.79–81 · 1 files
-- `16 SECTION 14 INSTALLATION OF WATER SUPPLY SYSTEM F/` — p.81–83 · 1 files
-- `17 SECTION 15 MULTI-UNIT DEVELOPMENTS/` — p.83–84 · 1 files
-- `18 SECTION 16 TESTING AND COMMISSIONING/` — p.84–85 · 1 files
-- `21 APPENDIX C - SIZING METHOD FOR SUPPLY PIPING FOR/` — p.90–99 · 1 files
-- `22 APPENDIX D - SIZING OF PIPING FOR DWELLINGS/` — p.99–102 · 1 files
-- `23 APPENDIX E - EXAMPLES OF POTENTIAL CROSS-CONNECT/` — p.102–105 · 1 files
-- `25 APPENDIX G - STORAGE TANKS-INFLOW AND OVERFLOW/` — p.114–116 · 1 files
-- `26 APPENDIX H - CLEANING AND DISINFECTION OF STORAG/` — p.116–118 · 1 files
-- `27 APPENDIX I - DISINFECTION OF WATER SERVICES/` — p.118–120 · 1 files
-
-`AS 3500/2003/AS 3500.2 Plumbing and drainage - Sanitary plumbing and drainage/`
-- `(document root)` — p.1–164 · 7 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–11 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.11–15 · 1 files
-- `05 SECTION 3 DRAINAGE DESIGN/` — p.15–37 · 1 files
-- `06 SECTION 4 DRAINAGE SYSTEM/` — p.37–60 · 1 files
-- `07 SECTION 5 EXCAVATION BEDDING SUPPORT AND BACKFIL/` — p.60–64 · 1 files
-- `08 SECTION 6 GENERAL DESIGN REQUIREMENTS FOR SANITA/` — p.64–80 · 1 files
-- `09 SECTION 7 FULLY VENTED SYSTEMS AND FULLY VENTED/` — p.80–100 · 1 files
-- `10 SECTION 8 SINGLE STACK SYSTEMS AND SINGLE STACK/` — p.100–128 · 1 files
-- `11 SECTION 9 GENERAL INSTALLATION OF PIPEWORK/` — p.128–138 · 1 files
-- `12 SECTION 10 PUMPED DISCHARGE/` — p.138–142 · 1 files
-- `13 SECTION 11 FIXTURES AND APPLIANCES/` — p.142–149 · 1 files
-- `14 SECTION 12 MULTI-UNIT DEVELOPMENTS/` — p.149–150 · 1 files
-- `15 SECTION 13 TESTING OF SANITARY PLUMBING AND SANI/` — p.150–152 · 1 files
-
-`AS 3500/2003/AS 3500.2-2003 Plumbing and Drainage - Sanitary Plumbing and Drainage Amended/`
-- `(document root)` — p.1–197 · 8 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.10–13 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.13–18 · 1 files
-- `05 SECTION 3 DRAINAGE DESIGN/` — p.18–43 · 1 files
-- `06 SECTION 4 DRAINAGE SYSTEM/` — p.43–69 · 1 files
-- `07 SECTION 5 EXCAVATION BEDDING SUPPORT AND BACKFIL/` — p.69–73 · 1 files
-- `08 SECTION 6 GENERAL DESIGN REQUIREMENTS FOR SANITA/` — p.73–95 · 1 files
-- `09 SECTION 7 FULLY VENTED SYSTEMS AND FULLY VENTED/` — p.95–115 · 1 files
-- `10 SECTION 8 SINGLE STACK SYSTEMS AND SINGLE STACK/` — p.115–143 · 1 files
-- `11 SECTION 9 GENERAL INSTALLATION OF PIPEWORK/` — p.143–160 · 1 files
-- `12 SECTION 10 PUMPED DISCHARGE/` — p.160–165 · 1 files
-- `13 SECTION 11 FIXTURES AND APPLIANCES/` — p.165–174 · 1 files
-- `14 SECTION 12 MULTI-UNIT DEVELOPMENTS/` — p.174–175 · 1 files
-- `15 SECTION 13 TESTING OF SANITARY PLUMBING AND SANI/` — p.175–178 · 1 files
-- `20 APPENDIX E - CONDUCT OF INSPECTIONS BY THE USE O/` — p.192–193 · 1 files
-
-`AS 3500/2003/AS 3500.3 Plumbing and Drainage - Stormwater Drainage/`
-- `(document root)` — p.1–177 · 7 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.8–15 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.15–22 · 1 files
-- `05 SECTION 3 ROOF DRAINAGE SYSTEMS-DESIGN/` — p.22–43 · 1 files
-- `06 SECTION 4 ROOF DRAINAGE SYSTEMS-INSTALLATIONS/` — p.43–55 · 1 files
-- `07 SECTION 5 SURFACE DRAINAGE SYSTEMS-DESIGN/` — p.55–70 · 1 files
-- `09 SECTION 7 SURFACE AND SUBSOIL DRAINAGE SYSTEMS-I/` — p.71–82 · 1 files
-- `10 SECTION 8 SURFACE AND SUBSOIL DRAINAGE SYSTEMS-A/` — p.82–95 · 1 files
-- `11 SECTION 9 PUMPED SYSTEMS/` — p.95–97 · 1 files
-- `12 SECTION 10 SITE TESTING/` — p.97–99 · 1 files
-- `13 APPENDIX A - REFERENCED AND RELATED DOCUMENTS/` — p.99–103 · 1 files
-- `15 APPENDIX C - STORMWATER DRAINAGE INSTALLATION PL/` — p.104–106 · 1 files
-- `16 APPENDIX D - GUIDELINES FOR DETERMINING RAINFALL/` — p.106–108 · 1 files
-- `17 APPENDIX E - RAINFALL INTENSITIES FOR AUSTRALIA-/` — p.108–126 · 1 files
-- `18 APPENDIX F - RAINFALL INTENSITIES FOR NEW ZEALAN/` — p.126–135 · 1 files
-- `19 APPENDIX H - GENERAL METHOD FOR DESIGN OF EAVES/` — p.135–145 · 1 files
-- `21 APPENDIX J - BOX GUTTER SYSTEMS-GENERAL METHOD-E/` — p.154–164 · 1 files
-- `22 APPENDIX K - SURFACE DRAINAGE SYSTEMS-NOMINAL AN/` — p.164–175 · 1 files
-- `24 APPENDIX M - SUBSOIL DRAINAGE SYSTEMS-DESIGN/` — p.177–184 · 1 files
-
-`AS 3500/2003/AS 3500.4 Plumbing and Drainage - Hot water supply systems/`
-- `(document root)` — p.1–130 · 10 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–12 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.12–16 · 1 files
-- `05 SECTION 3 CROSS-CONNECTION AND BACKFLOW PREVENTI/` — p.16–18 · 1 files
-- `06 SECTION 4 INSTALLATION OF COLD AND HEATED WATER/` — p.18–38 · 1 files
-- `07 SECTION 5 INSTALLATION OF WATER HEATERS-GENERAL/` — p.38–66 · 1 files
-- `08 SECTION 6 INSTALLATION OF SOLAR WATER HEATERS/` — p.66–77 · 1 files
-- `09 SECTION 7 ENERGY SOURCES/` — p.77–81 · 1 files
-- `10 SECTION 8 ENERGY EFFICIENCY/` — p.81–93 · 1 files
-- `12 SECTION 10 HEATED WATER SERVICES FOR PEOPLE WITH/` — p.94–95 · 1 files
-- `13 SECTION 11 TESTING AND COMMISSIONING/` — p.95–97 · 1 files
-- `14 SECTION 12 OPERATION AND MAINTENANCE/` — p.97–98 · 1 files
-- `16 APPENDIX B - WATER ANALYSIS/` — p.102–103 · 1 files
-- `20 APPENDIX F - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.106–107 · 1 files
-- `21 APPENDIX G - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.107–110 · 1 files
-- `22 APPENDIX H - SOLAR HOT WATER SYSTEMS SUGGESTED C/` — p.110–115 · 1 files
-- `23 APPENDIX I - ESTIMATION OF SHADING OF COLLECTORS/` — p.115–120 · 1 files
-- `26 APPENDIX L - AUSTRALIAN CLIMATE REGIONS/` — p.130–133 · 1 files
-- `27 APPENDIX M - NEW ZEALAND CLIMATE REGIONS/` — p.133–136 · 1 files
-
-`AS 3500/2003/AS NZS 3500.2-2003 Amdt 3-2010 Plumbing and drainage - Sanitary plumbing and drainage/`
-- `(document root)` — p.1–76 · 5 files
-
-`AS 3500/2015/AS 3500.1-2015/`
-- `(document root)` — p.1–129 · 8 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–12 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.12–16 · 1 files
-- `05 SECTION 3 SIZING OF WATER SERVICES/` — p.16–21 · 1 files
-- `06 SECTION 4 CROSS-CONNECTION CONTROL AND BACKFLOW/` — p.21–31 · 1 files
-- `07 SECTION 5 INSTALLATION OF COLD WATER SERVICES/` — p.31–51 · 1 files
-- `08 SECTION 6 FIRE SERVICES/` — p.51–53 · 1 files
-- `09 SECTION 7 IRRIGATION AND LAWN WATERING SYSTEMS/` — p.53–59 · 1 files
-- `10 SECTION 8 WATER STORAGE TANKS/` — p.59–67 · 1 files
-- `11 SECTION 9 NON-DRINKING WATER SERVICES/` — p.67–72 · 1 files
-- `12 SECTION 10 TREATED GREYWATER SERVICES/` — p.72–73 · 1 files
-- `13 SECTION 11 WATER FOR SANITARY FLUSHING/` — p.73–78 · 1 files
-- `14 SECTION 12 INSTALLATION OF WATER SUPPLY TO SPECI/` — p.78–79 · 1 files
-- `15 SECTION 13 PUMPS/` — p.79–80 · 1 files
-- `16 SECTION 14 WATER REQUIREMENTS FOR HAEMODIALYSIS/` — p.80–81 · 1 files
-- `17 SECTION 15 PROPERTY WATER METERS/` — p.81–82 · 1 files
-- `18 SECTION 16 INSTALLATION OF WATER SUPPLY SYSTEM F/` — p.82–86 · 1 files
-- `19 SECTION 17 MULTI-UNIT DEVELOPMENTS/` — p.86–87 · 1 files
-- `20 SECTION 18 TESTING AND COMMISSIONING/` — p.87–88 · 1 files
-- `24 APPENDIX D - SIZING METHOD FOR SUPPLY PIPING FOR/` — p.94–103 · 1 files
-- `25 APPENDIX E - SIZING OF PIPING FOR DWELLINGS/` — p.103–106 · 1 files
-- `26 APPENDIX F - EXAMPLES OF POTENTIAL CROSS-CONNECT/` — p.106–109 · 1 files
-- `28 APPENDIX H - STORAGE TANKS-INFLOW AND OVERFLOW/` — p.118–120 · 1 files
-- `29 APPENDIX I - CLEANING AND DISINFECTION OF STORAG/` — p.120–122 · 1 files
-- `30 APPENDIX J - DISINFECTION OF WATER SERVICES/` — p.122–123 · 1 files
-
-`AS 3500/2015/AS 3500.2-2015/`
-- `(document root)` — p.1–197 · 8 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–12 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.12–17 · 1 files
-- `05 SECTION 3 DRAINAGE DESIGN/` — p.17–42 · 1 files
-- `06 SECTION 4 DRAINAGE SYSTEM/` — p.42–68 · 1 files
-- `07 SECTION 5 EXCAVATION BEDDING SUPPORT AND BACKFIL/` — p.68–72 · 1 files
-- `08 SECTION 6 GENERAL DESIGN REQUIREMENTS FOR SANITA/` — p.72–92 · 1 files
-- `09 SECTION 7 GREYWATER PLUMBING AND DRAINAGE SYSTEM/` — p.92–94 · 1 files
-- `10 SECTION 8 FULLY VENTED SYSTEMS AND FULLY VENTED/` — p.94–114 · 1 files
-- `11 SECTION 9 SINGLE STACK SYSTEMS AND SINGLE STACK/` — p.114–143 · 1 files
-- `12 SECTION 10 GENERAL INSTALLATION OF PIPEWORK/` — p.143–154 · 1 files
-- `13 SECTION 11 REDUCED VELOCITY AERATOR STACK SYSTEM/` — p.154–160 · 1 files
-- `14 SECTION 12 PUMPED DISCHARGE/` — p.160–164 · 1 files
-- `15 SECTION 13 FIXTURES AND APPLIANCES/` — p.164–172 · 1 files
-- `16 SECTION 14 MULTI-UNIT DEVELOPMENTS/` — p.172–173 · 1 files
-- `17 SECTION 15 TESTING OF SANITARY PLUMBING AND SANI/` — p.173–176 · 1 files
-- `22 APPENDIX E - CONDUCT OF INSPECTIONS BY THE USE O/` — p.190–191 · 1 files
-
-`AS 3500/2015/AS 3500.3-2015/`
-- `(document root)` — p.1–189 · 12 files
-
-`AS 3500/2015/AS 3500.4-2015/`
-- `(document root)` — p.1–129 · 10 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–13 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.13–17 · 1 files
-- `05 SECTION 3 CROSS-CONNECTION AND BACKFLOW PREVENTI/` — p.17–19 · 1 files
-- `06 SECTION 4 INSTALLATION OF COLD AND HEATED WATER/` — p.19–38 · 1 files
-- `07 SECTION 5 INSTALLATION OF WATER HEATERS-GENERAL/` — p.38–63 · 1 files
-- `08 SECTION 6 INSTALLATION OF SOLAR WATER HEATERS/` — p.63–72 · 1 files
-- `09 SECTION 7 UNCONTROLLED HEAT SOURCES/` — p.72–75 · 1 files
-- `10 SECTION 8 ENERGY EFFICIENCY/` — p.75–80 · 1 files
-- `11 SECTION 9 TESTING AND COMMISSIONING/` — p.80–82 · 1 files
-- `13 APPENDIX B - WATER ANALYSIS/` — p.85–86 · 1 files
-- `17 APPENDIX F - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.89–91 · 1 files
-- `18 APPENDIX G - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.91–94 · 1 files
-- `19 APPENDIX H - SOLAR HEATED WATER SUPPLY SYSTEMS-S/` — p.94–99 · 1 files
-- `20 APPENDIX I - ESTIMATION OF SHADING OF COLLECTORS/` — p.99–104 · 1 files
-- `23 APPENDIX L - AUSTRALIAN CLIMATE REGIONS/` — p.119–120 · 1 files
-- `24 APPENDIX M - NEW ZEALAND CLIMATE REGIONS/` — p.120–123 · 1 files
-- `25 APPENDIX N - OPERATION AND MAINTENANCE/` — p.123–124 · 1 files
-
-`AS 3500/2018/3500.1-2018  Plumbing and drainage - Water services-已解锁/`
-- `(document root)` — p.1–129 · 7 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–15 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.15–19 · 1 files
-- `05 SECTION 3 SIZING OF WATER SERVICES/` — p.19–24 · 1 files
-- `06 SECTION 4 CROSS-CONNECTION CONTROL AND BACKFLOW/` — p.24–34 · 1 files
-- `07 SECTION 5 INSTALLATION OF COLD WATER SERVICES/` — p.34–54 · 1 files
-- `08 SECTION 6 FIRE SERVICES/` — p.54–56 · 1 files
-- `09 SECTION 7 IRRIGATION AND LAWN WATERING SYSTEMS/` — p.56–62 · 1 files
-- `10 SECTION 8 WATER STORAGE TANKS/` — p.62–70 · 1 files
-- `11 SECTION 9 NON-DRINKING WATER SERVICES/` — p.70–76 · 1 files
-- `12 SECTION 10 TREATED GREYWATER SERVICES/` — p.76–77 · 1 files
-- `13 SECTION 11 WATER FOR SANITARY FLUSHING/` — p.77–82 · 1 files
-- `14 SECTION 12 INSTALLATION OF WATER SUPPLY TO SPECI/` — p.82–83 · 1 files
-- `15 SECTION 13 PUMPS/` — p.83–84 · 1 files
-- `16 SECTION 14 WATER REQUIREMENTS FOR HAEMODIALYSIS/` — p.84–85 · 1 files
-- `17 SECTION 15 PROPERTY WATER METERS/` — p.85–86 · 1 files
-- `18 SECTION 16 INSTALLATION OF WATER SUPPLY SYSTEM F/` — p.86–90 · 1 files
-- `19 SECTION 17 MULTI-UNIT DEVELOPMENTS/` — p.90–91 · 1 files
-- `20 SECTION 18 TESTING AND COMMISSIONING/` — p.91–92 · 1 files
-- `23 APPENDIX C - SIZING METHOD FOR SUPPLY PIPING FOR/` — p.96–105 · 1 files
-- `24 APPENDIX D - SIZING OF PIPING FOR DWELLINGS/` — p.105–108 · 1 files
-- `25 APPENDIX E - EXAMPLES OF POTENTIAL CROSS-CONNECT/` — p.108–110 · 1 files
-- `27 APPENDIX G - STORAGE TANKS-INFLOW AND OVERFLOW/` — p.119–121 · 1 files
-- `28 APPENDIX H - CLEANING AND DISINFECTION OF STORAG/` — p.121–123 · 1 files
-- `29 APPENDIX I - DISINFECTION OF WATER SERVICES/` — p.123–124 · 1 files
-
-`AS 3500/2018/3500.2-2018_V3  Plumbing and drainage - Sanitary plumbing and drainage-已解锁/`
-- `(document root)` — p.1–225 · 7 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.10–16 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.16–21 · 1 files
-- `05 SECTION 3 DRAINAGE DESIGN/` — p.21–46 · 1 files
-- `06 SECTION 4 DRAINAGE SYSTEM/` — p.46–71 · 1 files
-- `07 SECTION 5 EXCAVATION BEDDING SUPPORT AND BACKFIL/` — p.71–75 · 1 files
-- `08 SECTION 6 GENERAL DESIGN REQUIREMENTS FOR SANITA/` — p.75–96 · 1 files
-- `09 SECTION 7 GREYWATER PLUMBING AND DRAINAGE SYSTEM/` — p.96–98 · 1 files
-- `10 SECTION 8 FULLY VENTED SYSTEMS AND FULLY VENTED/` — p.98–118 · 1 files
-- `11 SECTION 9 SINGLE STACK SYSTEMS AND SINGLE STACK/` — p.118–147 · 1 files
-- `12 SECTION 10 GENERAL INSTALLATION OF PIPEWORK/` — p.147–158 · 1 files
-- `13 SECTION 11 REDUCED VELOCITY AERATOR STACK SYSTEM/` — p.158–164 · 1 files
-- `14 SECTION 12 PUMPED DISCHARGE/` — p.164–168 · 1 files
-- `15 SECTION 13 FIXTURES AND APPLIANCES/` — p.168–176 · 1 files
-- `16 SECTION 14 MULTI-UNIT DEVELOPMENTS/` — p.176–177 · 1 files
-- `17 SECTION 15 TESTING OF SANITARY PLUMBING AND SANI/` — p.177–180 · 1 files
-- `18 SECTION 16 VACUUM DRAINAGE DESIGN AND INSTALLATI/` — p.180–202 · 1 files
-- `22 APPENDIX D - CONDUCT OF INSPECTIONS BY THE USE O/` — p.213–214 · 1 files
-- `23 APPENDIX E - SIZING VACUUM DRAINAGE PIPES AND BU/` — p.214–216 · 1 files
-- `24 APPENDIX F - RENOVATION OF SANITARY PLUMBING AND/` — p.216–219 · 1 files
-
-`AS 3500/2018/3500.3-2018  Plumbing and drainage - Stormwater drainage/`
-- `(document root)` — p.1–193 · 8 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–16 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.16–23 · 1 files
-- `05 SECTION 3 ROOF DRAINAGE SYSTEMS-DESIGN/` — p.23–45 · 1 files
-- `06 SECTION 4 ROOF DRAINAGE SYSTEMS-INSTALLATION/` — p.45–56 · 1 files
-- `07 SECTION 5 SURFACE WATER DRAINAGE SYSTEMS-DESIGN/` — p.56–70 · 1 files
-- `08 SECTION 6 SURFACE AND SUBSOIL DRAINAGE SYSTEMS-I/` — p.70–81 · 1 files
-- `09 SECTION 7 SURFACE WATER AND SUBSOIL DRAINAGE SYS/` — p.81–94 · 1 files
-- `10 SECTION 8 PUMPED SYSTEMS/` — p.94–96 · 1 files
-- `11 SECTION 9 SITE TESTING/` — p.96–98 · 1 files
-- `12 SECTION 10 SIPHONIC DRAINAGE SYSTEMS/` — p.98–101 · 1 files
-- `15 APPENDIX C - STORMWATER DRAINAGE INSTALLATION PL/` — p.105–107 · 1 files
-- `16 APPENDIX D - GUIDELINES FOR DETERMINING RAINFALL/` — p.107–108 · 1 files
-- `17 APPENDIX E - RAINFALL INTENSITIES FOR AUSTRALIA/` — p.108–122 · 1 files
-- `18 APPENDIX F - RAINFALL INTENSITIES FOR NEW ZEALAN/` — p.122–127 · 1 files
-- `19 APPENDIX G - EXAMPLES OF OVERFLOW MEASURES FOR E/` — p.127–130 · 1 files
-- `20 APPENDIX H - GENERAL METHOD FOR DESIGN OF EAVES/` — p.130–140 · 1 files
-- `22 APPENDIX J - BOX GUTTER SYSTEMS-GENERAL METHOD-E/` — p.149–160 · 1 files
-- `23 APPENDIX K - SURFACE WATER DRAINAGE SYSTEMS-NOMI/` — p.160–171 · 1 files
-- `25 APPENDIX M - SUBSOIL DRAINAGE SYSTEMS-DESIGN/` — p.173–178 · 1 files
-- `26 APPENDIX N - GENERAL INFORMATION/` — p.178–183 · 1 files
-- `27 APPENDIX O - OPERATION OF SIPHONIC ROOF DRAINAGE/` — p.183–189 · 1 files
-
-`AS 3500/2018/3500.4-2018  Plumbing and drainage - Heated water services (Amendment 1 included)/`
-- `(document root)` — p.1–153 · 11 files
-- `03 SECTION 1 SCOPE AND GENERAL/` — p.9–18 · 1 files
-- `04 SECTION 2 MATERIALS AND PRODUCTS/` — p.18–22 · 1 files
-- `05 SECTION 3 CROSS-CONNECTION AND BACKFLOW PREVENTI/` — p.22–24 · 1 files
-- `06 SECTION 4 INSTALLATION OF COLD AND HEATED WATER/` — p.24–42 · 1 files
-- `07 SECTION 5 INSTALLATION OF WATER HEATERS-GENERAL/` — p.42–67 · 1 files
-- `08 SECTION 6 INSTALLATION OF SOLAR WATER HEATERS/` — p.67–79 · 1 files
-- `09 SECTION 7 UNCONTROLLED HEAT SOURCES/` — p.79–82 · 1 files
-- `10 SECTION 8 ENERGY EFFICIENCY/` — p.82–87 · 1 files
-- `11 SECTION 9 TESTING AND COMMISSIONING/` — p.87–91 · 1 files
-- `12 SECTION 10 SIZING AND INSTALLATION OF CIRCULATOR/` — p.91–97 · 1 files
-- `13 APPENDIX A - WATER ANALYSIS/` — p.97–98 · 1 files
-- `17 APPENDIX E - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.102–104 · 1 files
-- `18 APPENDIX F - RECOMMENDATIONS FOR THE INSTALLATIO/` — p.104–107 · 1 files
-- `19 APPENDIX G - SOLAR HEATED WATER SUPPLY SYSTEMS-S/` — p.107–112 · 1 files
-- `20 APPENDIX H - ESTIMATION OF SHADING OF COLLECTORS/` — p.112–117 · 1 files
-- `23 APPENDIX K - AUSTRALIAN CLIMATE REGIONS/` — p.132–133 · 1 files
-- `24 APPENDIX L - NEW ZEALAND CLIMATE REGIONS/` — p.133–136 · 1 files
-- `25 APPENDIX M - OPERATION AND MAINTENANCE/` — p.136–137 · 1 files
-- `26 APPENDIX N - PROVISION FOR EXPANSION AND CONTRAC/` — p.137–145 · 1 files
-
-`AS 3500/2018/AS 3500.0 Plumbing and drainage - Glossary of terms/`
-- `(document root)` — p.1–72 · 7 files
-
-`AS 3500/2021/AS NZS 3500.1-2021/`
-- `(document root)` — p.1–132 · 11 files
-- `01 Section 1 Scope and general/` — p.13–16 · 1 files
-- `02 Section 2 Materials and products/` — p.16–23 · 1 files
-- `03 Section 3 Sizing of water services/` — p.23–28 · 1 files
-- `04 Section 4 Cross-connection control and backflow/` — p.28–38 · 1 files
-- `05 Section 5 Installation of cold water services/` — p.38–62 · 2 files
-- `06 Section 6 Fire services/` — p.62–63 · 1 files
-- `07 Section 7 Irrigation and lawn watering systems/` — p.63–69 · 1 files
-- `08 Section 8 Water storage tanks/` — p.69–78 · 1 files
-- `09 Section 9 Non-drinking water services/` — p.78–84 · 1 files
-- `10 Section 10 Treated greywater services/` — p.84–85 · 1 files
-- `11 Section 11 Water for sanitary flushing/` — p.85–90 · 1 files
-- `12 Section 12 Pumps/` — p.90–91 · 1 files
-- `13 Section 13 Water requirements for haemodialysis/` — p.91–92 · 1 files
-- `14 Section 14 Property water meters/` — p.92–94 · 1 files
-- `15 Section 15 Installation of water supply system f/` — p.94–98 · 1 files
-- `16 Section 16 Multi-unit developments/` — p.98–99 · 1 files
-- `17 Section 17 Testing and commissioning/` — p.99–100 · 1 files
-
-`AS 3500/2021/AS NZS 3500.2-2021/`
-- `(document root)` — p.1–238 · 13 files
-- `03 Section 1 Scope and general/` — p.17–20 · 1 files
-- `04 Section 2 Materials and products/` — p.20–27 · 1 files
-- `05 Section 3 Drainage design/` — p.27–53 · 2 files
-- `06 Section 4 Drainage system/` — p.53–79 · 2 files
-- `07 Section 5 Excavation bedding support and backfil/` — p.79–83 · 1 files
-- `08 Section 6 General design requirements for sanita/` — p.83–104 · 1 files
-- `09 Section 7 Greywater plumbing and drainage system/` — p.104–106 · 1 files
-- `10 Section 8 Fully vented systems and fully vented/` — p.106–126 · 1 files
-- `11 Section 9 Single stack systems and single stack/` — p.126–157 · 2 files
-- `12 Section 10 General installation of pipework/` — p.157–168 · 1 files
-- `13 Section 11 Reduced velocity aerator stack system/` — p.168–174 · 1 files
-- `14 Section 12 Pumped discharge/` — p.174–178 · 1 files
-- `15 Section 13 Fixtures and appliances/` — p.178–188 · 1 files
-- `16 Section 14 Multi-unit developments/` — p.188–189 · 1 files
-- `17 Section 15 Testing of sanitary plumbing and sani/` — p.189–192 · 1 files
-- `18 Section 16 Vacuum drainage design and installati/` — p.192–209 · 1 files
-
-`AS 3500/2021/AS NZS 3500.3-2021/`
-- `(document root)` — p.1–202 · 18 files
-- `02 Section 1 Scope and general/` — p.11–18 · 1 files
-- `03 Section 2 Materials and products/` — p.18–25 · 1 files
-- `04 Section 3 Roof drainage systems — Design/` — p.25–52 · 2 files
-- `05 Section 4 Roof drainage systems — Installation/` — p.52–64 · 1 files
-- `06 Section 5 Surface water drainage systems — Desig/` — p.64–78 · 1 files
-- `07 Section 6 Surface and subsoil drainage systems —/` — p.78–90 · 1 files
-- `08 Section 7 Surface water and subsoil drainage sys/` — p.90–103 · 1 files
-- `09 Section 8 Pumped systems/` — p.103–106 · 1 files
-- `10 Section 9 Site Testing/` — p.106–108 · 1 files
-- `11 Section 10 Siphonic drainage systems/` — p.108–111 · 1 files
-
-`AS 3500/2021/AS-NZS_3500.0-2021 Printed Converted to Searchable/`
-- `(document root)` — p.1–136 · 8 files
-
-`AS 3500/2021/AS-NZS_3500.4-2021 Printed Converted to Searchable/`
-- `(document root)` — p.1–156 · 11 files
-
-Drafts use the same layout under their own folders (see Drafts held).
+**Documents with pending-review parts**: 84 documents, by folder: `n0_Web_Reference/` 84. Each file's `audit_status` says which; apply section 8.
 
 **Useful starting points**
-- AS/NZS 3500.2:2021 (sanitary plumbing & drainage): `AS 3500/2021/AS NZS 3500.2-2021/` (chapter folder, 32 files)
+- AS/NZS 3500.2:2021 (sanitary plumbing & drainage): `Australian Standards/AS 3500/2021/AS NZS 3500.2-2021.pdf.md`
 - NSW Note 2/2023 floor waste & fixtures: `n0_Web_Reference/NSW Fair Trading - Building Commission/01-note-2-2023-floor-waste-and-fixture-requirements.md`
 - NSW Note 1/2026 overflow relief gully: `n0_Web_Reference/NSW Fair Trading - Building Commission/02-note-1-2026-overflow-relief-gully-requirements.md`
 - NCC 2025 Vol 3 NSW Schedule C2 (NSW did not adopt the 600 mm cap; only WA did): `n0_Web_Reference/ABCB NCC (ncc.abcb.gov.au)/19-vt3-nsw-c2.md`
 - WA 4.6.2(d) 600 mm (measured to top of grate, not floor level): `n0_Web_Reference/ABCB NCC (ncc.abcb.gov.au)/20-vt3-wa-c2.md`
 - Plumbing Performance Solution route: `n0_Web_Reference/ABCB - Australian Building Codes Board/34-pca-ps-a224.md`
 - Watermark defect report (461 pages): `n2_Technical/Report and inspection examples/Lane Cove Defects Reports/Water Mark Report dated 4 Feb 19.pdf.md`
-- NCC 2025 Volume One (Class 2–9 buildings): `2025/NCC 2025 Volume One/` (chapter folder, 232 files)
-- NCC 2025 Volume Two (Class 1 and 10 buildings): `2025/NCC 2025 Volume Two/` (chapter folder, 92 files)
-- NCC 2025 Volume Three (plumbing and drainage): `2025/NCC 2025 Volume Three/` (chapter folder, 112 files)
+- NCC 2025 Volume One (Class 2–9 buildings): `2025/NCC 2025 Volume One.pdf.md`
+- NCC 2025 Volume Two (Class 1 and 10 buildings): `2025/NCC 2025 Volume Two.pdf.md`
+- NCC 2025 Volume Three (plumbing and drainage): `2025/NCC 2025 Volume Three.pdf.md`
 
-<!-- generated by fidelity adapters 1 for gemini on 2026-11-25 from 2,808 library files; edit adapters/template.md.j2 or adapters/house_rules.yaml, not this file -->
+<!-- generated by fidelity adapters 1 for gemini on 2026-12-02 from 1,594 library files; edit adapters/template.md.j2 or adapters/house_rules.yaml, not this file -->
