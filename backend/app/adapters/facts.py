@@ -191,7 +191,7 @@ def key_editions(lib: dict, series: list) -> list:
             size = best.get("size", 0)
             out.append({"series": s["id"], "title": s.get("title", ""), "edition": ed, "path": best["path"],
                         "size_label": f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{max(1, round(size / 1e3))} KB",
-                        "ocr": "ocr" in best["flags"], "copies": len(ds), "superseded_by": ", ".join(sup),
+                        "ocr": "ocr" in best["flags"], "copies": len(ds), "superseded_by": ", ".join(sup), "keep_old": bool(s.get("keep_old")),
                         "called_up_by": next((d["called_up_by"] for d in ds if d["called_up_by"]), "")})
     return out
 

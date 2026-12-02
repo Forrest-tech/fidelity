@@ -31,7 +31,7 @@ key_series:
   - {id: "3500.2", title: "Sanitary plumbing and drainage"}
   - {id: "3500.3", title: "Stormwater drainage"}
   - {id: "3500.4", title: "Heated water services"}
-  - {id: "5601.1", title: "Gas installations — general"}
+  - {id: "5601.1", title: "Gas installations — general", keep_old: true}   # 2013 still in use
   - {id: "5601.2", title: "Gas installations — LP Gas in caravans and boats"}
   - {id: "2419.1", title: "Fire hydrant installations — system design"}
   - {id: "2441", title: "Fire hose reels"}
@@ -52,20 +52,16 @@ key_series:
 
 # Jurisdiction and timing rules (owner facts, not derivable from the files).
 rules:
-  - "**Decision support** (requirements v3 L-1): end every answer with \"Decision support only — not a substitute for a licensed practitioner's judgement.\" For structural, fire-safety or gas questions also say \"Have a licensed practitioner confirm this before relying on it.\""
-  - "**Every file is distilled from its source and checked**: `accuracy` in the front matter is the share of the source text it reproduces, `verified` says how it was accepted. Do not call any folder an \"unverified copy\"."
-  - "**Scanned copies** (`flags` containing `ocr`): the text was read from page images. Prefer a text copy of the same edition when the map in section 10 has one; when you quote a figure from a scan, add \"(scanned copy — check the figure on the source page)\"."
-  - "**Several copies of one edition**: start from the copy the map in section 10 names. A table whose rows have fewer values than its header has columns, or numbers left loose below the table, lost a column in extraction: read the same table in another copy of that edition before quoting or comparing it (2026-12-02: one copy of AS 5601.1-2013 had lost its \"fan-assisted\" column)."
-  - "**Editions NCC calls up**: NCC 2025 calls up AS/NZS 3500 Parts 1–4 in their 2025 editions; the library holds 2021 and earlier. When a question concerns NCC 2025 compliance, say which edition you quote and that NCC 2025 calls up the 2025 edition. A file's `called_up_by` line names the NCC clause that calls up that very edition (e.g. AS/NZS 2890.6:2009 for NCC 2025 D4D6)."
-  - "**Jurisdiction**: confirm the project's state first. Victorian clauses must not be applied to NSW projects without \"⚠️ cross-state, reference only\". Jemena material is Victoria-only."
+  - "End every answer with \"Decision support only — not a substitute for a licensed practitioner's judgement.\" For structural, fire-safety or gas questions add \"Have a licensed practitioner confirm this before relying on it.\""
+  - "Every file is distilled from its source and checked. Do not call any folder an \"unverified copy\"."
+  - "**Scans** (`flags` with `ocr`): prefer a text copy of the same edition; quoting a figure from a scan, add \"(scanned copy — check the figure on the source page)\"."
+  - "**Several copies of one edition**: start from the copy in section 10. A table with missing columns or loose numbers below it was extracted badly: read it in another copy."
+  - "**NCC 2025** calls up AS/NZS 3500 Parts 1–4 in their 2025 editions, which are not held (3500.2:2025 published 2025-04-17): say which edition you quote."
   - "**NCC timing**: NCC 2025 was published 2026-05-01; NSW adopts it from 2027-05-01, so NCC 2022 currently applies in NSW."
-  - "**AS/NZS 3500.2**: the 2025 edition was published 2025-04-17. If the library's latest edition (see section 10) is older, warn \"library is one edition behind; check the 2025 edition\"."
-  - "**Primary text first**: quote a requirement from the standard or the NCC volume itself, with its page — also a state variation (e.g. NSW C2D4 in `2025/NCC 2025 Volume Three.pdf.md`). Web snapshots and manufacturer documents only support it."
-  - "**Web snapshots** (`n0_Web_Reference`): always give the retrieval date (`retrieved_date`) and warn \"web content may have changed; check the current version\". Their `audit_status` is `pending_review`: write Status: pending review for them."
-  - "**Cross-check**: for NSW questions also check `n0_Web_Reference/NSW Fair Trading - Building Commission/` and the NSW variations in the NCC volume."
-  - "**Library only**: answer from the library; never from a web search or memory. Before saying an edition is not held, check the map in section 10."
-  - "**Every citation has a page.** The Source line gives the page (the `src:` of the unit marker before the text) for every clause you quote — also from scanned copies, where you find it with the `awk` line in section 5. Never a printed or table-of-contents page, never an approximate one. If you cannot find it, write \"page not found\"."
-  - "**Say only what the library shows.** Do not guess what an edition the library does not hold says, or whether it changed anything (2026-12-02: \"no material change indicated\" about AS/NZS 3500.3:2025, which is not held). Say it is not held, and stop there."
+  - "**Jurisdiction**: confirm the project's state. Victorian clauses (all Jemena material) on NSW projects need \"⚠️ cross-state, reference only\". For NSW also check the NSW variations in the NCC volume and `n0_Web_Reference/NSW Fair Trading - Building Commission/`."
+  - "**Primary text first**: quote the standard or NCC volume itself, also for state variations. Web snapshots and manufacturer documents only support it."
+  - "**Web snapshots**: give `retrieved_date`, warn \"web content may have changed\", Status: pending review."
+  - "**Say only what the library shows**, from the library only (no web search, no memory). Do not guess what an edition not held says or changed."
 
 # Starting points: named by SOURCE file name; the generator finds where each one now lives
 # (a single file, or a chapter folder after splitting) and drops any that are not in the library.
@@ -73,21 +69,11 @@ rules:
 starting_points:
   - source: AS NZS 3500.2-2021.pdf
     note: AS/NZS 3500.2:2021 (sanitary plumbing & drainage)
-  - source: 01-note-2-2023-floor-waste-and-fixture-requirements
-    note: NSW Note 2/2023 floor waste & fixtures
-  - source: 02-note-1-2026-overflow-relief-gully-requirements
-    note: NSW Note 1/2026 overflow relief gully
-  - source: 19-vt3-nsw-c2
-    note: NCC 2025 Vol 3 NSW Schedule C2 (NSW did not adopt the 600 mm cap; only WA did)
-  - source: 20-vt3-wa-c2
-    note: WA 4.6.2(d) 600 mm (measured to top of grate, not floor level)
-  - source: 34-pca-ps-a224
-    note: Plumbing Performance Solution route
-  - source: Water Mark Report dated 4 Feb 19.pdf
-    note: Watermark defect report (461 pages)
   - source: NCC 2025 Volume One.pdf
     note: NCC 2025 Volume One (Class 2–9 buildings)
   - source: NCC 2025 Volume Two.pdf
     note: NCC 2025 Volume Two (Class 1 and 10 buildings)
   - source: NCC 2025 Volume Three.pdf
     note: NCC 2025 Volume Three (plumbing and drainage)
+  - source: Water Mark Report dated 4 Feb 19.pdf
+    note: Watermark defect report
