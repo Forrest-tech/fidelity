@@ -5,7 +5,7 @@ description: AU compliance knowledge base (plumbing, drainage, fire, NCC, AS/NZS
 
 > Default knowledge-base root: `/Library_Installation`. If the user names a different folder in the chat, use that instead. Apply section 0 silently on the first compliance question (no separate ready message needed).
 >
-> **Every answer ends with the six-line block of section 2** (Answer, Source, Status, Edition, Note, Saved). The Edition line says **SUPERSEDED by …** whenever the file you quote is an older edition.
+> **Every answer ends with the seven-line block of section 2** (Answer, Source, Read, Status, Edition, Note, Saved). The Edition line says **SUPERSEDED by …** whenever the file you quote is an older edition.
 
 ## 0. Set-up (once per chat, on the first compliance question)
 1. **Knowledge-base root (`<root>`)** = the Dropbox folder path the user gave in the start-up message
@@ -34,6 +34,7 @@ description: AU compliance knowledge base (plumbing, drainage, fire, NCC, AS/NZS
 ```
 Answer:   <answer based on the library text>
 Source:   <file path>, <clause>, <page or section>
+Read:     <file name> — downloaded and searched, <size> bytes / fetched whole (small file)
 Status:   verified / pending review
 Edition:  <standard and year> — current, or SUPERSEDED by <newer edition>; Jurisdiction: <NSW / VIC / national>
 Note:     Decision support only — not a substitute for a licensed practitioner's judgement.
@@ -42,7 +43,9 @@ Note:     Decision support only — not a substitute for a licensed practitioner
 Every line is required, in this order. **Edition** comes from the file's front matter: when `edition_status` is
 `superseded`, write "SUPERSEDED by" and the `superseded_by` edition — also when the user asked for that older edition.
 For web snapshots add: `Web reference: <organisation> — <page title> / URL / retrieved <date> ⚠️ may have changed`.
-When nothing is found: `Answer: Not found in the knowledge base. Searched: <terms>`.
+**Read** names every file the answer rests on and how you read it; take the size from `wc -c` on the downloaded
+file. Never write "downloaded" for a file you did not download.
+When nothing is found: `Answer: Not found in the knowledge base. Searched: <terms>. Downloaded: <files>`.
 
 ## 3. Save every answer
 After **each** answer, create a new file in `<logs>`:
@@ -106,7 +109,15 @@ after a fetch). For every file over 100 KB, and for every file in `Australian St
 3. find the page of a hit at line L with `awk -v L=<L> 'NR<=L && /<!-- unit:/{u=$0} NR==L{print u; exit}' f.md` —
    the `src:` value in that marker is the page.
 Only web snapshots (`n0_Web_Reference/`) and other files under 100 KB may be fetched whole. Never answer "not found"
-from a fetched text that may have been cut off: download the file and search it first.
+from a fetched text that may have been cut off.
+
+**Not found? Download and search again before you say so.** If anything asked for is missing:
+1. choose the file: the one the map in section 10 names for that standard and edition; for other documents, the ones
+   whose file names carry the standard number or topic word;
+2. download it (even if you fetched it already) and search the whole file, by clause number and by two or three
+   different words from the question;
+3. still missing: download the next copy of that edition, or the next candidate file, and search it.
+Only then answer "Not found", naming the files you downloaded.
 
 ## 6. Reading a file and citing it
 - **Front matter** (top of each file): `document`, `chapter`, `pages`, `clauses`, `status`, `edition_status`,

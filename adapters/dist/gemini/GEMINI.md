@@ -2,7 +2,7 @@
 
 > Default knowledge-base root: `/Library_Installation`. If the user names a different folder in the chat, use that instead. Apply section 0 silently on the first compliance question (no separate ready message needed).
 >
-> **Every answer ends with the six-line block of section 2** (Answer, Source, Status, Edition, Note, Saved). The Edition line says **SUPERSEDED by …** whenever the file you quote is an older edition.
+> **Every answer ends with the seven-line block of section 2** (Answer, Source, Read, Status, Edition, Note, Saved). The Edition line says **SUPERSEDED by …** whenever the file you quote is an older edition.
 
 ## 0. Set-up (once per chat, on the first compliance question)
 1. **Knowledge-base root (`<root>`)** = the current working folder (a synced copy of `/Library_Installation`; it contains `Md_Library/`).
@@ -29,6 +29,7 @@
 ```
 Answer:   <answer based on the library text>
 Source:   <file path>, <clause>, <page or section>
+Read:     <file name> — downloaded and searched, <size> bytes / fetched whole (small file)
 Status:   verified / pending review
 Edition:  <standard and year> — current, or SUPERSEDED by <newer edition>; Jurisdiction: <NSW / VIC / national>
 Note:     Decision support only — not a substitute for a licensed practitioner's judgement.
@@ -37,7 +38,9 @@ Note:     Decision support only — not a substitute for a licensed practitioner
 Every line is required, in this order. **Edition** comes from the file's front matter: when `edition_status` is
 `superseded`, write "SUPERSEDED by" and the `superseded_by` edition — also when the user asked for that older edition.
 For web snapshots add: `Web reference: <organisation> — <page title> / URL / retrieved <date> ⚠️ may have changed`.
-When nothing is found: `Answer: Not found in the knowledge base. Searched: <terms>`.
+**Read** names every file the answer rests on and how you read it; take the size from `wc -c` on the downloaded
+file. Never write "downloaded" for a file you did not download.
+When nothing is found: `Answer: Not found in the knowledge base. Searched: <terms>. Downloaded: <files>`.
 
 ## 3. Save every answer
 After **each** answer, create a new file in `<logs>`:

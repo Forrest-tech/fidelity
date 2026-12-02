@@ -196,6 +196,8 @@ def test_the_map_names_the_best_copy_of_each_edition_and_the_drawings_folder_is_
     # standards are never read with the connector's fetch, which cuts large files off (owner, 2026-12-02: keep one
     # file per document; the skill makes Grok download and search instead)
     assert "standards and NCC volumes never with fetch" in g and "download it with a command" in g
+    assert "Download and search again before you say so" in g and "\nRead:     <file name>" in g
+    assert "seven-line block" in g and "six-line" not in g
     assert "`_Drawings and pictures/` — 1 files" in g and "never a rule" in g
     assert "unverified copy\"." in g and "Do not call any folder" in g     # the old "(unverified copy)" rule is gone
     assert "Job 003" not in g
