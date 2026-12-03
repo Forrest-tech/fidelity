@@ -60,7 +60,7 @@ deploy/docker/fidelity.env
 .preview-dist/
 .preview-shots/
 
-# Docker backup copies when FIDELITY_BACKUP_HOST_DIR is not set
+# Docker backup copies (kept in a volume now; this line is only for an old ./backups folder)
 backups/
 local-input/
 
