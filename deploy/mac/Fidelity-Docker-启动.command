@@ -83,13 +83,8 @@ FIDELITY_VISUAL_SAMPLES=3
 EOF
 fi
 
-# backups: every daily backup is also copied to a folder beside the project folder on this Mac (outside the Docker volumes).
-# Default: <parent of the project folder>/FidelityBackups (2026-12-03: was ~/FidelityBackups). FIDELITY_BACKUP_HOST_DIR overrides it.
-# cd -P resolves a symlinked project folder first, so the backup folder sits next to the real project folder.
-BACKUP_HOST_DIR="${FIDELITY_BACKUP_HOST_DIR:-$(cd -P "$ROOT/.." && pwd)/FidelityBackups}"
-mkdir -p "$BACKUP_HOST_DIR"
-grep -q '^FIDELITY_BACKUP_COPY_DIR=' deploy/docker/fidelity.env || echo 'FIDELITY_BACKUP_COPY_DIR=/backup-copies' >> deploy/docker/fidelity.env
-export FIDELITY_BACKUP_HOST_DIR="$BACKUP_HOST_DIR"
+# 2026-12-03: the copy of each daily backup to a second folder was removed (owner). Old settings are cleared here.
+sed -i '' '/^FIDELITY_BACKUP_COPY_DIR=/d' deploy/docker/fidelity.env
 # folders of this computer can be a room's input: the home folder is shown to the container read-only
 export FIDELITY_LOCAL_HOST_DIR="${HOME}"
 
