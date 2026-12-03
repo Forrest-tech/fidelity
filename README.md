@@ -1,362 +1,209 @@
-# Fidelity · 转换保真度评测系统
+# Fidelity · 文档蒸馏与知识库系统 / Document Distillation and Knowledge Base
 
-> **Fidelity**（保真度）衡量的是"转换有没有失真"。本系统对「原始文档 → Markdown 转换产物」
-> 做**自动比对评分 + 人工复核 + 可信度标记**，让知识库检索只采信可信内容。
-
-针对的是这样一个现实问题：文档被转换成 Markdown 后，**你无法再确认转换是否忠实**。
-OCR 会把 `25mm` 认成 `2Smm`，表格会被重复展开，某些专有格式干脆什么都没提取出来。
-本系统把这些"看不见的失真"变成**可量化、可复核、可追溯**的结论。
-
-> **命名说明**：早期版本叫 "QA-Platform / 转换质检"。但「质检」暗示检查一个已完成的产物，
-> 而这套系统真正在做的事是**拿源文件与转换产物逐行对账**——很多文件的正确结论是
-> 「存疑待人工确认」，而非「通过/失败」。故更名为 Fidelity（保真度）。
+[中文](#中文) · [English](#english)
 
 ---
 
-## 一、它解决什么问题
+## 中文
 
-| 能力 | 说明 |
+### 简介
+
+Fidelity 把公司的源文档（澳大利亚/新西兰标准、NCC、图纸、扫描件、Office 文件、邮件等）转换为 Markdown，供 Grok 等 AI 聊天工具检索。AI 回答技术问题时引用**精确的条款和页码**，每个发布的文件都经过准确率校验（目标 ≥ 99%）。
+
+- **源文件只读**：系统从不修改输入文件夹。写入只发生在输出文件夹，且输出文件夹必须位于输入之外。
+- **可追溯**：回答引用的是原始 PDF 的路径和页码，而不是 `.md` 副本。
+
+### 主要功能
+
+| 功能 | 说明 |
 |---|---|
-| **自动评分** | 0.5×词级内容覆盖率 + 0.5×数字保真率 → 0–100 分 |
-| **数字保真检测** | 专抓 OCR 数字错误（`25mm`→`2Smm`）、千分位错写（`1,000`→`1.000`） |
-| **左右分栏比对** | **左栏恒为源文件原貌**，md 能在源文件上找到的内容**两侧同时标绿** |
-| **源文件绿色高亮** | 把对齐结果反查成页面坐标，直接在 PDF 渲染图上叠加高亮框 |
-| **原目录结构侧栏** | 按源目录层级逐层点入，目录级状态计数，一眼看出哪个文件夹没审完 |
-| **字数统计** | 源文/Markdown 的字符数与字数（CJK 按字 + 拉丁按词） |
-| **原文件预览** | 13 种格式：PDF、图片、CAD、Word、Excel、PPT、邮件、压缩包、纯文本 |
-| **格式专用算法** | 每种格式走最合适的处理器，而非一个模型打天下 |
-| **受管审核人** | 审核人来自名单而非自由输入，杜绝同一人在审计日志里裂成多个身份 |
-| **可信度标记** | 人工判"一致" + 自动分 ≥80 → 标记为可信，供检索层采信 |
+| 多种输入来源 | Dropbox 文件夹或共享链接（包括他人分享的链接）、Google Drive 文件夹、本机文件夹（只读挂载进 Docker） |
+| 多种格式 | PDF（文本层；扫描件用 OCR）、图片、Word、Excel（含旧版 .xls）、PowerPoint、邮件（.msg/.eml，含附件）、HTML/Markdown、纯文本、CSV、旧版 .doc、DXF 图纸 |
+| 压缩包 | zip、7z、tar 解压后，其中每个文档单独蒸馏；有密码或损坏的压缩包会注明原因 |
+| 扫描件 OCR | RapidOCR 与 Tesseract 双引擎识别，以两者的一致率作为可信度指标 |
+| 逐页复核 | Compare & review 页面逐页比对源文件与 Markdown；准确率达到阈值的文件可以一键接受 |
+| 数字与规则检查 | 数字差异、规则检查作为复核提示，只供人工查看，不单独阻止发布 |
+| 发布与回滚 | 新文件直接入库；替换文件先暂存再切换；旧版本保留，可由管理员回滚 |
+| 修正规则 | 人工确认的修正可以成为同系列文件的规则，可按文件撤销或关闭 |
+| 版本处理 | 旧版本在库中标明已被替代，同一版本只发布最佳副本 |
+| 运行控制 | 断点续跑（未变化的文件跳过、下载可续传）、断网后等待、暂停/继续、按需分配 CPU 核数、房间队列调整 |
+| 用户与权限 | 查看者、审核人、管理员三种角色；新账户需管理员批准；关键操作有审计日志 |
+| 知识库输出 | 统一的 front matter 和页码标记；大文档按章节拆分；标准条款的交叉引用；输出目录与源目录结构一致；生成 Grok 技能包 |
+| 界面 | 中英文双语，适配手机、平板和桌面宽度，并通过无障碍检查 |
 
-### 界面结构（三段式）
+### 工作流程
 
-```
-┌─ 顶栏 ────────── 数据源 · 批量评测 · 待决定 · 审核人下拉 + 配置 ─┐
-├─ 统计行 ──────── 已评测/平均分/未审/可信/待复核/差异大（可点击筛选）─┤
-├─ 提示行 ──────── 操作结果、失败原因（独立成行，不挤在工具条里）────┤
-├─ 侧栏 ──┬─ 工作区 ────────────────────────────────────────────┤
-│ 原目录树 │ 文件头（路径/保真度/字数）· 工具条（高亮开关/只看差异）│
-│ 状态计数 │ ┌─ 左：源文件 ────┬─ 右：入库 .md ─────────┐        │
-│ 搜索筛选 │ │ PDF 渲染图      │ 逐行，绿=两侧一致      │        │
-│         │ │ + 绿色高亮框 ◀──┼─▶ 红=多出 琥珀=OCR改写  │        │
-│         │ │ 页码导航/图例   │ 点行尾 P7 → 左栏跳该页 │        │
-│         │ └─────────────────┴───────────────────────┘        │
-│         ├─ 裁决条 ── 一致/差异大/不接受 · 审核人 · 备注 ─────┤
-└─────────┴──────────────────────────────────────────────────────┘
-```
+1. **建房间（Room）**：选择输入来源和输出文件夹，设置准确率阈值（默认 99%）。
+2. **蒸馏**：按文件类型分诊，用文本层提取、OCR 或图纸处理方式读取，生成结构化 Markdown 并做校验。
+3. **复核**：在 Compare & review 页面核对不达标或需要查看的文件。
+4. **发布**：接受后写入知识库（Md_Library），并生成编号的发布说明。
 
-### 关键设计：左栏为什么必须"一直是源文件"
+### 快速开始（Mac + Docker）
 
-用户要判断的是"md 转换得对不对"，而**唯一可信的参照是原件**。
-早期版本左栏显示的是"整理过的文本视图"，于是出现一个致命问题：
-右栏一片绿色，用户却无法确认"这行绿色在原件上到底指哪一块"。
+1. 安装并启动 Docker Desktop。
+2. 克隆仓库：
 
-因此左栏恒为源文件渲染图/表格/文本，并把对齐结果**反查成页面坐标**
-（`GET /api/marks`，归一化到 0..1，含旋转变换修正）叠在图上。
-点右栏任意一行的页码，左栏跳到对应页 —— 两侧指向同一段内容，颜色一致才算数。
+   ```bash
+   git clone https://github.com/Forrest-tech/fidelity.git
+   ```
 
-### 关键设计：假差异必须为零
+3. 双击 `deploy/mac/Fidelity-Docker-启动.command`。它会拉取 `main`、在本机原生构建镜像、启动容器，并打开 http://127.0.0.1:8000。
+4. 停止服务：双击 `deploy/mac/Fidelity-Docker-停止.command`。
 
-源文 `600X600 ACCESS CHAMBER` 与 md `- 600X600 ACCESS CHAMBER` 内容完全一致，
-但 md 多了一个列表符 `-`。早期版本把它判成差异，在界面上刷出满屏红色 ——
-**这会让整个质检结论失真**。因此系统剥离所有纯排版标记（列表符、标题井号、强调符、
-表格竖线、front-matter、HTML 注释）。
+数据保存在 Docker 数据卷 `fidelity-data` 和 `fidelity-appdata` 中。每日备份也保存在 Docker 中。
 
-但有些东西**故意不剥**，因为剥了会丢真实内容：
+### 开发环境
 
-| 保留 | 原因 |
-|---|---|
-| `12) Check the cover` | 右括号编号在技术规范里是真实条款号 |
-| `A_B_C` / `2_5` | 下划线在技术文档极常见，剥会破坏内容 |
-| `2.5m` | 是尺寸，不是"第 2 项"列表 |
+- **后端**：FastAPI（Python），代码在 `backend/`。依赖见 `backend/requirements.txt`，用 uvicorn 启动。
+- **前端**：React + Ant Design，代码在 `web/`。Node 版本固定在 `web/.nvmrc`（Node 24）。
+- **本机开发**：`deploy/mac/install.sh` 安装依赖，`deploy/mac/run.sh` 启动应用。
+- **独立的测试服务器**：设置 `FIDELITY_DATA_DIR=<目录>`，服务器和它启动的运行都会使用一个全新安装的独立数据目录。
 
----
+### 测试
 
-## 二、快速开始
-
-### 前置要求
-- **Python 3.11+**（开发环境 3.13）
-- **Node.js 18+**（仅构建前端时需要）
-- **Windows / macOS / Linux** 均可；DWG 支持在 Windows 上最完整
-
-### 1. 安装后端依赖
-
-```bash
-cd fidelity/backend
-python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
-source .venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-### 2. 启动后端
-
-```bash
-cd fidelity/backend
-python -m scripts.serve
-```
-
-首次运行会自动创建 `data/trust.db`（评测数据库）。
-
-| 情况 | 行为 | 退出码 |
+| 层级 | 工具 | 位置 |
 |---|---|---|
-| 正常启动 | `http://127.0.0.1:8000` | — |
-| **已有实例在运行** | 打印提示并安静退出 | **0** |
-| 端口被其它程序占用 | 明确报错，提示换端口 | 2 |
+| 后端单元与集成测试 | pytest（SQLite 与 PostgreSQL） | `backend/tests` |
+| 前端单元测试 | vitest | `web/src/test` |
+| 端到端与无障碍测试 | Playwright | `web/e2e` |
+| Docker 端到端 | 在镜像内以新安装方式蒸馏文本 PDF、受版权保护的 PDF 和扫描件 | `backend/scripts/docker_distill_e2e.py` |
 
-> **单实例保护**：`data/server.lock` 记录持有者 PID + 心跳（90 秒过期）。
-> 第二个实例既不会启动 worker，也不会把第一个实例正在跑的任务误标为"已中断"。
-> 这解决了此前反复出现的"任务莫名 Failed"问题。
+CI 在每个 PR 上运行以上测试，并检查密钥泄露（gitleaks）。
 
-### 3. 配置知识库路径
+### 代码结构
 
-编辑 `backend/data/config.json`：
-
-```json
-{
-  "sources": [
-    {
-      "id": "n2",
-      "name": "我的合规库",
-      "src_root": "C:/path/to/原始文档目录",
-      "md_root":  "C:/path/to/Markdown目录",
-      "enabled": true
-    }
-  ]
-}
-```
-
-改完后重启服务。可配置多组 `sources`。
-
-### 4. 构建前端（可选）
-
-```bash
-cd fidelity/web
-npm install
-npm run build      # 产物在 web/dist
-```
-
-后端会直接托管 `web/dist`，构建后访问 `http://127.0.0.1:8000` 即是完整界面。
-开发模式用 `npm run dev`（热更新）。
-
-> **注意**：`web/dist` 不存在时后端**不会报错**，只是不挂载前端 ——
-> 此时 `http://127.0.0.1:8000/` 返回 404，API 接口（`/api/*`）仍正常可用。
-> 这是有意设计：后端可独立跑批处理，不强制依赖前端构建产物。
-
-### 5. 运行批量评测
-
-在界面点击「批量评测」，或调用 API：
-
-```bash
-# 增量评测（默认）：只跑尚未评测过的文件
-curl -X POST "http://127.0.0.1:8000/api/batch"
-
-# 全量重跑：忽略已有结果，全部重新评测
-curl -X POST "http://127.0.0.1:8000/api/batch?mode=force"
-
-# 只补跑此前被延后的大文件
-curl -X POST "http://127.0.0.1:8000/api/batch?mode=defer"
-```
-
-`mode` 取值：`all`（增量，默认）/ `force`（全量重跑）/ `defer`（只补跑延后项）。
-`defer_mb` / `defer_sec` 可覆盖延后阈值（0 表示沿用模式默认值）。
-
-接口返回 `{"job_id": "..."}`，用进度查询接口跟踪：
-
-```bash
-curl "http://127.0.0.1:8000/api/job/<job_id>"
-```
-
----
-
-## 三、DWG 支持（可选）
-
-DWG 是专有二进制格式，需要外部转换器。系统按以下顺序自动探测：
-
-1. `fidelity/tools/libredwg/dwg2dxf.exe` ← **推荐，随项目放置于此**
-2. 工作区级 `tools/libredwg/`
-3. 项目级 `tools/libredwg/`
-4. `C:\tools\libredwg`、`C:\Program Files\libredwg`
-5. 系统 `PATH`
-
-**没有转换器时**：DWG 文件会明确标注"DWG 需要转换器"并进入人工决定队列 ——
-**不会静默伪装成"这个文件没有内容"**。
-
-获取 LibreDWG（GNU，官方提供 win64 便携版）：https://www.gnu.org/software/libredwg/
-解压后把 `dwg2dxf.exe` 等文件放入 `tools/libredwg/` 即可。
-
-> 该二进制共 51MB，**不随本仓库分发**（`.gitignore` 已排除），请按上述链接单独获取。
-
----
-
-## 四、测试
-
-```bash
-cd fidelity/backend
-python scripts/run_all_tests.py
-```
-
-共 **442 项**：
-
-| 套件 | 项数 | 覆盖内容 |
-|---|---|---|
-| `unit_tests.py` | 148 | 归一化、md 伪影剥离（含「故意不剥」反例）、行对齐四态、数字保真、覆盖率、评分公式、字数、重复检测、分页、性能红线、并发安全、**源文行→页码映射不变量**、**审核人名单身份唯一性** |
-| `test_router.py` | 91 | 扩展名分诊、不支持格式降级、缺失文件优雅降级、CAD 人工确认标记、DWG 临时目录清理（含**用户文件不被误删**的回归）、**OCR 单页硬超时**、**单实例锁的宿主钩子健壮性** |
-| `ui_contract_check.py` | 203 | API↔UI 契约一致性（**需服务已在 8000 运行**）：目录树层级与计数自洽、**align/md 下标一致性**、**marks 坐标归一化**、**审核人受管与裁决强制校验**、**撤销裁决不留幽灵记录**、**大文件不得静默丢行**（含源码级防回归） |
-
-单跑某套：`python scripts/unit_tests.py`
-
-> `ui_contract_check.py` 会**先记住原状态、测完原样还原**，且拒绝删除最后一位审核人。
-> 它不会在你的审计日志里留下假裁决或临时身份 —— 这一点本身也有断言守着。
-
-### Windows 一键启动
-
-```
-双击 启动.bat
-```
-
-它会依次：找项目内 `.venv`（**不会**往系统 Python 装包）→ 首次运行时
-`pip install` + `npm run build` → 启动后端并自动打开浏览器。
-重复双击不会重复启动：服务已在跑时只提示地址并退出 0。
-
-### 性能红线（测试中已锁定）
-
-| 场景 | 实测 | 红线 |
-|---|---|---|
-| 5,000 行 vs 5,000 行（全部错位，最坏情况） | 0.22s | < 3s |
-| 20,000 行全等 | 0.20s | < 3s |
-| 并发 8 线程对齐 | 无异常 | 不报错 |
-
-对齐算法是 O(n)（归一化行哈希 + 倒排索引 + token 级 Dice 系数），
-**不使用 `difflib.SequenceMatcher`**（O(n²)，历史上在 200 页 PDF 上跑十几万次，
-把请求拖到 2 分钟以上直接超时）。
-
----
-
-## 五、架构
-
-```
-fidelity/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              FastAPI 入口 + 单实例守卫
-│   │   ├── instance.py          PID + 心跳的所有权锁
-│   │   ├── config.py            配置 + 审核人名单（一人一身份）
-│   │   ├── db.py                SQLite 访问（WAL + 重试）
-│   │   ├── domain/
-│   │   │   ├── compare.py       ★ 核心算法：归一化/对齐/评分/字数
-│   │   │   └── trust.py         可信度、判定、审计、字数统计
-│   │   ├── ingest/
-│   │   │   ├── format_router.py ★ 格式分诊与引擎选择
-│   │   │   ├── locate.py        ★ 源文行→页码→页内坐标（左栏高亮）
-│   │   │   ├── ocr.py           RapidOCR + 置信度 + 预算控制
-│   │   │   ├── cad.py           LibreDWG → DXF → ezdxf
-│   │   │   ├── parsers.py       PDF/Office/Msg 解析
-│   │   │   ├── preview.py       13 种格式预览渲染
-│   │   │   ├── reconvert.py     打捞产物重转换
-│   │   │   └── zip_handler.py   压缩包递归解包
-│   │   ├── jobs/                SQLite 异步任务队列
-│   │   └── api/routes.py        HTTP 接口
-│   ├── scripts/                 测试与运维脚本
-│   └── data/                    ⚠️ 运行时生成，已 gitignore
-└── web/src/
-    ├── App.tsx                  三段式外壳（顶栏/统计行/主体）
-    ├── styles.css               设计系统（色板/间距/阴影/语义色）
-    ├── api.ts  types.ts         接口层与类型
-    └── components/
-        ├── FileTree.tsx         原目录结构侧栏（递归/计数/搜索）
-        ├── SourcePane.tsx       左栏：源文件 + 绿色高亮叠加
-        ├── MdPane.tsx           右栏：md 逐行着色 + 页码跳转
-        ├── ReviewerPanel.tsx    审核人配置（增删改/工作量）
-        ├── DecisionsPanel.tsx   人工决定队列
-        ├── SalvagePanel.tsx     需重新转换清单
-        ├── SourceManager.tsx    数据源管理
-        └── FolderPicker.tsx     目录选择
-```
-
-### 关键接口
-
-| 接口 | 用途 |
+| 路径 | 内容 |
 |---|---|
-| `GET /api/tree` | 原目录结构树（保留层级 + 目录级状态计数 + 搜索/筛选） |
-| `GET /api/align` | md 逐行状态 + 对应源文页码。**只返状态不返正文**，且 `status[i]` 与 `/api/md` 的 `lines[i]` 同下标 |
-| `GET /api/marks` | 源文件该页每行的归一化坐标（0..1）+ 命中状态，供左栏叠加高亮 |
-| `GET/POST/DELETE /api/reviewers` | 审核人受管名单 + 每人工作量统计 |
-| `GET /api/stats` | 总览。`by_state` **始终含全部 5 个状态**（含 0），否则界面卡片会整个消失 |
+| `backend/app/distill/` | 蒸馏流水线：分诊、提取、OCR、结构化、校验、发布 |
+| `backend/app/jobs/` | 任务队列、容量控制、房间 |
+| `backend/app/api/` | HTTP 接口 |
+| `backend/app/auth/` | 登录、会话与权限 |
+| `backend/app/ai/` | AI 辅助功能 |
+| `web/src/pages/` | 页面，如 `DistillPage.tsx`（房间）、`ReviewPage.tsx`（逐页复核） |
+| `web/src/components/` | 界面组件 |
+| `web/src/locales/` | 中英文文案（`zh.json`、`en.json`） |
+| `adapters/` | 面向聊天工具的适配包（Grok 技能首先） |
+| `deploy/` | 部署脚本（Mac + Docker）；`deploy/windows/` 仅作历史参考 |
+| `docs/` | 文档 |
 
-> ⚠️ `/api/align` 的 `status` 允许比 md 行数短（超大文件单次只比对前 6000 行），
-> 但前端**必须仍渲染全部 md 行**，超出部分标为中性灰「未比对」。
-> 若跟着截断，3 万行的 md 就只剩前 6000 行可见 —— 属于静默丢数据。
+### 文档
 
-### 格式路由策略
+- [`docs/BASELINE.md`](docs/BASELINE.md)：系统当前行为的基线，每条需求一行，并附对应的测试
+- [`docs/HANDOFF_PLAN.md`](docs/HANDOFF_PLAN.md)：未完成事项
+- [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md)、[`docs/REQUIREMENTS_V3.md`](docs/REQUIREMENTS_V3.md)、[`docs/KB_PLAN.md`](docs/KB_PLAN.md)：背景资料
+- [`CLAUDE.md`](CLAUDE.md)：项目规则与工作方式
 
-| 格式 | 处理方式 |
+### 参与开发
+
+- 在分支上开发，通过 Pull Request 合并到 `main`。不直接推送到 `main`，不强制推送。
+- 每个 PR 都要提高 `backend/VERSION`：修复提高 PATCH，新功能提高 MINOR，需要使用者操作的变更提高 MAJOR。
+- 改变程序行为的 PR 必须更新 `docs/BASELINE.md`，或在描述中勾选 "Baseline: unchanged"。
+- 所有可见文字必须同时提供中文和英文。
+- 代码、测试和文档中不得包含密钥、令牌或真实的链接密钥。测试使用虚拟值。
+
+### 许可证
+
+本项目以 MIT 许可证发布，详见 [LICENSE](LICENSE)。
+
+---
+
+## English
+
+### Overview
+
+Fidelity turns the company's source documents (Australian/New Zealand standards, the NCC, drawings, scans, Office files, e-mails and more) into Markdown, which AI chat tools such as Grok search. When the AI answers a technical question it cites the **exact clause and page**. Every published file is checked for accuracy (target ≥ 99 %).
+
+- **Source files are read-only.** The system never changes the input folder. It writes only to the output folder, which must lie outside the input.
+- **Traceable answers.** Citations point to the original PDF's path and page, not to the `.md` copy.
+
+### Features
+
+| Feature | Description |
 |---|---|
-| `.pdf`（有文本层） | **pymupdf** 主 → pypdf 兜底 → pdfplumber 小文件兜底 |
-| `.pdf`（扫描件） | RapidOCR + 预处理 + 置信度，超预算标 `partial` |
-| `.jpg/.png/.tif…` | RapidOCR |
-| `.dwg` | dwg2dxf → DXF → ezdxf（多布局全提取） |
-| `.dxf` | ezdxf 直接提取 TEXT/MTEXT/标注 |
-| `.docx/.xlsx/.xlsm/.pptx/.msg` | 各自解析器 |
-| `.zip/.7z/.rar` | 递归解包，成员逐一走本路由 |
-| `.rfa/.rvt/.mp4/.exe…` | **显式标"需人工决定"并给出原因**，不静默返回空 |
+| Input sources | Dropbox folders and shared links (including someone else's link), Google Drive folders, and folders on this Mac (mounted read-only into Docker) |
+| Formats | PDF (text layer; scans through OCR), images, Word, Excel (including old .xls), PowerPoint, e-mail (.msg/.eml, attachments included), HTML/Markdown, plain text, CSV, old .doc, DXF drawings |
+| Archives | zip, 7z and tar files are unpacked and every document inside is distilled on its own. Password-protected or damaged archives are reported with the reason |
+| Scan OCR | Two engines, RapidOCR and Tesseract. The share of words the two engines agree on is the confidence measure |
+| Page-by-page review | Compare & review shows the source and the Markdown side by side, page by page. A file that reaches the threshold can be accepted in one step |
+| Number and rule checks | Number differences and rule checks are shown as places to look at. They never hold back a file on their own |
+| Publishing and rollback | New files go straight into the library. Replacements are staged and then swapped. Earlier versions are kept, and administrators can roll them back |
+| Correction rules | A confirmed fix can become a rule for the same series. Rules can be undone per document or switched off |
+| Editions | Older editions in the library are marked as superseded. Only the best copy of an edition is published |
+| Run control | Resumable runs (unchanged files are skipped, downloads resume), waiting for the network, pause and resume, a chosen number of CPU cores, and reordering of queued rooms |
+| Users and roles | Viewer, reviewer and administrator roles. New accounts need administrator approval. Important actions are audited |
+| Library output | Common front matter and page markers, large documents split into chapter files, cross-references between standard clauses, output folders that mirror the source, and a generated Grok skill pack |
+| Interface | Chinese and English. Works at phone, tablet and desktop widths and passes accessibility checks |
 
----
+### How it works
 
-## 六、已知限制（诚实说明）
+1. **Create a room**: choose the input source and the output folder, and set the accuracy threshold (default 99 %).
+2. **Distil**: each file is triaged by type, read through its text layer, OCR or the drawing path, then turned into structured Markdown and verified.
+3. **Review**: check the files that fall short or need a look in Compare & review.
+4. **Publish**: accepted files are written to the knowledge base (Md_Library), with a numbered release note.
 
-1. **扫描件 OCR 质量不足以无人值守**
-   RapidOCR 在 CPU 下约 60 秒/页，实测 170 个 OCR 文件均分 40.9，其中 124 个低于 50 分。
-   系统因此**默认把扫描件送人工队列，而不是自动判合格**。
-   CPU 环境无法实现通用 99% OCR —— 这是物理限制，不是配置问题。
+### Quick start (Mac + Docker)
 
-2. **专有格式无自动提取方案**
-   RFA（Revit 族文件）等 153 个文件占库内 9%，没有免费可靠的文本提取方式，
-   只能人工决定去留。系统会明确告知原因，不伪造内容。
+1. Install and start Docker Desktop.
+2. Clone the repository:
 
-3. **无浏览器端 E2E 测试**
-   当前 `ui_contract_check.py` 是 API↔UI 契约测试（校验字段与结构），
-   不是真实浏览器点击测试。
+   ```bash
+   git clone https://github.com/Forrest-tech/fidelity.git
+   ```
 
-4. **DWG 转换器需单独获取**（见第三节）
+3. Double-click `deploy/mac/Fidelity-Docker-启动.command`. It pulls `main`, builds the image natively on this Mac, starts the container and opens http://127.0.0.1:8000.
+4. To stop, double-click `deploy/mac/Fidelity-Docker-停止.command`.
 
----
+Data is kept in the Docker volumes `fidelity-data` and `fidelity-appdata`. Daily backups are also kept in Docker.
 
-## 七、安全说明
+### Development
 
-- 只读挂载原始文档目录，系统**不修改任何源文件**
-- 所有路径参数都经过边界校验，`../` 穿越被拦（返回空结果而非文件内容）
-- 数据库查询全部参数化，无 SQL 注入面
-- 服务仅监听 `127.0.0.1`，不对外暴露
+- **Backend**: FastAPI (Python) in `backend/`. Install `backend/requirements.txt` and run with uvicorn.
+- **Frontend**: React and Ant Design in `web/`. The Node version is pinned in `web/.nvmrc` (Node 24).
+- **Local development on macOS**: `deploy/mac/install.sh` installs the dependencies and `deploy/mac/run.sh` starts the app.
+- **Separate test servers**: set `FIDELITY_DATA_DIR=<folder>`. The server and the runs it starts then use a brand-new installation with its own data.
 
----
+### Testing
 
-## 八、常用命令
+| Layer | Tool | Location |
+|---|---|---|
+| Backend unit and integration tests | pytest (SQLite and PostgreSQL) | `backend/tests` |
+| Frontend unit tests | vitest | `web/src/test` |
+| End-to-end and accessibility | Playwright | `web/e2e` |
+| Docker end-to-end | Distils text PDFs, copy-restricted PDFs and scans inside the image as a new installation | `backend/scripts/docker_distill_e2e.py` |
 
-```bash
-# 启动 / 预检
-python -m scripts.serve
-python -m scripts.serve --check
+CI runs these tests on every PR and scans for leaked secrets (gitleaks).
 
-# 测试
-python scripts/run_all_tests.py
+### Project layout
 
-# 一次性脚本
-python -m scripts.backfill_wordcount     # 补字数统计（无待办立即退出）
+| Path | Contents |
+|---|---|
+| `backend/app/distill/` | Distilling pipeline: triage, extraction, OCR, structure, verification, publishing |
+| `backend/app/jobs/` | Job queue, capacity control, rooms |
+| `backend/app/api/` | HTTP API |
+| `backend/app/auth/` | Sign-in, sessions and permissions |
+| `backend/app/ai/` | AI assistance |
+| `web/src/pages/` | Pages such as `DistillPage.tsx` (rooms) and `ReviewPage.tsx` (review) |
+| `web/src/components/` | UI components |
+| `web/src/locales/` | Chinese and English text (`zh.json`, `en.json`) |
+| `adapters/` | Adapter packs for chat tools (the Grok skill first) |
+| `deploy/` | Deployment scripts (Mac + Docker); `deploy/windows/` is kept for reference only |
+| `docs/` | Documentation |
 
-# 环境变量
-QA_SERVER_PORT=8080   QA_SERVER_HOST=127.0.0.1
-```
+### Documentation
 
----
+- [`docs/BASELINE.md`](docs/BASELINE.md): the agreed behaviour of the system, one line per requirement, each with its tests
+- [`docs/HANDOFF_PLAN.md`](docs/HANDOFF_PLAN.md): open work
+- [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md), [`docs/REQUIREMENTS_V3.md`](docs/REQUIREMENTS_V3.md), [`docs/KB_PLAN.md`](docs/KB_PLAN.md): background
+- [`CLAUDE.md`](CLAUDE.md): project rules and ways of working
 
-## 九、许可与数据归属
+### Contributing
 
-代码采用 [MIT 许可](LICENSE)。
+- Work on a branch and merge into `main` through a Pull Request. Do not push to `main` directly, and do not force-push.
+- Every PR raises `backend/VERSION`: PATCH for fixes, MINOR for new features, MAJOR for changes that need the owner to act.
+- A PR that changes program behaviour must update `docs/BASELINE.md`, or tick "Baseline: unchanged" in its description.
+- Every visible text must exist in both Chinese and English.
+- No keys, tokens or real link keys in code, tests or documentation. Tests use dummy values.
 
-本仓库仅含**代码**。你的文档、Markdown 产物、评测数据库（`backend/data/`）、
-提取缓存均已在 `.gitignore` 中排除，**不会随仓库分发**。
+### License
+
+Released under the MIT License. See [LICENSE](LICENSE).
