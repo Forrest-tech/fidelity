@@ -97,8 +97,9 @@ Read first: `docs/BASELINE.md` (what the system does now), `docs/HANDOFF_PLAN.md
   development is in `~/Documents/Dev/fidelity`. Both folders are named `fidelity`, so they share the Docker volumes.
   One click: `deploy/mac/Fidelity-Docker-启动.command` (pulls `main`,
   builds for the Mac's own chip, starts the container, opens http://127.0.0.1:8000). Stop:
-  `Fidelity-Docker-停止.command`. Data lives in the Docker volumes `fidelity-data` and `fidelity-appdata`; daily
-  backups are also copied to `~/FidelityBackups`. After a merge the owner double-clicks the start script to update.
+  `Fidelity-Docker-停止.command`. Data lives in the Docker volumes `fidelity-data` and `fidelity-appdata`; the copy of
+  every daily backup is kept in the Docker volume `fidelity-backup-copies` (owner, 2026-12-03: no folder on the Mac).
+  After a merge the owner double-clicks the start script to update.
 - **Development:** on the Mac mini (from 2026-11-27). Run the app natively for development and tests
   (`deploy/mac/install.sh`, `deploy/mac/run.sh`, or backend `uvicorn` + `npm run dev`), keep the Docker instance for
   real use. Use a separate data folder for test servers: `FIDELITY_DATA_DIR=<folder>` gives a server (and the runs

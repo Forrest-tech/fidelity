@@ -3,6 +3,10 @@
 #   docker compose up -d --build        start (and rebuild after an update)
 #   docker compose logs -f              follow the log
 #   docker compose down                 stop (data stays in the volumes)
+# Fixed project name: Docker names the volumes after it, and the data lives in fidelity_* volumes
+# (2026-12-03: a copy of this folder under another name would otherwise create empty volumes).
+name: fidelity
+
 services:
   fidelity:
     build:
@@ -22,8 +26,8 @@ services:
     volumes:
       - fidelity-data:/app/data              # Dropbox/Google connections, OCR models, glossary, work files
       - fidelity-appdata:/app/backend/data   # sign-in secret, job database (when not on PostgreSQL)
-      # a copy of every daily backup outside Docker, in a normal folder of this computer (FIDELITY_BACKUP_COPY_DIR)
-      - ${FIDELITY_BACKUP_HOST_DIR:-./backups}:/backup-copies
+      # a copy of every daily backup, kept in its own Docker volume (FIDELITY_BACKUP_COPY_DIR); no folder of the Mac
+      - fidelity-backup-copies:/backup-copies
       # folders of this computer as a room's input: the home folder, READ-ONLY, at the same path, so a path typed on
       # the page (/Users/<name>/Documents/...) is the same inside the container and nothing can be written there
       # the default is the home folder of whoever starts it: starting with plain `docker compose up` (not the start
@@ -32,5 +36,6 @@ services:
     environment:
       FIDELITY_LOCAL_ROOTS: ${FIDELITY_LOCAL_HOST_DIR:-${HOME}}
 volumes:
+  fidelity-backup-copies:
   fidelity-data:
   fidelity-appdata:

@@ -83,10 +83,8 @@ FIDELITY_VISUAL_SAMPLES=3
 EOF
 fi
 
-# backups: every daily backup is also copied to ~/FidelityBackups on this Mac (outside the Docker volumes)
-mkdir -p "$HOME/FidelityBackups"
+# backups: every daily backup is also copied into the Docker volume fidelity-backup-copies (no folder of this Mac)
 grep -q '^FIDELITY_BACKUP_COPY_DIR=' deploy/docker/fidelity.env || echo 'FIDELITY_BACKUP_COPY_DIR=/backup-copies' >> deploy/docker/fidelity.env
-export FIDELITY_BACKUP_HOST_DIR="$HOME/FidelityBackups"
 # folders of this computer can be a room's input: the home folder is shown to the container read-only
 export FIDELITY_LOCAL_HOST_DIR="${HOME}"
 
