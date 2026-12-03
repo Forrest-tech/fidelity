@@ -69,6 +69,7 @@ class PageOCR:
     reasons: list = field(default_factory=list)
     disagreements: list = field(default_factory=list)
     corrections: list = field(default_factory=list)
+    rotated: int = 0                          # degrees the page was turned clockwise to read it upright
 
 
 # ------------------------------------------------------------------ engines
@@ -81,7 +82,7 @@ class RapidOCREngine:
     name = "rapidocr"
     _eng = None
     model = None           # "en" with the English recognition model, "ch" with the bundled default
-    variant = "short-figures"   # part of the cache key: pages read before short figures were kept are read again
+    variant = "short-figures-upright"   # part of the cache key: pages read before short figures / upright pages are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -124,7 +125,7 @@ class RapidOCREngine:
 class TesseractEngine:
     name = "tesseract"
     model = "eng"
-    variant = "sparse-retry"          # part of the cache key: readings made before the table retry are read again
+    variant = "sparse-retry-upright"  # part of the cache key: readings made before the table retry / upright pages are read again
 
     @classmethod
     def available(cls) -> bool:
@@ -318,6 +319,9 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
     todo = [e for e in engines if engine_key(e) not in cached]
     if todo and callable(img):
         img = img()
+    rotated = 0
+    if todo and img is not None:
+        img, rotated = upright(img)
     if todo and img is not None and max(img.size) > MAX_SIDE:
         from PIL import Image
         k = MAX_SIDE / max(img.size)
@@ -368,10 +372,61 @@ def ocr_image(img, page: int = 1, engines=None, cached: dict | None = None, on_r
                 readings[entry.get("engine") or n0]["corrections"].append(entry)
     primary = next(iter(readings.values()))
     r = decide(page, readings, primary["text_corrected"], primary["corrections"])
+    r.rotated = rotated
     if failures:
         r.reasons += failures
         r.status = "review"
     return r
+
+
+ROTATE_MIN_CONF = 2.0                 # Tesseract's own orientation confidence below which a page is not turned
+HALF_TURN_GAIN = 2.0                  # a half turn must make this many times more words readable ...
+QUARTER_TURN_KEEP = 0.8               # ... a quarter turn must not make fewer than this share of them
+TURN_MIN_WORDS = 20                   # ... and the turned page must have this many confident words at all
+
+
+def _confident_words(img) -> int:
+    """Words Tesseract reads with confidence >= 60 on the page, at the size the engines read it."""
+    import pytesseract
+    from PIL import Image
+    pytesseract.pytesseract.tesseract_cmd = tesseract_cmd()
+    k = MAX_SIDE / max(img.size)
+    im = img.resize((int(img.width * k), int(img.height * k)), Image.LANCZOS) if k < 1 else img
+    d = pytesseract.image_to_data(im, lang="eng", config="--psm 3", output_type=pytesseract.Output.DICT)
+    return sum(1 for t, c in zip(d["text"], d["conf"]) if len(t.strip()) >= 2 and float(c) >= 60)
+
+
+def upright(img):
+    """(image, degrees): a page scanned or printed sideways or upside down is turned upright before reading.
+
+    AS/NZS 5601.1:2013 has a landscape table page (p.111 of 301) that both engines read at 1-4 % word recall; turned
+    upright it reads at 99 % (2026-11-30). Orientation comes from Tesseract's own detector (0.3 s a page), and its
+    guess is CHECKED by reading: the AS/NZS 5601.1:2022 scan has no sideways page, yet the detector said "upside down"
+    for 16 of 330 pages, two of them at confidence 5 (a real sideways page: 6.4), so confidence alone cannot tell.
+    The turned page must read at least as well (a quarter turn) or twice as well (a half turn); real cases read
+    4.3-4.5 times better, the false ones 0.2-0.3 times. Without Tesseract, or when it cannot tell, the page is read
+    as it is."""
+    if tesseract_cmd() is None:
+        return img, 0
+    try:
+        import pytesseract
+        from PIL import Image
+        pytesseract.pytesseract.tesseract_cmd = tesseract_cmd()
+        k = MAX_SIDE / max(img.size)
+        probe = img.resize((int(img.width * k), int(img.height * k)), Image.LANCZOS) if k < 1 else img
+        osd = pytesseract.image_to_osd(probe)
+        rot = int(re.search(r"Rotate: (\d+)", osd).group(1))
+        conf = float(re.search(r"Orientation confidence: ([\d.]+)", osd).group(1))
+        if rot not in (90, 180, 270) or conf < ROTATE_MIN_CONF:
+            return img, 0
+        turned = img.rotate(-rot, expand=True)
+        before, after = _confident_words(img), _confident_words(turned)
+    except Exception:                                        # noqa: BLE001 - too little text, or no detector: as it is
+        return img, 0
+    need = HALF_TURN_GAIN * before if rot == 180 else QUARTER_TURN_KEEP * before
+    if after >= TURN_MIN_WORDS and after >= need:
+        return turned, rot
+    return img, 0
 
 
 SPARSE_RETRY_SHARE = 0.6               # Tesseract read under 60 % of the other engine's words: read the page again

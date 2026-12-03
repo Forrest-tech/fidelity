@@ -115,7 +115,8 @@ def distill_scan(path, rel_path, out_root, source_prefix, cache_dir, log=print, 
         "route": "ocr",
         "engines": [e.name for e in engines],
         "pages": [{"page": p.page, "status": p.status, "conf": p.conf, "agreement": p.agreement,
-                   "reasons": p.reasons, "disagreements": p.disagreements[:10], "corrections": p.corrections}
+                   "rotated": p.rotated, "reasons": p.reasons, "disagreements": p.disagreements[:10],
+                   "corrections": p.corrections}
                   for p in pages],
         "review_pages": [p.page for p in review],
         "instruction_like": {"count": len(instr), "examples": instr[:20]},

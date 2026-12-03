@@ -55,8 +55,8 @@ def test_a_sparse_reading_that_is_not_fuller_is_not_used():
 
 
 def test_the_cache_key_changes_so_old_readings_are_read_again():
-    assert O.engine_key(O.TesseractEngine()).endswith(":sparse-retry")
-    assert O.engine_key(O.RapidOCREngine()).endswith(":short-figures")
+    assert O.engine_key(O.TesseractEngine()).endswith(":sparse-retry-upright")
+    assert O.engine_key(O.RapidOCREngine()).endswith(":short-figures-upright")
 
 
 def test_a_stamp_read_off_a_scan_is_recognised_even_with_misread_letters():
