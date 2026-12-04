@@ -14,7 +14,7 @@
 1. [x] 减少确认弹窗 — ✅ 2026-11-29：.claude/settings.json 加了只读命令（docker compose ps/logs、测试、git fetch），PR #132：运行 /fewer-permission-prompts，把常用的只读命令（git status、跑测试、看日志）加进允许列表。
 2. [x] 停掉旧机器 — ✅ 2026-11-29：负责人确认旧 Mac 已停：告诉我怎么停掉旧 Mac 上的 Docker 版（双击 Fidelity-Docker-停止.command），等我确认停掉后，再在这台机器上启动正式版。两台不能同时写同一个输出文件夹。
 3. [x] 开发环境 — ✅ 2026-11-29：backend pytest 942 通过 / 1 跳过（仅 Windows）；web vitest 125/125（Node 22、24、26）。修了根本原因：启动脚本 bash 3.2 变量问题（PR #131）、Node 24+ 下 jsdom 测试环境、新房间输入时焦点被抢（PR #132）；CI 和 Docker 从 Node 20（已停止维护）升到 24：装好依赖，全部测试通过（backend pytest、web vitest）。有失败就找根本原因修好，不跳过、不删测试。
-4. [ ] 正式运行：用 deploy/mac/Fidelity-Docker-启动.command 启动。
+4. [x] 正式运行：用 deploy/mac/Fidelity-Docker-启动.command 启动。 — ✅ 2026-12-04：正式版 2.0.5（commit 58c5f17 = main）运行中；容器 aarch64、12 核、内存 28,690,124 kB（≈27.4 GiB，与 Docker 分配一致）、emulated=False（无 x86 模拟）；`/api/v1/health` 返回 ok 且 commit 与 main 一致。管理员账户在页面上新建时会再确认「队列」一行（负责人定为全新开始，不迁移）。
    完成标准：页面「队列」一行的代码版本 = git 最新的 main 提交；没有「x86 模拟」警告；显示的核数和内存与这台机器一致。
    - 2026-11-29：从 ~/fidelity（正式版专用克隆）启动。代码版本 f319cf8 = main ✅；容器 aarch64、emulated=False ✅；12 核 ✅；内存 7.7 GB ✗，等负责人在 Docker Desktop → Settings → Resources 把内存调到最大后复核。新安装还没有管理员，等迁移包导入后在页面「队列」一行再确认一次。
 5. [x] 我有迁移包时，用 Fidelity-Docker-导入迁移包.command 导入，导入前先备份。 — ✅ 2026-11-29：负责人决定不迁移，正式版全新开始（新建管理员、重新连接 Dropbox）
